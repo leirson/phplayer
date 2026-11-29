@@ -194,6 +194,214 @@ if (!file_exists('config.php')) {
             background: #1e293b;
             border-radius: 99px;
         }
+        #mobile-video-el.mob-video-contain { object-fit: contain !important; }
+        #mobile-video-el.mob-video-stretch { object-fit: fill !important; }
+        #mobile-video-el.mob-video-cover { object-fit: cover !important; }
+        #mobile-video-modal.mob-video-expanded {
+            padding: 0 !important;
+        }
+        #mobile-video-modal.mob-video-expanded #mobile-video-header {
+            padding: 8px 12px !important;
+        }
+        #mobile-video-modal.mob-video-expanded #mobile-video-stage {
+            border-radius: 0 !important;
+        }
+        #mobile-video-modal.mob-video-expanded #mobile-video-el {
+            max-height: 68vh !important;
+            border-radius: 0 !important;
+        }
+        #mobile-video-stage:fullscreen,
+        #mobile-video-stage:-webkit-full-screen {
+            width: 100vw !important;
+            height: 100vh !important;
+            max-height: none !important;
+            background: #000 !important;
+            border-radius: 0 !important;
+        }
+        #mobile-video-stage:fullscreen #mobile-video-el,
+        #mobile-video-stage:-webkit-full-screen #mobile-video-el {
+            width: 100% !important;
+            height: 100% !important;
+            max-height: none !important;
+            border-radius: 0 !important;
+        }
+        #mobile-video-el.mob-video-stretch:fullscreen,
+        #mobile-video-el.mob-video-stretch:-webkit-full-screen {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: fill !important;
+        }
+        #mobile-video-el.mob-video-cover:fullscreen,
+        #mobile-video-el.mob-video-cover:-webkit-full-screen {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover !important;
+        }
+        /* Efeito MTV Lower-Third para exibição do nome do capítulo no player mobile */
+        @keyframes mobMtvBarIn {
+            0% { transform: scaleY(0); opacity: 0; }
+            100% { transform: scaleY(1); opacity: 1; }
+        }
+        @keyframes mobMtvWipeIn {
+            0% { clip-path: inset(0 100% 0 0); transform: translateX(-14px); opacity: 0; }
+            100% { clip-path: inset(0 0 0 0); transform: translateX(0); opacity: 1; }
+        }
+        @keyframes mobMtvSweep {
+            0% { transform: translateX(-110%) skewX(-18deg); opacity: 0; }
+            25% { opacity: 0.7; }
+            100% { transform: translateX(260%) skewX(-18deg); opacity: 0; }
+        }
+        @keyframes mobMtvEqBounce {
+            0%, 100% { transform: scaleY(0.32); }
+            50% { transform: scaleY(1); }
+        }
+        @keyframes mobMtvCardOut {
+            0% { clip-path: inset(0 0 0 0); transform: translateX(0); opacity: 1; }
+            100% { clip-path: inset(0 100% 0 0); transform: translateX(-18px); opacity: 0; }
+        }
+        #mobile-video-mtv-card {
+            position: absolute;
+            left: 12px;
+            bottom: 50px;
+            z-index: 25;
+            pointer-events: none;
+            max-width: 86%;
+            font-family: "Helvetica Neue", Helvetica, Arial, "Inter", sans-serif;
+            will-change: transform, opacity, clip-path;
+        }
+        #mobile-video-stage:fullscreen #mobile-video-mtv-card,
+        #mobile-video-stage:-webkit-full-screen #mobile-video-mtv-card {
+            left: 28px;
+            bottom: 68px;
+            max-width: min(72%, 520px);
+        }
+        .mob-mtv-shell {
+            position: relative;
+            display: flex;
+            align-items: stretch;
+            gap: 9px;
+            padding: 7px 16px 7px 8px;
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.65) 75%, rgba(0, 0, 0, 0) 100%);
+            overflow: hidden;
+        }
+        .mob-mtv-shell::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            width: 38%;
+            background: linear-gradient(90deg, transparent, rgba(255, 230, 0, 0.45), rgba(255, 255, 255, 0.7), transparent);
+            pointer-events: none;
+            opacity: 0;
+        }
+        .mob-mtv-bar {
+            width: 4.5px;
+            flex-shrink: 0;
+            background: linear-gradient(180deg, #ffe600 0%, #facc15 65%, #f59e0b 100%);
+            box-shadow: 0 0 10px rgba(255, 230, 0, 0.55), 1.5px 1.5px 0 rgba(0, 0, 0, 0.9);
+            transform-origin: bottom center;
+        }
+        .mob-mtv-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            min-width: 0;
+            text-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.95), 0 2px 8px rgba(0, 0, 0, 0.95);
+        }
+        .mob-mtv-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 1px;
+        }
+        .mob-mtv-tag {
+            background: #ffe600;
+            color: #050505;
+            font-size: 9px;
+            font-weight: 900;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            padding: 1px 5px;
+            line-height: 1.25;
+            text-shadow: none;
+            box-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.85);
+        }
+        .mob-mtv-time {
+            color: rgba(255, 255, 255, 0.85);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 10px;
+            font-weight: 700;
+        }
+        .mob-mtv-eq {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 1.5px;
+            height: 8px;
+        }
+        .mob-mtv-eq span {
+            width: 2px;
+            height: 100%;
+            background: #ffe600;
+            transform-origin: bottom;
+            animation: mobMtvEqBounce 0.65s ease-in-out infinite;
+        }
+        .mob-mtv-eq span:nth-child(2) { animation-delay: 0.18s; }
+        .mob-mtv-eq span:nth-child(3) { animation-delay: 0.34s; }
+        .mob-mtv-artist {
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            line-height: 1.15;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .mob-mtv-title {
+            color: #ffe600;
+            font-size: 15px;
+            font-weight: 900;
+            line-height: 1.15;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .mob-mtv-show {
+            color: rgba(241, 245, 249, 0.86);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        #mobile-video-stage:fullscreen .mob-mtv-artist,
+        #mobile-video-stage:-webkit-full-screen .mob-mtv-artist { font-size: 14px; }
+        #mobile-video-stage:fullscreen .mob-mtv-title,
+        #mobile-video-stage:-webkit-full-screen .mob-mtv-title { font-size: 20px; }
+        #mobile-video-mtv-card.mtv-enter .mob-mtv-bar {
+            animation: mobMtvBarIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        #mobile-video-mtv-card.mtv-enter .mob-mtv-shell::after {
+            animation: mobMtvSweep 0.85s ease-out 0.14s forwards;
+        }
+        #mobile-video-mtv-card.mtv-enter .mob-mtv-kicker {
+            animation: mobMtvWipeIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+        }
+        #mobile-video-mtv-card.mtv-enter .mob-mtv-artist {
+            animation: mobMtvWipeIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+        }
+        #mobile-video-mtv-card.mtv-enter .mob-mtv-title {
+            animation: mobMtvWipeIn 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+        }
+        #mobile-video-mtv-card.mtv-enter .mob-mtv-show {
+            animation: mobMtvWipeIn 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+        }
+        #mobile-video-mtv-card.mtv-exit {
+            animation: mobMtvCardOut 0.4s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+        }
 
         /* Ambient rotating vinyl effect when playing */
         @keyframes rotate-vinyl {
@@ -360,6 +568,18 @@ if (!file_exists('config.php')) {
         <button id="navbtn-radios" onclick="switchTab('radios')" class="flex flex-col items-center justify-center p-1.5 px-2.5 text-slate-500 hover:text-white cursor-pointer shrink-0">
             <i data-lucide="radio" class="w-4 h-4"></i>
             <span class="text-[9px] font-bold mt-1" data-i18n="m-nav-radios">Rádios</span>
+        </button>
+
+        <!-- Tab Shows (dinâmica via Configurações → Vídeos) -->
+        <button id="navbtn-shows" onclick="switchTab('shows')" class="flex flex-col items-center justify-center p-1.5 px-2.5 text-slate-500 hover:text-white cursor-pointer shrink-0 hidden">
+            <i data-lucide="tv" class="w-4 h-4"></i>
+            <span class="text-[9px] font-bold mt-1">Shows</span>
+        </button>
+
+        <!-- Tab Clipes (dinâmica via Configurações → Vídeos) -->
+        <button id="navbtn-clipes" onclick="switchTab('clipes')" class="flex flex-col items-center justify-center p-1.5 px-2.5 text-slate-500 hover:text-white cursor-pointer shrink-0 hidden">
+            <i data-lucide="clapperboard" class="w-4 h-4"></i>
+            <span class="text-[9px] font-bold mt-1">Clipes</span>
         </button>
 
         <!-- Tab Favoritos -->
@@ -677,6 +897,9 @@ if (!file_exists('config.php')) {
                 </button>
             </div>
 
+            <!-- Barra Alfabética A-Z (Pular para letra) -->
+            <div id="mobile-artists-alpha-bar" class="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar"></div>
+
             <!-- Bento Artists List -->
             <div id="artists-grid-container" class="grid grid-cols-2 gap-3 pb-6">
                 <!-- Loaded dynamically via JS -->
@@ -912,7 +1135,213 @@ if (!file_exists('config.php')) {
             </div>
         </section>
 
+        <!-- SECTION: SHOWS (MOBILE) -->
+        <section id="pane-shows" class="pane space-y-4 hidden">
+            <div class="flex items-center justify-between gap-2 bg-slate-950/60 border border-slate-900 rounded-2xl p-3.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-violet-500/15 text-violet-400 flex items-center justify-center">
+                        <i data-lucide="tv" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-black text-white">Shows</h3>
+                        <p id="m-shows-stats" class="text-[10px] text-slate-400">Carregando...</p>
+                    </div>
+                </div>
+                <button type="button" onclick="loadMobileVideos('shows', true)" class="p-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-300 cursor-pointer">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="m-shows-breadcrumb" class="hidden flex items-center justify-between gap-2 bg-violet-500/10 border border-violet-500/20 px-3 py-2 rounded-xl">
+                <button type="button" onclick="clearMobileVideoArtist('shows')" class="text-xs font-bold text-violet-300 flex items-center gap-1 cursor-pointer">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Artistas
+                </button>
+                <span id="m-shows-artist-name" class="text-xs font-black text-white truncate"></span>
+            </div>
+            <div id="m-shows-grid" class="grid grid-cols-2 gap-3 pb-6"></div>
+        </section>
+
+        <!-- SECTION: CLIPES (MOBILE) -->
+        <section id="pane-clipes" class="pane space-y-4 hidden">
+            <div class="flex items-center justify-between gap-2 bg-slate-950/60 border border-slate-900 rounded-2xl p-3.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-fuchsia-500/15 text-fuchsia-400 flex items-center justify-center">
+                        <i data-lucide="clapperboard" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-black text-white">Clipes</h3>
+                        <p id="m-clipes-stats" class="text-[10px] text-slate-400">Carregando...</p>
+                    </div>
+                </div>
+                <button type="button" onclick="loadMobileVideos('clips', true)" class="p-2 bg-slate-900 border border-slate-800 rounded-xl text-slate-300 cursor-pointer">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="m-clipes-breadcrumb" class="hidden flex items-center justify-between gap-2 bg-fuchsia-500/10 border border-fuchsia-500/20 px-3 py-2 rounded-xl">
+                <button type="button" onclick="clearMobileVideoArtist('clips')" class="text-xs font-bold text-fuchsia-300 flex items-center gap-1 cursor-pointer">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Artistas
+                </button>
+                <span id="m-clipes-artist-name" class="text-xs font-black text-white truncate"></span>
+            </div>
+            <div id="m-clipes-grid" class="grid grid-cols-2 gap-3 pb-6"></div>
+        </section>
+
     </main>
+
+    <!-- MODAL PLAYER DE VÍDEO MOBILE -->
+    <div id="mobile-video-modal" class="fixed inset-0 z-[150] bg-black/95 hidden flex flex-col p-3 overflow-y-auto">
+        <div id="mobile-video-header" class="flex items-center justify-between gap-2 pb-2.5 shrink-0">
+            <div class="min-w-0">
+                <h4 id="mobile-video-title" class="text-sm font-black text-white truncate">Vídeo</h4>
+                <p id="mobile-video-artist" class="text-[11px] text-slate-400 truncate"></p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="mobile-video-expand-btn" onclick="toggleMobileVideoExpanded()" class="p-2 bg-slate-900 border border-slate-700 text-slate-200 rounded-xl cursor-pointer" title="Tela Completa mantendo capítulos">
+                    <span id="mobile-video-expand-icon-wrap" class="inline-flex"><i data-lucide="maximize-2" class="w-4 h-4"></i></span>
+                </button>
+                <button type="button" onclick="closeMobileVideoPlayer()" class="p-2 bg-rose-500/20 text-rose-300 rounded-xl cursor-pointer shrink-0">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+        <div id="mobile-video-stage" oncontextmenu="openMobileVideoContextMenu(event)" ontouchstart="wakeMobileVideoFsOverlay()" onmousemove="wakeMobileVideoFsOverlay()" class="relative w-full bg-black rounded-xl overflow-hidden flex items-center justify-center shrink-0">
+            <video id="mobile-video-el" class="w-full max-h-[48vh] rounded-xl bg-black mob-video-contain" controls playsinline preload="metadata"></video>
+            <div id="mobile-video-mode-toast" class="pointer-events-none hidden absolute top-3 left-1/2 -translate-x-1/2 z-30 px-3 py-1 rounded-full bg-black/80 border border-white/15 text-[11px] font-bold text-white shadow-xl max-w-[85%] truncate"></div>
+            <div id="mobile-video-mtv-card" class="hidden" aria-live="polite">
+                <div class="mob-mtv-shell">
+                    <div class="mob-mtv-bar"></div>
+                    <div class="mob-mtv-lines">
+                        <div class="mob-mtv-kicker">
+                            <span id="mobile-video-mtv-tag" class="mob-mtv-tag">CAP. 01</span>
+                            <span class="mob-mtv-eq" aria-hidden="true"><span></span><span></span><span></span></span>
+                            <span id="mobile-video-mtv-time" class="mob-mtv-time">00:00</span>
+                        </div>
+                        <div id="mobile-video-mtv-artist" class="mob-mtv-artist"></div>
+                        <div id="mobile-video-mtv-title" class="mob-mtv-title"></div>
+                        <div id="mobile-video-mtv-show" class="mob-mtv-show"></div>
+                    </div>
+                </div>
+            </div>
+            <div id="mobile-video-chapter-subtitle-overlay" class="pointer-events-none hidden absolute bottom-12 inset-x-3 z-20 flex justify-center">
+                <div id="mobile-video-chapter-subtitle-text" class="bg-black/80 text-white text-xs sm:text-sm font-semibold leading-snug px-3 py-1.5 rounded-xl border border-white/15 shadow-xl max-w-[92%] text-center whitespace-pre-line"></div>
+            </div>
+            <div id="mobile-video-fs-overlay" class="hidden absolute top-3 right-3 z-30 flex items-center gap-1.5 transition-opacity duration-300">
+                <div id="mobile-video-fs-ch-nav" class="hidden items-center gap-0.5 bg-black/75 border border-white/20 rounded-xl p-0.5 shadow-lg">
+                    <button type="button" onclick="event.stopPropagation(); jumpMobileAdjacentChapter(-1);" class="p-1.5 rounded-lg text-violet-200 hover:bg-violet-500/30 cursor-pointer" title="Capítulo Anterior">
+                        <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" onclick="event.stopPropagation(); jumpMobileAdjacentChapter(1);" class="p-1.5 rounded-lg text-violet-200 hover:bg-violet-500/30 cursor-pointer" title="Próximo Capítulo">
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+                <button type="button" id="mobile-video-fs-cc-btn" onclick="event.stopPropagation(); toggleMobileChapterSubtitles();" class="hidden px-2.5 py-1.5 rounded-xl bg-sky-600/85 text-white border border-sky-300/40 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shadow-lg">
+                    <i data-lucide="subtitles" class="w-3.5 h-3.5"></i>
+                    <span id="mobile-video-fs-cc-label">CC</span>
+                </button>
+                <button type="button" id="mobile-video-fs-stretch-btn" onclick="event.stopPropagation(); cycleMobileVideoAspectMode();" class="px-2.5 py-1.5 rounded-xl bg-black/75 text-white border border-white/20 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shadow-lg">
+                    <i data-lucide="move-horizontal" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span id="mobile-video-fs-stretch-label">Original</span>
+                </button>
+                <button type="button" onclick="event.stopPropagation(); toggleMobileVideoFullscreen();" class="px-2.5 py-1.5 rounded-xl bg-black/75 text-white border border-white/20 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shadow-lg">
+                    <i data-lucide="minimize" class="w-3.5 h-3.5"></i>
+                    <span>Sair</span>
+                </button>
+            </div>
+            <div id="mobile-video-context-menu" onclick="event.stopPropagation()" oncontextmenu="event.preventDefault(); event.stopPropagation();" class="hidden absolute z-50 w-64 max-w-[90vw] bg-[#090f1d]/95 border border-slate-700/90 rounded-2xl shadow-2xl backdrop-blur-xl overflow-hidden text-left select-none"></div>
+        </div>
+        <div id="mobile-video-ac3-warning" class="hidden mt-2 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-200 text-[11px] leading-snug shrink-0"></div>
+        <div id="mobile-video-seek-wrap" class="hidden mt-2 flex items-center gap-2 text-[10px] font-mono text-slate-300 shrink-0 px-1">
+            <span id="mobile-video-seek-cur" class="w-11 text-right shrink-0">00:00</span>
+            <input type="range" id="mobile-video-seek-range" min="0" max="100" value="0" step="1" onchange="seekMobileTranscodedVideo(this.value)" oninput="previewMobileTranscodedSeek(this.value)" class="flex-1 accent-violet-500 h-1.5 bg-slate-800 rounded-lg">
+            <span id="mobile-video-seek-dur" class="w-11 shrink-0">00:00</span>
+        </div>
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0 px-1">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                <span id="mobile-video-audio-badge" class="hidden px-2 py-0.5 rounded-md text-[10px] font-bold border"></span>
+                <select id="mobile-video-audio-track" onchange="changeMobileVideoAudioTrack(this.value)" class="hidden bg-slate-900 border border-slate-700 text-slate-200 rounded-lg px-2 py-1 text-[10px] font-semibold outline-none"></select>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" id="mobile-video-stretch-btn" onclick="cycleMobileVideoAspectMode()" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                    <i data-lucide="move-horizontal" class="w-3.5 h-3.5"></i>
+                    <span id="mobile-video-stretch-label">Original</span>
+                </button>
+                <button type="button" id="mobile-video-fs-btn" onclick="toggleMobileVideoFullscreen()" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                    <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
+                    <span>Cheia</span>
+                </button>
+                <button type="button" id="mobile-video-cc-btn" onclick="toggleMobileChapterSubtitles()" class="hidden px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                    <i data-lucide="subtitles" class="w-3.5 h-3.5"></i>
+                    <span id="mobile-video-cc-label">CC</span>
+                </button>
+                <button type="button" id="mobile-video-download-srt-btn" onclick="downloadMobileFullShowSubtitle('auto')" class="hidden px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer" title="Baixar legenda do show inteiro (.SRT)">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>.SRT</span>
+                </button>
+                <button type="button" id="mobile-video-chapters-btn" onclick="toggleMobileVideoChapters()" class="hidden px-2.5 py-1 rounded-lg bg-violet-500/20 border border-violet-500/35 text-violet-200 text-[11px] font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="list-video" class="w-3.5 h-3.5"></i>
+                    <span>Capítulos</span>
+                    <span id="mobile-video-chapters-count" class="px-1.5 py-0.5 rounded bg-violet-500/30 text-[10px] font-mono leading-none">0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- CAPÍTULOS DO SHOW (MOBILE) -->
+        <div id="mobile-video-chapters-panel" class="hidden mt-3 bg-[#090f1d] border border-slate-800/90 rounded-2xl overflow-hidden flex flex-col flex-1 min-h-[180px]">
+            <div class="px-3.5 py-2.5 border-b border-slate-800/80 bg-slate-950/70 flex items-center justify-between gap-2 shrink-0">
+                <span class="text-[11px] font-black uppercase tracking-wider text-violet-300">Capítulos do Show</span>
+                <button type="button" id="mobile-video-ch-add-toggle" onclick="toggleMobileChapterForm()" class="hidden px-2 py-1 rounded-lg bg-violet-600 text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer">
+                    <i data-lucide="plus" class="w-3 h-3"></i> Novo
+                </button>
+            </div>
+            <div id="mobile-show-subtitle-bar" class="hidden px-3.5 py-2 border-b border-slate-800/80 bg-slate-950/50 flex items-center justify-between gap-2 shrink-0">
+                <span id="mobile-show-subtitle-status" class="text-[10px] font-bold text-slate-300 truncate">Legenda do show inteiro</span>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" id="mobile-show-subtitle-dl-btn" onclick="downloadMobileFullShowSubtitle('auto')" class="hidden px-2 py-1 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer" title="Baixar legenda do show inteiro (.SRT)">
+                        <i data-lucide="download" class="w-3 h-3"></i> Baixar .SRT
+                    </button>
+                    <button type="button" id="mobile-show-subtitle-edit-btn" onclick="toggleMobileShowSubtitleForm()" class="hidden px-2 py-1 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-bold cursor-pointer">
+                        <span id="mobile-show-subtitle-edit-label">+ .SRT Show</span>
+                    </button>
+                </div>
+            </div>
+            <div id="mobile-show-subtitle-form" class="hidden p-3 border-b border-slate-800/80 bg-slate-950/95 space-y-2 shrink-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <input type="file" id="mobile-show-subtitle-file-input" accept=".srt,.vtt,.lrc,.txt" class="hidden" onchange="handleMobileShowSubtitleFileSelect(this)">
+                    <button type="button" onclick="document.getElementById('mobile-show-subtitle-file-input')?.click()" class="px-2 py-1 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-bold cursor-pointer">Importar .SRT/.VTT</button>
+                    <button type="button" id="mobile-show-subtitle-merge-btn" onclick="mergeMobileChaptersIntoShowSubtitle()" class="hidden px-2 py-1 rounded-md bg-violet-500/15 text-violet-300 border border-violet-500/30 text-[10px] font-bold cursor-pointer">Unir Capítulos</button>
+                    <button type="button" id="mobile-show-subtitle-delete-btn" onclick="deleteMobileFullShowSubtitle()" class="hidden px-2 py-1 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px] font-bold cursor-pointer">Remover</button>
+                </div>
+                <textarea id="mobile-show-subtitle-input" rows="3" placeholder="Cole ou importe a legenda .SRT, .VTT ou .LRC do show inteiro..." class="w-full bg-slate-900 border border-slate-800 focus:border-sky-500 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-100 outline-none resize-y"></textarea>
+                <div class="flex items-center justify-end gap-1.5">
+                    <button type="button" onclick="toggleMobileShowSubtitleForm(false)" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-400 text-[11px] font-bold cursor-pointer">Cancelar</button>
+                    <button type="button" onclick="saveMobileFullShowSubtitle()" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-[11px] font-bold cursor-pointer">Salvar .SRT</button>
+                </div>
+            </div>
+            <div id="mobile-video-ch-form" class="hidden p-3 border-b border-slate-800/80 bg-slate-950/90 space-y-2 shrink-0">
+                <input type="text" id="mobile-ch-title-input" maxlength="160" placeholder="Nome do capítulo ou música..." class="w-full bg-slate-900 border border-slate-800 focus:border-violet-500 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none">
+                <div class="flex items-center gap-1.5">
+                    <input type="text" id="mobile-ch-time-input" placeholder="00:00 ou 1:05:30" class="flex-1 min-w-0 bg-slate-900 border border-slate-800 focus:border-violet-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none">
+                    <button type="button" onclick="fillMobileCurrentChapterTime()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-sky-300 border border-slate-700 text-[10px] font-bold cursor-pointer shrink-0">Atual</button>
+                </div>
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Legenda (opcional)</span>
+                        <div class="flex items-center gap-1">
+                            <input type="file" id="mobile-ch-subtitle-file-input" accept=".srt,.vtt,.lrc,.txt" class="hidden" onchange="handleMobileChapterSubtitleFileSelect(this)">
+                            <button type="button" onclick="document.getElementById('mobile-ch-subtitle-file-input')?.click()" class="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-bold cursor-pointer">Arquivo .SRT/.VTT</button>
+                            <button type="button" onclick="clearMobileChapterSubtitleInput()" class="px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 text-[10px] font-bold cursor-pointer">Limpar</button>
+                        </div>
+                    </div>
+                    <textarea id="mobile-ch-subtitle-input" rows="2" placeholder="Legenda/nota do capítulo ou cole/importe .SRT, .VTT ou .LRC..." class="w-full bg-slate-900 border border-slate-800 focus:border-sky-500 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-100 outline-none resize-y"></textarea>
+                </div>
+                <div class="flex items-center justify-end gap-1.5">
+                    <button type="button" onclick="closeMobileChapterForm()" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-slate-400 text-[11px] font-bold cursor-pointer">Cancelar</button>
+                    <button type="button" onclick="saveMobileVideoChapter()" class="px-3 py-1.5 rounded-lg bg-violet-600 text-white text-[11px] font-bold cursor-pointer">Salvar</button>
+                </div>
+            </div>
+            <div id="mobile-video-chapters-status" class="hidden mx-3 mt-2 px-2.5 py-1.5 rounded-lg text-[10px] font-semibold border shrink-0"></div>
+            <div id="mobile-video-chapters-list" class="p-2.5 space-y-1.5 overflow-y-auto flex-1"></div>
+        </div>
+    </div>
 
     <!-- FLOATING ALBUM COMPACT BOTTOM SHEET / COMPONENT -->
     <div id="album-sheet" class="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm hidden flex items-end">
@@ -1017,6 +1446,45 @@ if (!file_exists('config.php')) {
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- FLOATING ARTIST TOP 10 BOTTOM SHEET -->
+    <div id="mobile-artist-top10-sheet" onclick="if (event.target === this) window.closeMobileArtistTop10Sheet()" class="fixed inset-0 z-[45] bg-black/75 backdrop-blur-sm hidden flex items-end">
+        <div class="bg-[#0c1424] border-t border-slate-800/60 rounded-t-[2rem] w-full max-h-[85vh] flex flex-col bottom-sheet shadow-2xl overflow-hidden">
+            <div class="w-12 h-1 bg-slate-700/60 rounded-full mx-auto my-2.5 shrink-0"></div>
+
+            <div class="flex items-center justify-between px-5 pb-3 border-b border-slate-900/60 shrink-0 gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/25 flex items-center justify-center text-rose-400 shrink-0">
+                        <i data-lucide="flame" class="w-4 h-4"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <h4 id="mobile-top10-title" class="text-xs font-black text-white truncate">Top 10</h4>
+                            <span id="mobile-top10-badge" class="text-[8px] font-mono uppercase font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/25 shrink-0">Last.fm</span>
+                        </div>
+                        <p id="mobile-top10-subtitle" class="text-[9px] text-slate-400 truncate mt-0.5">Carregando músicas...</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.closeMobileArtistTop10Sheet()" class="p-1.5 bg-slate-900 text-slate-400 hover:text-white rounded-xl cursor-pointer shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 px-4 py-2.5 border-b border-slate-900/50 bg-slate-950/30 shrink-0">
+                <button type="button" id="mobile-top10-play-btn" onclick="window.playMobileSheetTop10(false)" disabled class="flex-1 py-2 px-2 bg-sky-500 hover:bg-sky-600 disabled:opacity-40 text-white rounded-xl text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i data-lucide="play" class="w-3 h-3 fill-current"></i> Tocar Top 10
+                </button>
+                <button type="button" id="mobile-top10-shuffle-btn" onclick="window.playMobileSheetTop10(true)" disabled class="py-2 px-3 bg-slate-900 border border-slate-800 disabled:opacity-40 text-slate-200 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer">
+                    <i data-lucide="shuffle" class="w-3 h-3 text-sky-400"></i>
+                </button>
+                <button type="button" onclick="window.openArtistFromMobileTop10()" class="py-2 px-3 bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1 cursor-pointer">
+                    <i data-lucide="user" class="w-3 h-3"></i> Artista
+                </button>
+            </div>
+
+            <div id="mobile-top10-list" class="overflow-y-auto p-4 space-y-1.5 custom-scroll flex-1"></div>
         </div>
     </div>
 
@@ -1661,51 +2129,6 @@ if (!file_exists('config.php')) {
             console.error("Erro ao definir interceptor fetch:", e);
         }
 
-        window.phplayerTryMediaImageFallback = function(imgEl) {
-            try {
-                if (!imgEl || !imgEl.getAttribute || imgEl.dataset.mediaImgRetried === '1') return false;
-                const rawAttr = String(imgEl.getAttribute('src') || imgEl.src || '').trim();
-                if (!rawAttr || rawAttr.startsWith('data:') || rawAttr.startsWith('blob:') || rawAttr.includes('route=media_image')) {
-                    return false;
-                }
-                let relPath = rawAttr;
-                if (/^https?:\/\//i.test(relPath)) {
-                    try {
-                        const uObj = new URL(relPath, window.location.href);
-                        const srv = (localStorage.getItem('mobile_server_url') || '').replace(/\/+$/, '');
-                        if (uObj.origin !== window.location.origin && (!srv || !relPath.startsWith(srv))) {
-                            return false;
-                        }
-                        relPath = uObj.pathname.replace(/^\/+/, '');
-                    } catch (eUrl) {
-                        return false;
-                    }
-                } else {
-                    relPath = relPath.replace(/^\.\//, '').replace(/^\/+/, '');
-                }
-                const idxM = relPath.toLowerCase().indexOf('music/');
-                const idxI = relPath.toLowerCase().indexOf('images/');
-                const idxU = relPath.toLowerCase().indexOf('uploads/');
-                if (idxM > 0) relPath = relPath.slice(idxM);
-                else if (idxI > 0) relPath = relPath.slice(idxI);
-                else if (idxU > 0) relPath = relPath.slice(idxU);
-
-                if (!/^(music|images|uploads)\//i.test(relPath)) return false;
-                imgEl.dataset.mediaImgRetried = '1';
-                imgEl.src = window.getAbsoluteUrl('api.php?route=media_image&path=' + encodeURIComponent(relPath));
-                return true;
-            } catch (e) {
-                return false;
-            }
-        };
-
-        window.addEventListener('error', function(ev) {
-            const target = ev && ev.target;
-            if (target && target.tagName === 'IMG' && !target.getAttribute('onerror')) {
-                window.phplayerTryMediaImageFallback(target);
-            }
-        }, true);
-
         let allTracks = [];
         window.allTracksOriginal = [];
         let allFavorites = [];
@@ -1866,6 +2289,7 @@ if (!file_exists('config.php')) {
 
             // Load catalogs from PHP API
             await loadCatalogData();
+            if (window.loadMobileVideosConfig) window.loadMobileVideosConfig();
             switchTab('inicio');
             if (window.initPodcastAutoSyncWatcherMobile) window.initPodcastAutoSyncWatcherMobile();
         }
@@ -1914,17 +2338,20 @@ if (!file_exists('config.php')) {
                 albumsMap[albumTitle].tracks.push(track);
             });
 
-            // Update compilation albums to use artist folder (/music/ARTISTA/ALBUM) or fallback to "Vários Artistas"
+            // Quando um álbum tiver mais de um artista, priorizar o nome da pasta do artista (/music/ARTISTA/ALBUM)
             Object.values(albumsMap).forEach(alb => {
-                const uniqueArtList = new Set(alb.tracks.map(t => t.artist).filter(Boolean));
+                const uniqueArtList = new Set(alb.tracks.map(t => String(t.artist || '').trim().toLowerCase()).filter(Boolean));
                 if (uniqueArtList.size > 1) {
-                    let folderArtist = "";
+                    let folderArtist = '';
                     for (const t of alb.tracks) {
-                        const fn = String(t.file_name || t.fileName || "").replace(/\\/g, "/").replace(/^\/+/, "").replace(/^music\//i, "");
-                        if (fn && !fn.startsWith("http") && !fn.startsWith("music_") && !fn.toLowerCase().startsWith("podcast/")) {
-                            const parts = fn.split("/").filter(Boolean);
-                            if (parts.length >= 2) {
-                                folderArtist = parts[0];
+                        const raw = String(t.file_name || t.fileName || '').replace(/\\/g, '/').trim();
+                        if (!raw || /^https?:\/\//i.test(raw)) continue;
+                        const cleaned = raw.replace(/^(?:.*\/)?music\//i, '').replace(/^\/+/, '');
+                        const segs = cleaned.split('/').map(s => s.trim()).filter(Boolean);
+                        if (segs.length >= 2) {
+                            const cand = segs[0];
+                            if (!['podcast', 'podcasts', 'music', 'uploads', 'images', 'videos'].includes(cand.toLowerCase())) {
+                                folderArtist = cand;
                                 break;
                             }
                         }
@@ -1944,8 +2371,9 @@ if (!file_exists('config.php')) {
             if (statArtists) {
                 const uniqueArtists = new Set();
                 allTracks.forEach(t => {
-                    if (t.artist) {
-                        uniqueArtists.add(t.artist);
+                    const normArt = String(t.artist || '').trim().toLowerCase();
+                    if (normArt) {
+                        uniqueArtists.add(normArt);
                     }
                 });
                 statArtists.textContent = uniqueArtists.size;
@@ -2259,8 +2687,9 @@ if (!file_exists('config.php')) {
             if (statArtists) {
                 const uniqueArtists = new Set();
                 allTracks.forEach(t => {
-                    if (t.artist) {
-                        uniqueArtists.add(t.artist);
+                    const normArt = String(t.artist || '').trim().toLowerCase();
+                    if (normArt) {
+                        uniqueArtists.add(normArt);
                     }
                 });
                 statArtists.textContent = uniqueArtists.size;
@@ -2291,7 +2720,7 @@ if (!file_exists('config.php')) {
                 const alb = albumsMap[title];
                 html += `
                     <div onclick="openAlbumSheet('${encodeURIComponent(title)}')" class="bg-[#0b1322]/40 border border-slate-900/80 p-2 rounded-2xl flex flex-col gap-2 hover:border-sky-500/20 active:scale-95 transition duration-150 cursor-pointer">
-                        <img src="${alb.coverUrl}" class="w-full aspect-square object-cover rounded-xl border border-slate-800/40" referrerpolicy="no-referrer" onerror="if(window.phplayerTryMediaImageFallback&&window.phplayerTryMediaImageFallback(this))return;this.onerror=null;this.src='https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=300'">
+                        <img src="${alb.coverUrl}" class="w-full aspect-square object-cover rounded-xl border border-slate-800/40" referrerpolicy="no-referrer" onerror="this.src='https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=300'">
                         <div class="truncate px-1 select-none">
                             <h5 class="text-[10px] font-black leading-tight text-white truncate">${alb.title}</h5>
                             <p class="text-[8px] text-slate-500 truncate mt-0.5">${alb.artist}</p>
@@ -2449,7 +2878,7 @@ if (!file_exists('config.php')) {
             activeTab = tabId;
             
             // Toggle panes visibility
-            const panes = ['inicio', 'albuns', 'buscar', 'favoritos', 'artistas', 'podcast', 'radios'];
+            const panes = ['inicio', 'albuns', 'buscar', 'favoritos', 'artistas', 'podcast', 'radios', 'shows', 'clipes'];
             panes.forEach(p => {
                 const element = document.getElementById('pane-' + p);
                 if (element) {
@@ -2461,14 +2890,15 @@ if (!file_exists('config.php')) {
                 }
             });
 
-            // Toggle active navigation colors
+            // Toggle active navigation colors (preservando hidden em abas de vídeo desativadas)
             panes.forEach(p => {
                 const navBtn = document.getElementById('navbtn-' + p);
                 if (navBtn) {
+                    const keepHidden = navBtn.classList.contains('hidden') ? ' hidden' : '';
                     if (p === tabId) {
-                        navBtn.className = "flex flex-col items-center justify-center p-1.5 px-2.5 text-sky-450 cursor-pointer shrink-0";
+                        navBtn.className = "flex flex-col items-center justify-center p-1.5 px-2.5 text-sky-450 cursor-pointer shrink-0" + keepHidden;
                     } else {
-                        navBtn.className = "flex flex-col items-center justify-center p-1.5 px-2.5 text-slate-500 hover:text-white cursor-pointer shrink-0";
+                        navBtn.className = "flex flex-col items-center justify-center p-1.5 px-2.5 text-slate-500 hover:text-white cursor-pointer shrink-0" + keepHidden;
                     }
                 }
             });
@@ -2489,6 +2919,12 @@ if (!file_exists('config.php')) {
                 lucide.createIcons();
             } else if (tabId === 'radios') {
                 loadRadiosPhp();
+                lucide.createIcons();
+            } else if (tabId === 'shows') {
+                if (window.loadMobileVideos) window.loadMobileVideos('shows');
+                lucide.createIcons();
+            } else if (tabId === 'clipes') {
+                if (window.loadMobileVideos) window.loadMobileVideos('clips');
                 lucide.createIcons();
             }
         }
@@ -3020,17 +3456,61 @@ if (!file_exists('config.php')) {
             return `${m}:${s < 10 ? '0' : ''}${s}`;
         }
 
+        function normalizeMobileArtistKey(val) {
+            return String(val || '').trim().toLowerCase();
+        }
+        function normalizeMobileSearchText(val) {
+            return String(val || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+        function isSameMobileArtist(a, b) {
+            return normalizeMobileArtistKey(a) === normalizeMobileArtistKey(b);
+        }
+
+        window.mobileArtistsActiveLetter = '';
+        window.mobileAllArtistsOrdered = [];
+
+        function getMobileArtistIndexLetter(name) {
+            const clean = String(name || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const ch = clean.charAt(0).toUpperCase();
+            return (ch >= 'A' && ch <= 'Z') ? ch : '#';
+        }
+
+        window.jumpMobileArtistsToLetter = function(letter) {
+            if (!letter) return;
+            const queryEl = document.getElementById('artists-search-input');
+            if (queryEl && queryEl.value.trim() !== '') {
+                queryEl.value = '';
+                window.renderArtistsCatalog();
+            }
+            const list = Array.isArray(window.mobileAllArtistsOrdered) ? window.mobileAllArtistsOrdered : [];
+            const idx = list.findIndex(a => getMobileArtistIndexLetter(a.name) === letter);
+            if (idx < 0) return;
+
+            window.mobileArtistsActiveLetter = letter;
+            mobileArtistsPage = Math.floor(idx / mobileArtistsPageSize) + 1;
+            window.renderArtistsCatalog();
+            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+
+            const targetCard = document.querySelector(`#artists-grid-container [data-mob-artist-letter="${CSS.escape(letter)}"]`);
+            if (targetCard) {
+                targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                targetCard.classList.add('ring-2', 'ring-sky-400/70');
+                setTimeout(() => targetCard.classList.remove('ring-2', 'ring-sky-400/70'), 900);
+            }
+        };
+
         // Render Bento Grid of Artists with Pagination on Top
         window.renderArtistsCatalog = function() {
             const container = document.getElementById('artists-grid-container');
+            const alphaBar = document.getElementById('mobile-artists-alpha-bar');
             if (!container) return;
 
-            // Get query if search input exists
+            // Get query if search input exists (ignorando maiúsculas/minúsculas e acentos)
             const queryEl = document.getElementById('artists-search-input');
-            const query = queryEl ? queryEl.value.trim().toLowerCase() : '';
+            const query = queryEl ? normalizeMobileSearchText(queryEl.value) : '';
 
-            // Group by artist name (excluding podcasts)
-            const artistsMapLocal = {};
+            // Group by artist name case-insensitively (excluding podcasts)
+            const allArtistsMap = {};
             allTracks.forEach(track => {
                 const g = String(track.genre || '').trim().toLowerCase();
                 const a = String(track.artist || '').trim().toLowerCase();
@@ -3041,14 +3521,10 @@ if (!file_exists('config.php')) {
                 if (alb === 'podcast' || alb === 'podcasts') return;
                 if (fn.startsWith('podcast/') || fn.includes('/podcast/')) return;
 
-                const artistName = track.artist || 'Artista Desconhecido';
+                const artistName = String(track.artist || 'Artista Desconhecido').trim() || 'Artista Desconhecido';
+                const artistKey = normalizeMobileArtistKey(artistName);
 
-                // If query is present, filter name or track details
-                if (query && !artistName.toLowerCase().includes(query)) {
-                    return;
-                }
-
-                if (!artistsMapLocal[artistName]) {
+                if (!allArtistsMap[artistKey]) {
                     let officialPhoto = '';
                     if (window.customArtistPhotos) {
                         const cleanName = String(artistName).trim();
@@ -3062,20 +3538,36 @@ if (!file_exists('config.php')) {
                             if (foundKey) officialPhoto = window.customArtistPhotos[foundKey];
                         }
                     }
-                    artistsMapLocal[artistName] = {
+                    allArtistsMap[artistKey] = {
                         name: artistName,
                         photo: officialPhoto,
                         tracksCount: 0,
                         albums: []
                     };
                 }
-                artistsMapLocal[artistName].tracksCount++;
-                if (track.album && !artistsMapLocal[artistName].albums.includes(track.album)) {
-                    artistsMapLocal[artistName].albums.push(track.album);
+                allArtistsMap[artistKey].tracksCount++;
+                if (track.album && !allArtistsMap[artistKey].albums.includes(track.album)) {
+                    allArtistsMap[artistKey].albums.push(track.album);
                 }
             });
 
-            const artists = Object.values(artistsMapLocal).sort((a, b) => a.name.localeCompare(b.name));
+            const allOrdered = Object.values(allArtistsMap).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
+            window.mobileAllArtistsOrdered = allOrdered;
+
+            if (alphaBar) {
+                const avail = new Set(allOrdered.map(a => getMobileArtistIndexLetter(a.name)));
+                const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), '#'];
+                alphaBar.innerHTML = letters.map(l => {
+                    const has = avail.has(l);
+                    const isAct = has && window.mobileArtistsActiveLetter === l;
+                    return `<button type="button" onclick="window.jumpMobileArtistsToLetter('${l}')" ${!has ? 'disabled' : ''} class="shrink-0 min-w-[26px] h-7 px-1.5 rounded-lg text-[10px] font-black uppercase border transition ${isAct ? 'bg-sky-500 text-white border-sky-400' : (has ? 'bg-slate-900/80 text-slate-300 border-slate-800 hover:bg-sky-500/20 hover:text-white cursor-pointer' : 'bg-slate-950/40 text-slate-700 border-transparent opacity-35')}">${l}</button>`;
+                }).join('');
+            }
+
+            const artists = query
+                ? allOrdered.filter(a => normalizeMobileSearchText(a.name).includes(query))
+                : allOrdered;
+
             if (artists.length === 0) {
                 container.innerHTML = '<div class="col-span-2 text-center text-xs text-slate-650 py-12">Nenhum artista encontrado no catálogo.</div>';
                 return;
@@ -3105,11 +3597,15 @@ if (!file_exists('config.php')) {
                 `;
             }
 
+            const seenPageLetters = new Set();
             pageArtists.forEach(artist => {
                 const photoUrl = artist.photo || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=200';
+                const aLetter = getMobileArtistIndexLetter(artist.name);
+                const letterAttr = !seenPageLetters.has(aLetter) ? ` data-mob-artist-letter="${aLetter}"` : '';
+                seenPageLetters.add(aLetter);
                 
                 html += `
-                    <div onclick="openArtistSheet('${encodeURIComponent(artist.name)}')" class="bg-slate-950/40 border border-slate-900 p-3 rounded-2xl flex flex-col items-center text-center gap-2.5 shadow hover:border-sky-500/20 active:scale-98 transition">
+                    <div${letterAttr} onclick="openArtistSheet('${encodeURIComponent(artist.name)}')" class="bg-slate-950/40 border border-slate-900 p-3 rounded-2xl flex flex-col items-center text-center gap-2.5 shadow hover:border-sky-500/20 active:scale-98 transition">
                         <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-slate-800 bg-slate-900 shrink-0">
                             <img src="${photoUrl}" class="w-full h-full object-cover" referrerpolicy="no-referrer">
                         </div>
@@ -3117,12 +3613,17 @@ if (!file_exists('config.php')) {
                             <h5 class="text-xs font-black leading-tight text-white truncate">${artist.name}</h5>
                             <p class="text-[9px] text-slate-500 truncate mt-0.5">${artist.albums.length} ${artist.albums.length === 1 ? 'álbum' : 'álbuns'}</p>
                         </div>
-                        <div class="flex items-center gap-1.5 w-full pt-1.5 border-t border-slate-900/60" onclick="event.stopPropagation()">
-                            <button onclick="event.stopPropagation(); playArtistAllMobile('${encodeURIComponent(artist.name)}')" class="flex-1 py-1.5 bg-sky-500/20 hover:bg-sky-500 text-sky-400 hover:text-white border border-sky-500/30 rounded-xl text-[10px] font-bold transition flex items-center justify-center gap-1 cursor-pointer" title="Tocar todas as músicas">
-                                <i data-lucide="play" class="w-3 h-3 fill-current"></i> Play
-                            </button>
-                            <button onclick="event.stopPropagation(); playArtistShuffledMobile('${encodeURIComponent(artist.name)}')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl text-[10px] font-bold transition flex items-center justify-center gap-1 cursor-pointer" title="Tocar em modo aleatório">
-                                <i data-lucide="shuffle" class="w-3 h-3 text-sky-400"></i> Shuffle
+                        <div class="w-full space-y-1.5 pt-1.5 border-t border-slate-900/60" onclick="event.stopPropagation()">
+                            <div class="flex items-center gap-1.5 w-full">
+                                <button onclick="event.stopPropagation(); playArtistAllMobile('${encodeURIComponent(artist.name)}')" class="flex-1 py-1.5 bg-sky-500/20 hover:bg-sky-500 text-sky-400 hover:text-white border border-sky-500/30 rounded-xl text-[10px] font-bold transition flex items-center justify-center gap-1 cursor-pointer" title="Tocar todas as músicas">
+                                    <i data-lucide="play" class="w-3 h-3 fill-current"></i> Play
+                                </button>
+                                <button onclick="event.stopPropagation(); playArtistShuffledMobile('${encodeURIComponent(artist.name)}')" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl text-[10px] font-bold transition flex items-center justify-center gap-1 cursor-pointer" title="Tocar em modo aleatório">
+                                    <i data-lucide="shuffle" class="w-3 h-3 text-sky-400"></i> Shuffle
+                                </button>
+                            </div>
+                            <button type="button" onclick="event.stopPropagation(); window.openMobileArtistTop10Sheet('${encodeURIComponent(artist.name)}')" class="w-full py-1.5 bg-rose-500/15 hover:bg-rose-500 text-rose-300 hover:text-white border border-rose-500/30 rounded-xl text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1 cursor-pointer" title="Abrir Top 10 músicas do artista">
+                                <i data-lucide="flame" class="w-3 h-3"></i> Top 10
                             </button>
                         </div>
                     </div>
@@ -3134,14 +3635,14 @@ if (!file_exists('config.php')) {
 
         window.playArtistAllMobile = function(encodedArtistName) {
             const artistName = decodeURIComponent(encodedArtistName);
-            const tracks = allTracks.filter(t => t.artist === artistName);
+            const tracks = allTracks.filter(t => isSameMobileArtist(t.artist, artistName));
             if (tracks.length === 0) return;
             playFullQueueList(tracks);
         };
 
         window.playArtistShuffledMobile = function(encodedArtistName) {
             const artistName = decodeURIComponent(encodedArtistName);
-            const tracks = allTracks.filter(t => t.artist === artistName);
+            const tracks = allTracks.filter(t => isSameMobileArtist(t.artist, artistName));
             if (tracks.length === 0) return;
             playFullQueueListShuffled(tracks);
         };
@@ -3898,7 +4399,7 @@ if (!file_exists('config.php')) {
             const playBtn = document.getElementById('artist-btn-play');
             if (playBtn) {
                 playBtn.onclick = () => {
-                    const tracks = allTracks.filter(t => t.artist === artistName);
+                    const tracks = allTracks.filter(t => isSameMobileArtist(t.artist, artistName));
                     if (tracks.length === 0) return;
                     closeArtistSheet();
                     playFullQueueList(tracks);
@@ -3910,7 +4411,7 @@ if (!file_exists('config.php')) {
                 randomAlbumBtn.onclick = () => {
                     const artistAlbums = [];
                     Object.values(albumsMap).forEach(album => {
-                        if (album.artist === artistName) {
+                        if (isSameMobileArtist(album.artist, artistName)) {
                             artistAlbums.push(album);
                         }
                     });
@@ -3930,7 +4431,7 @@ if (!file_exists('config.php')) {
             const randomBtn = document.getElementById('artist-btn-random');
             if (randomBtn) {
                 randomBtn.onclick = () => {
-                    const tracks = allTracks.filter(t => t.artist === artistName);
+                    const tracks = allTracks.filter(t => isSameMobileArtist(t.artist, artistName));
                     if (tracks.length === 0) return;
                     closeArtistSheet();
                     playFullQueueListShuffled(tracks);
@@ -4068,7 +4569,8 @@ if (!file_exists('config.php')) {
                 compilation: { singular: 'Compilação', plural: 'Compilações', badge: 'bg-rose-500/15 text-rose-400 border-rose-500/30' }
             };
 
-            // Group artist tracks directly by album so multi-artist or single albums of this artist are included
+            // Group artist tracks directly by album (ignorando maiúsculas/minúsculas)
+            const artistTracks = allTracks.filter(t => isSameMobileArtist(t.artist, artistName));
             const artistAlbumsMap = {};
             artistTracks.forEach(trk => {
                 const albTitle = trk.album || 'Single';
@@ -4167,6 +4669,188 @@ if (!file_exists('config.php')) {
             setTimeout(() => {
                 sheet.classList.add('hidden');
             }, 300);
+        };
+
+        window.mobileTop10SheetArtist = '';
+        window.mobileTop10SheetTracks = [];
+        window.mobileTop10Cache = window.mobileTop10Cache || {};
+
+        function cleanMobileTopTitle(s) {
+            if (!s) return '';
+            return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                .replace(/\((remastered|remaster|live|deluxe|version|edit|mono|stereo|bonus|feat\.|acoustic|radio edit)[^)]*\)/gi, '')
+                .replace(/\[(remastered|remaster|live|deluxe|version|edit|mono|stereo|bonus|feat\.|acoustic|radio edit)[^\]]*\]/gi, '')
+                .replace(/[-–—]\s*(remastered|remaster|live|deluxe|version|edit|mono|stereo|bonus|feat\.|acoustic|radio edit).*/gi, '')
+                .replace(/[^\w\s]/g, '').replace(/\s+/g, ' ').trim();
+        }
+
+        function renderMobileTop10SheetList(artistName, topTracksRaw) {
+            const listEl = document.getElementById('mobile-top10-list');
+            const subEl = document.getElementById('mobile-top10-subtitle');
+            const badgeEl = document.getElementById('mobile-top10-badge');
+            const playBtn = document.getElementById('mobile-top10-play-btn');
+            const shuffleBtn = document.getElementById('mobile-top10-shuffle-btn');
+            if (!listEl) return;
+
+            const artistSongs = allTracks.filter(t => isSameMobileArtist(t.artist, artistName));
+            const matched = [];
+            const seenIds = new Set();
+            const seenTitles = new Set();
+            let source = 'lastfm';
+
+            if (Array.isArray(topTracksRaw)) {
+                for (const item of topTracksRaw) {
+                    if (matched.length >= 10) break;
+                    const lfmName = typeof item === 'string' ? item : (item.name || '');
+                    const normLfm = cleanMobileTopTitle(lfmName);
+                    if (!normLfm) continue;
+
+                    let found = null;
+                    for (const s of artistSongs) {
+                        if (seenIds.has(String(s.id))) continue;
+                        if (cleanMobileTopTitle(s.title) === normLfm) { found = s; break; }
+                    }
+                    if (!found) {
+                        for (const s of artistSongs) {
+                            if (seenIds.has(String(s.id))) continue;
+                            const normS = cleanMobileTopTitle(s.title);
+                            if (normS && (normS.startsWith(normLfm) || normLfm.startsWith(normS))) { found = s; break; }
+                        }
+                    }
+                    if (!found && normLfm.length >= 4) {
+                        for (const s of artistSongs) {
+                            if (seenIds.has(String(s.id))) continue;
+                            const normS = cleanMobileTopTitle(s.title);
+                            if (normS && normS.length >= 4 && (normS.includes(normLfm) || normLfm.includes(normS))) { found = s; break; }
+                        }
+                    }
+                    if (found) {
+                        const normT = cleanMobileTopTitle(found.title);
+                        if (!seenTitles.has(normT)) {
+                            seenIds.add(String(found.id));
+                            seenTitles.add(normT);
+                            matched.push(found);
+                        }
+                    }
+                }
+            }
+
+            if (matched.length === 0) {
+                source = 'library';
+                for (const s of artistSongs) {
+                    if (matched.length >= 10) break;
+                    const normT = cleanMobileTopTitle(s.title) || String(s.id);
+                    if (seenTitles.has(normT)) continue;
+                    seenTitles.add(normT);
+                    matched.push(s);
+                }
+            }
+
+            window.mobileTop10SheetTracks = matched;
+            if (playBtn) playBtn.disabled = matched.length === 0;
+            if (shuffleBtn) shuffleBtn.disabled = matched.length === 0;
+            if (badgeEl) badgeEl.textContent = source === 'lastfm' ? 'Last.fm' : 'Biblioteca';
+            if (subEl) {
+                subEl.textContent = matched.length > 0
+                    ? `${matched.length} ${matched.length === 1 ? 'música' : 'músicas'} disponíveis na biblioteca`
+                    : 'Nenhuma música encontrada na biblioteca';
+            }
+
+            if (matched.length === 0) {
+                listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">Nenhuma música encontrada para este artista.</div>`;
+                return;
+            }
+
+            let tHtml = '';
+            matched.forEach((trk, idx) => {
+                const durText = trk.duration ? Math.floor(trk.duration / 60) + ':' + String(Math.floor(trk.duration % 60)).padStart(2, '0') : '--:--';
+                const cover = trk.coverUrl || trk.cover_url || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=100';
+                const rankColor = idx === 0 ? 'bg-amber-500/20 text-amber-300 border-amber-500/30' : (idx === 1 ? 'bg-slate-300/20 text-slate-200 border-slate-300/30' : (idx === 2 ? 'bg-amber-700/20 text-amber-500 border-amber-700/30' : 'text-slate-500 font-mono'));
+                tHtml += `
+                    <div onclick="window.playMobileSheetTopTrackIndex(${idx})" class="p-2.5 bg-slate-950/50 border border-slate-900/80 rounded-xl flex items-center justify-between gap-2.5 active:bg-sky-500/15 cursor-pointer">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-5 h-5 rounded flex items-center justify-center text-[10px] font-black shrink-0 border border-transparent ${rankColor}">${idx + 1}</span>
+                            <img src="${cover}" class="w-9 h-9 rounded-lg object-cover shrink-0 border border-slate-800" referrerpolicy="no-referrer">
+                            <div class="min-w-0 truncate">
+                                <div class="text-xs font-bold text-white truncate leading-tight">${trk.title}</div>
+                                <div class="text-[9px] text-slate-500 truncate mt-0.5">${trk.album || 'Single'}</div>
+                            </div>
+                        </div>
+                        <span class="text-[10px] font-mono text-slate-500 shrink-0">${durText}</span>
+                    </div>
+                `;
+            });
+            listEl.innerHTML = tHtml;
+            if (window.lucide) lucide.createIcons();
+        }
+
+        window.openMobileArtistTop10Sheet = function(encodedArtistName) {
+            const artistName = decodeURIComponent(encodedArtistName);
+            const sheet = document.getElementById('mobile-artist-top10-sheet');
+            const titleEl = document.getElementById('mobile-top10-title');
+            const subEl = document.getElementById('mobile-top10-subtitle');
+            const listEl = document.getElementById('mobile-top10-list');
+            const playBtn = document.getElementById('mobile-top10-play-btn');
+            const shuffleBtn = document.getElementById('mobile-top10-shuffle-btn');
+            if (!sheet || !listEl) return;
+
+            window.mobileTop10SheetArtist = artistName;
+            window.mobileTop10SheetTracks = [];
+            if (titleEl) titleEl.textContent = 'Top 10 — ' + artistName;
+            if (subEl) subEl.textContent = 'Buscando mais tocadas no Last.fm...';
+            if (playBtn) playBtn.disabled = true;
+            if (shuffleBtn) shuffleBtn.disabled = true;
+
+            sheet.classList.remove('hidden');
+
+            const cacheKey = artistName.trim().toLowerCase();
+            if (window.mobileTop10Cache[cacheKey]) {
+                renderMobileTop10SheetList(artistName, window.mobileTop10Cache[cacheKey]);
+                return;
+            }
+
+            listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 animate-pulse flex items-center justify-center gap-2"><i data-lucide="loader" class="w-4 h-4 animate-spin text-rose-400"></i> Carregando Top 10...</div>`;
+            if (window.lucide) lucide.createIcons();
+
+            fetch(API_BASE + 'api.php?route=artist_bio&artist=' + encodeURIComponent(artistName))
+                .then(res => res.json())
+                .then(data => {
+                    const topTracks = (data && Array.isArray(data.top_tracks)) ? data.top_tracks : [];
+                    window.mobileTop10Cache[cacheKey] = topTracks;
+                    if (window.mobileTop10SheetArtist !== artistName) return;
+                    renderMobileTop10SheetList(artistName, topTracks);
+                })
+                .catch(() => {
+                    if (window.mobileTop10SheetArtist !== artistName) return;
+                    renderMobileTop10SheetList(artistName, []);
+                });
+        };
+
+        window.closeMobileArtistTop10Sheet = function() {
+            const sheet = document.getElementById('mobile-artist-top10-sheet');
+            if (sheet) sheet.classList.add('hidden');
+        };
+
+        window.openArtistFromMobileTop10 = function() {
+            const art = window.mobileTop10SheetArtist;
+            window.closeMobileArtistTop10Sheet();
+            if (art) openArtistSheet(encodeURIComponent(art));
+        };
+
+        window.playMobileSheetTopTrackIndex = function(idx) {
+            if (!window.mobileTop10SheetTracks || !window.mobileTop10SheetTracks[idx]) return;
+            window.closeMobileArtistTop10Sheet();
+            playFullQueueList(window.mobileTop10SheetTracks, idx);
+        };
+
+        window.playMobileSheetTop10 = function(isShuffle) {
+            if (!window.mobileTop10SheetTracks || window.mobileTop10SheetTracks.length === 0) return;
+            window.closeMobileArtistTop10Sheet();
+            if (isShuffle) {
+                playFullQueueListShuffled(window.mobileTop10SheetTracks);
+            } else {
+                playFullQueueList(window.mobileTop10SheetTracks, 0);
+            }
         };
 
         // Cache Management Functions
@@ -5810,6 +6494,1715 @@ if (!file_exists('config.php')) {
                 }
                 window.onMobileEqChange(idx, gain);
             });
+        };
+
+        // --- MÓDULO VÍDEOS (SHOWS & CLIPES) NO MOBILE ---
+        window.mobileVideosState = {
+            shows: { loaded: false, artists: [], videos: [], selectedArtist: '', renderedVideos: [] },
+            clips: { loaded: false, artists: [], videos: [], selectedArtist: '', renderedVideos: [] }
+        };
+
+        function escMobileHtml(s) {
+            return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function safeMobileVideoUrl(u) {
+            if (!u || typeof u !== 'string') return '';
+            const t = u.trim();
+            if (t.startsWith('http://') || t.startsWith('https://') || t.startsWith('images/') || t.startsWith('api.php?route=video_')) return t;
+            return '';
+        }
+
+        window.loadMobileVideosConfig = async function() {
+            try {
+                const res = await fetch('api.php?route=videos_config');
+                const data = await res.json();
+                if (data && data.success) {
+                    const btnS = document.getElementById('navbtn-shows');
+                    const btnC = document.getElementById('navbtn-clipes');
+                    if (btnS) btnS.classList.toggle('hidden', !data.shows_enabled);
+                    if (btnC) btnC.classList.toggle('hidden', !data.clips_enabled);
+                }
+            } catch (e) {}
+        };
+
+        window.loadMobileVideos = async function(type, force = false) {
+            const norm = type === 'clips' ? 'clips' : 'shows';
+            const st = window.mobileVideosState[norm];
+            if (st.loaded && !force) {
+                renderMobileVideos(norm);
+                return;
+            }
+            const prefix = norm === 'clips' ? 'm-clipes' : 'm-shows';
+            const grid = document.getElementById(prefix + '-grid');
+            if (grid) grid.innerHTML = '<div class="col-span-2 py-8 text-center text-xs text-slate-500">Carregando...</div>';
+            try {
+                const res = await fetch('api.php?route=videos_list&type=' + encodeURIComponent(norm));
+                const data = await res.json();
+                if (data && data.success) {
+                    st.loaded = true;
+                    st.artists = Array.isArray(data.artists) ? data.artists : [];
+                    st.videos = Array.isArray(data.videos) ? data.videos : [];
+                }
+            } catch (e) {}
+            renderMobileVideos(norm);
+        };
+
+        window.openMobileVideoArtist = function(type, idx) {
+            const norm = type === 'clips' ? 'clips' : 'shows';
+            const st = window.mobileVideosState[norm];
+            const art = st.artists[idx];
+            if (!art) return;
+            st.selectedArtist = art.name;
+            renderMobileVideos(norm);
+        };
+
+        window.clearMobileVideoArtist = function(type) {
+            const norm = type === 'clips' ? 'clips' : 'shows';
+            window.mobileVideosState[norm].selectedArtist = '';
+            renderMobileVideos(norm);
+        };
+
+        function renderMobileVideos(type) {
+            const norm = type === 'clips' ? 'clips' : 'shows';
+            const isClips = norm === 'clips';
+            const prefix = isClips ? 'm-clipes' : 'm-shows';
+            const st = window.mobileVideosState[norm];
+            const grid = document.getElementById(prefix + '-grid');
+            const stats = document.getElementById(prefix + '-stats');
+            const bc = document.getElementById(prefix + '-breadcrumb');
+            const bcName = document.getElementById(prefix + '-artist-name');
+            if (stats) stats.textContent = `${st.artists.length} artista(s) • ${st.videos.length} ${isClips ? 'clipe(s)' : 'show(s)'}`;
+            if (!grid) return;
+
+            const uNameMobThumb = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : '';
+            const buildMobPoster = (raw) => {
+                let u = safeMobileVideoUrl(raw);
+                if (u && u.startsWith('api.php?route=video_') && uNameMobThumb && !u.includes('admin_username=')) {
+                    u += '&admin_username=' + encodeURIComponent(uNameMobThumb);
+                }
+                return u;
+            };
+
+            if (st.selectedArtist) {
+                const art = st.artists.find(a => a.name === st.selectedArtist);
+                const vids = art ? art.videos : [];
+                st.renderedVideos = vids;
+                if (bc) bc.classList.remove('hidden');
+                if (bcName) bcName.textContent = st.selectedArtist;
+                const mobPendingFrames = [];
+                if (isClips) {
+                    grid.className = 'grid grid-cols-1 gap-3 pb-6';
+                    grid.innerHTML = vids.map((v, idx) => {
+                        const p = buildMobPoster(v.poster);
+                        const fb = buildMobPoster(v.fallback_poster || '');
+                        const boxId = `m-vid-poster-${norm}-${idx}`;
+                        if (!p && v.needs_auto_frame) mobPendingFrames.push({ type: norm, idx, boxId });
+                        const disp = p || fb;
+                        return `
+                            <div onclick="openMobileVideoPlayer('${norm}', ${idx})" class="bg-slate-950/70 border border-slate-900 rounded-2xl overflow-hidden flex items-center gap-3 p-2.5 cursor-pointer">
+                                <div id="${boxId}" class="w-24 aspect-video rounded-xl bg-slate-900 overflow-hidden shrink-0 flex items-center justify-center relative">
+                                    ${disp ? `<img src="${escMobileHtml(disp)}" class="w-full h-full object-cover" loading="lazy" onerror="handleMobileAutoFrameError(this, '${norm}', ${idx}, '${boxId}')">` : `<i data-lucide="clapperboard" class="w-6 h-6 text-slate-600"></i>`}
+                                    <span class="absolute bottom-1 right-1 px-1 py-0.5 bg-black/75 rounded text-[8px] font-mono text-white">${escMobileHtml(v.ext)}</span>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-xs font-bold text-white line-clamp-2">${escMobileHtml(v.title)}</p>
+                                    <p class="text-[10px] text-slate-400 truncate mt-0.5">${escMobileHtml(v.artist)}</p>
+                                </div>
+                            </div>
+                        `;
+                    }).join('') || '<div class="py-8 text-center text-xs text-slate-500">Nenhum vídeo nesta pasta.</div>';
+                } else {
+                    grid.className = 'grid grid-cols-2 gap-3 pb-6';
+                    grid.innerHTML = vids.map((v, idx) => {
+                        const p = buildMobPoster(v.poster);
+                        const fb = buildMobPoster(v.fallback_poster || '');
+                        const boxId = `m-vid-poster-${norm}-${idx}`;
+                        if (!p && v.needs_auto_frame) mobPendingFrames.push({ type: norm, idx, boxId });
+                        const disp = p || fb;
+                        return `
+                            <div onclick="openMobileVideoPlayer('${norm}', ${idx})" class="bg-slate-950/70 border border-slate-900 rounded-xl overflow-hidden flex flex-col cursor-pointer shadow-md">
+                                <div id="${boxId}" class="w-full aspect-[5/7] bg-slate-900 overflow-hidden flex items-center justify-center relative">
+                                    ${disp ? `<img src="${escMobileHtml(disp)}" class="w-full h-full object-cover object-center" loading="lazy" onerror="handleMobileAutoFrameError(this, '${norm}', ${idx}, '${boxId}')">` : `<div class="flex flex-col items-center justify-center gap-1.5"><i data-lucide="disc-3" class="w-8 h-8 text-slate-600"></i><span class="text-[8px] font-black uppercase tracking-[0.2em] text-slate-600">DVD</span></div>`}
+                                    <div class="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/55 via-white/15 to-transparent border-r border-white/10"></div>
+                                    <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 bg-black/75 rounded text-[8px] font-mono text-white">${escMobileHtml(v.ext)}</span>
+                                    ${Number(v.chapters_count) > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-violet-600/85 rounded text-[8px] font-bold text-white inline-flex items-center gap-0.5">${Number(v.chapters_count)} cap.</span>` : ''}
+                                </div>
+                                <div class="p-2.5 min-w-0 flex-1 flex flex-col justify-between">
+                                    <p class="text-xs font-bold text-white line-clamp-2 leading-snug">${escMobileHtml(v.title)}</p>
+                                    <p class="text-[10px] text-violet-400 truncate mt-1">${escMobileHtml(v.artist)}</p>
+                                </div>
+                            </div>
+                        `;
+                    }).join('') || '<div class="col-span-2 py-8 text-center text-xs text-slate-500">Nenhum show nesta pasta.</div>';
+                }
+                if (mobPendingFrames.length > 0 && typeof window.enqueueMobileAutoVideoFrames === 'function') {
+                    window.enqueueMobileAutoVideoFrames(mobPendingFrames);
+                }
+            } else {
+                if (bc) bc.classList.add('hidden');
+                grid.className = 'grid grid-cols-2 gap-3 pb-6';
+                grid.innerHTML = st.artists.map((a, idx) => {
+                    const p = buildMobPoster(a.photo);
+                    return `
+                        <div onclick="openMobileVideoArtist('${norm}', ${idx})" class="bg-slate-950/70 border border-slate-900 rounded-2xl p-2.5 text-center space-y-2 cursor-pointer">
+                            <div class="w-full aspect-square rounded-xl bg-slate-900 overflow-hidden flex items-center justify-center relative">
+                                ${p ? `<img src="${escMobileHtml(p)}" class="w-full h-full object-cover" loading="lazy">` : `<i data-lucide="${isClips ? 'clapperboard' : 'tv'}" class="w-8 h-8 text-slate-600"></i>`}
+                                <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 bg-black/80 rounded-md text-[9px] font-bold text-white">${Number(a.count || 0)}</span>
+                            </div>
+                            <p class="text-xs font-bold text-white truncate">${escMobileHtml(a.name)}</p>
+                        </div>
+                    `;
+                }).join('') || `<div class="col-span-2 py-10 text-center text-xs text-slate-500">Nenhum vídeo encontrado em ${isClips ? 'PASTADECLIPS/ARTISTAS/CLIPES.EXT' : 'PASTADESHOWS/ARTISTAS/SHOW.EXT'}.</div>`;
+            }
+            lucide.createIcons();
+        }
+
+        window._mobileAutoFrameState = { queue: [], running: false, attempted: new Set() };
+        window.handleMobileAutoFrameError = function(imgEl, type, idx, boxId) {
+            if (!imgEl || imgEl.dataset.fbHandled === '1') return;
+            imgEl.dataset.fbHandled = '1';
+            const norm = type === 'clips' ? 'clips' : 'shows';
+            const st = window.mobileVideosState && window.mobileVideosState[norm];
+            const v = st && Array.isArray(st.renderedVideos) ? st.renderedVideos[idx] : null;
+            const fb = v ? safeMobileVideoUrl(v.fallback_poster || '') : '';
+            if (fb && imgEl.src !== fb) {
+                imgEl.src = fb;
+            } else {
+                imgEl.style.display = 'none';
+            }
+            if (v && v.is_auto_frame) {
+                window.enqueueMobileAutoVideoFrames([{ type: norm, idx, boxId }]);
+            }
+        };
+
+        window.enqueueMobileAutoVideoFrames = function(tasks) {
+            const mgr = window._mobileAutoFrameState;
+            if (!Array.isArray(tasks) || tasks.length === 0) return;
+            tasks.forEach(t => {
+                const st = window.mobileVideosState && window.mobileVideosState[t.type];
+                const v = st && Array.isArray(st.renderedVideos) ? st.renderedVideos[t.idx] : null;
+                if (!v || !v.file) return;
+                const k = t.type + '|' + v.file;
+                if (mgr.attempted.has(k)) return;
+                mgr.attempted.add(k);
+                mgr.queue.push({ type: t.type, item: v, boxId: t.boxId });
+            });
+            if (mgr.running) return;
+            mgr.running = true;
+
+            const captureOne = (sUrl) => new Promise((resolve) => {
+                const vid = document.createElement('video');
+                vid.muted = true;
+                vid.playsInline = true;
+                vid.preload = 'metadata';
+                let done = false;
+                const finish = (r) => {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(tm);
+                    try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (e) {}
+                    resolve(r);
+                };
+                const tm = setTimeout(() => finish(null), 10000);
+                vid.onerror = () => finish(null);
+                vid.onloadedmetadata = () => {
+                    const d = Number(vid.duration);
+                    const sec = (isFinite(d) && d > 0) ? (d >= 20 ? Math.min(Math.max(d * 0.18, 8), 90) : Math.max(0.3, d * 0.35)) : 5;
+                    try { vid.currentTime = Math.min(sec, isFinite(d) && d > 1 ? d - 0.5 : sec); } catch (e) { finish(null); }
+                };
+                vid.onseeked = () => {
+                    try {
+                        const vw = vid.videoWidth || 0;
+                        const vh = vid.videoHeight || 0;
+                        if (vw < 32 || vh < 32) { finish(null); return; }
+                        const sc = vw > 560 ? (560 / vw) : 1;
+                        const c = document.createElement('canvas');
+                        c.width = Math.max(64, Math.round(vw * sc));
+                        c.height = Math.max(64, Math.round(vh * sc));
+                        c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+                        const dUrl = c.toDataURL('image/jpeg', 0.8);
+                        finish(dUrl && dUrl.startsWith('data:image/') ? dUrl : null);
+                    } catch (e) { finish(null); }
+                };
+                vid.src = sUrl;
+            });
+
+            (async function runMobQueue() {
+                const uName = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : '';
+                while (mgr.queue.length > 0) {
+                    const job = mgr.queue.shift();
+                    if (!job || !job.item || !job.item.stream_url) continue;
+                    const box = document.getElementById(job.boxId);
+                    if (!box) continue;
+                    let sUrl = safeMobileVideoUrl(job.item.stream_url);
+                    if (!sUrl) continue;
+                    if (uName && !sUrl.includes('admin_username=')) sUrl += '&admin_username=' + encodeURIComponent(uName);
+                    const dataUrl = await captureOne(sUrl);
+                    if (!dataUrl) continue;
+                    job.item.poster = dataUrl;
+                    job.item.needs_auto_frame = false;
+                    let img = box.querySelector('img');
+                    if (img) {
+                        img.style.display = '';
+                        img.src = dataUrl;
+                    } else {
+                        img = document.createElement('img');
+                        img.src = dataUrl;
+                        img.className = 'w-full h-full object-cover object-center';
+                        box.prepend(img);
+                    }
+                    try {
+                        const saveUrl = 'api.php?route=video_auto_frame_save' + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+                        const res = await fetch(saveUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ type: job.type, file: job.item.file, image_data: dataUrl })
+                        });
+                        const saved = await res.json();
+                        if (saved && saved.success && saved.cover_url) job.item.poster = saved.cover_url;
+                    } catch (e) {}
+                }
+                mgr.running = false;
+            })();
+        };
+
+        window.mobileVideoPlayerState = {
+            sessionId: 0,
+            type: 'shows',
+            item: null,
+            info: null,
+            mode: 'direct',
+            audioTrack: 0,
+            seekOffset: 0,
+            scrubbing: false,
+            fallbackTried: false,
+            chapters: [],
+            chaptersLoaded: false,
+            chaptersOpen: false,
+            activeChapterIdx: -1
+        };
+
+        function formatMobileVideoClock(sec) {
+            const total = Math.max(0, Math.floor(Number(sec) || 0));
+            const h = Math.floor(total / 3600);
+            const m = Math.floor((total % 3600) / 60);
+            const s = total % 60;
+            const pad = n => String(n).padStart(2, '0');
+            return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+        }
+
+        function mobileBrowserSupportsAc3() {
+            if (typeof window._mAc3Native === 'boolean') return window._mAc3Native;
+            try {
+                const v = document.createElement('video');
+                const r1 = v.canPlayType('audio/mp4; codecs="ac-3"');
+                const r2 = v.canPlayType('audio/mp4; codecs="ec-3"');
+                window._mAc3Native = Boolean((r1 && r1 !== '') || (r2 && r2 !== ''));
+            } catch (e) {
+                window._mAc3Native = false;
+            }
+            return window._mAc3Native;
+        }
+
+        function attachMobileVideoStream(mode, audioTrack, startSec) {
+            const st = window.mobileVideoPlayerState;
+            const vEl = document.getElementById('mobile-video-el');
+            const badge = document.getElementById('mobile-video-audio-badge');
+            const trackSel = document.getElementById('mobile-video-audio-track');
+            const seekWrap = document.getElementById('mobile-video-seek-wrap');
+            const seekRange = document.getElementById('mobile-video-seek-range');
+            const seekCur = document.getElementById('mobile-video-seek-cur');
+            const seekDur = document.getElementById('mobile-video-seek-dur');
+            if (!vEl || !st.item) return;
+
+            st.mode = mode;
+            st.audioTrack = audioTrack;
+            st.seekOffset = startSec;
+
+            const streamUrl = safeMobileVideoUrl(st.item.stream_url);
+            if (!streamUrl) return;
+            const uName = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : '';
+            const params = [];
+            if (uName) params.push('admin_username=' + encodeURIComponent(uName));
+            const isTrans = mode === 'audio' || mode === 'full';
+            if (isTrans) {
+                params.push('transcode=' + encodeURIComponent(mode));
+                if (audioTrack > 0) params.push('audio_track=' + encodeURIComponent(String(audioTrack)));
+                if (startSec > 0.5) params.push('t=' + encodeURIComponent(String(Math.floor(startSec))));
+            }
+            vEl.src = params.length ? (streamUrl + '&' + params.join('&')) : streamUrl;
+
+            const info = st.info;
+            const tracks = (info && Array.isArray(info.audio_tracks)) ? info.audio_tracks : [];
+            const curTrack = tracks[audioTrack] || tracks[0] || null;
+            const cLbl = curTrack && curTrack.codec ? String(curTrack.codec).toUpperCase().replace('AC3', 'AC-3').replace('EAC3', 'E-AC-3') : '';
+            const warnEl = document.getElementById('mobile-video-ac3-warning');
+
+            const isDefaultAc3 = Boolean(info && (info.default_audio_is_ac3 || (curTrack && curTrack.is_strict_ac3)));
+
+            if (warnEl) {
+                if (!isTrans && info && isDefaultAc3 && !info.ffmpeg_available) {
+                    warnEl.classList.remove('hidden');
+                    warnEl.textContent = info.ffmpeg_reason || 'Áudio AC-3 detectado. Instale o FFmpeg no servidor PHP para ativar o som automaticamente.';
+                } else {
+                    warnEl.classList.add('hidden');
+                }
+            }
+
+            if (badge) {
+                if (isTrans) {
+                    badge.classList.remove('hidden');
+                    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold border bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+                    badge.textContent = (cLbl ? `${cLbl} → AAC` : 'AC-3 → AAC') + ' (FFmpeg)';
+                } else if (info && isDefaultAc3 && !info.ffmpeg_available) {
+                    badge.classList.remove('hidden');
+                    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold border bg-amber-500/15 text-amber-300 border-amber-500/35';
+                    badge.textContent = `${cLbl || 'AC-3'} • Instale FFmpeg no servidor`;
+                } else if (cLbl) {
+                    badge.classList.remove('hidden');
+                    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold border bg-slate-800 text-slate-300 border-slate-700';
+                    badge.textContent = `Áudio ${cLbl} (Direto)`;
+                } else if (info) {
+                    badge.classList.remove('hidden');
+                    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold border bg-slate-800 text-slate-300 border-slate-700';
+                    badge.textContent = 'Stream Direto';
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+
+            if (trackSel) {
+                if (tracks.length > 1 && info && info.ffmpeg_available) {
+                    trackSel.innerHTML = tracks.map((tr, i) => {
+                        const c = String(tr.codec || 'Áudio').toUpperCase().replace('AC3', 'AC-3').replace('EAC3', 'E-AC-3');
+                        const lg = tr.language ? tr.language.toUpperCase() : '';
+                        const ch = tr.channel_layout || (tr.channels ? `${tr.channels}ch` : '');
+                        return `<option value="${i}" ${i === audioTrack ? 'selected' : ''}>${escMobileHtml([`Faixa ${i + 1}`, c, ch, lg].filter(Boolean).join(' • '))}</option>`;
+                    }).join('');
+                    trackSel.classList.remove('hidden');
+                } else {
+                    trackSel.classList.add('hidden');
+                }
+            }
+
+            const dur = (info && Number(info.duration) > 0) ? Number(info.duration) : 0;
+            if (seekWrap && seekRange && seekCur && seekDur) {
+                if (isTrans && dur > 0) {
+                    seekWrap.classList.remove('hidden');
+                    seekRange.max = String(Math.floor(dur));
+                    seekRange.value = String(Math.min(Math.floor(dur), Math.floor(startSec || 0)));
+                    seekCur.textContent = formatMobileVideoClock(startSec || 0);
+                    seekDur.textContent = formatMobileVideoClock(dur);
+                } else {
+                    seekWrap.classList.add('hidden');
+                }
+            }
+
+            vEl.ontimeupdate = function() {
+                const hasAc3Track = Boolean(st.info && (st.info.default_audio_is_ac3 || st.info.has_ac3));
+                if (!isTrans && hasAc3Track && !st.silentAutoSwitched && !vEl.paused && !vEl.muted && vEl.currentTime >= 1.2) {
+                    const noFx = (typeof vEl.mozHasAudio === 'boolean' && vEl.mozHasAudio === false);
+                    const noWk = (typeof vEl.webkitAudioDecodedByteCount === 'number' && vEl.webkitAudioDecodedByteCount === 0);
+                    if (noFx || noWk) {
+                        st.silentAutoSwitched = true;
+                        st.silentDetected = true;
+                        if (st.info && st.info.ffmpeg_available) {
+                            attachMobileVideoStream(st.info.needs_video_transcode ? 'full' : 'audio', st.audioTrack || 0, vEl.currentTime || 0);
+                            return;
+                        } else if (warnEl) {
+                            warnEl.classList.remove('hidden');
+                            warnEl.textContent = (st.info && st.info.ffmpeg_reason) || 'Áudio AC-3 detectado. Instale o FFmpeg no servidor PHP para ativar o som.';
+                        }
+                    }
+                }
+                if (st.type === 'shows') {
+                    updateMobileActiveChapterHighlight();
+                    updateMobileChapterSubtitleOverlay();
+                } else if (st.type === 'clips') {
+                    const clipCur = isTrans
+                        ? ((st.seekOffset || 0) + (vEl.currentTime || 0))
+                        : (vEl.currentTime || 0);
+                    const clipDur = dur > 0
+                        ? dur
+                        : ((Number.isFinite(vEl.duration) && vEl.duration > 0) ? vEl.duration : 0);
+                    if (!st.clipMtvIntroShown && clipCur >= 0.15 && clipCur < 15) {
+                        st.clipMtvIntroShown = true;
+                        showMobileMtvClipCard(st.item, false);
+                    } else if (!st.clipMtvOutroShown && clipDur >= 30 && (clipDur - clipCur) <= 12 && (clipDur - clipCur) >= 3) {
+                        st.clipMtvOutroShown = true;
+                        showMobileMtvClipCard(st.item, true);
+                    }
+                }
+                if (!isTrans || st.scrubbing || dur <= 0) return;
+                const abs = Math.min(dur, (st.seekOffset || 0) + (vEl.currentTime || 0));
+                if (seekRange) seekRange.value = String(Math.floor(abs));
+                if (seekCur) seekCur.textContent = formatMobileVideoClock(abs);
+            };
+            vEl.onseeked = function() {
+                if (st.type === 'shows') {
+                    updateMobileActiveChapterHighlight();
+                    updateMobileChapterSubtitleOverlay();
+                }
+            };
+            vEl.onerror = function() {
+                const isAc3OrTranscoding = st.mode === 'audio' || Boolean(st.info && (st.info.default_audio_is_ac3 || st.info.has_ac3));
+                if (!st.fallbackTried && st.info && st.info.ffmpeg_available && st.mode !== 'full' && isAc3OrTranscoding) {
+                    st.fallbackTried = true;
+                    attachMobileVideoStream('full', st.audioTrack || 0, st.seekOffset || 0);
+                }
+            };
+
+            vEl.load();
+            vEl.play().catch(() => {});
+
+            if (st.type === 'clips' && (!startSec || startSec < 1) && !st.clipMtvIntroShown) {
+                const clipSession = st.sessionId;
+                clearTimeout(window._mobVideoMtvClipIntroTimer);
+                window._mobVideoMtvClipIntroTimer = setTimeout(() => {
+                    const curSt = window.mobileVideoPlayerState;
+                    if (!curSt || curSt.sessionId !== clipSession || curSt.type !== 'clips' || curSt.clipMtvIntroShown) return;
+                    curSt.clipMtvIntroShown = true;
+                    showMobileMtvClipCard(curSt.item, false);
+                }, 550);
+            }
+        }
+
+        window.previewMobileTranscodedSeek = function(val) {
+            window.mobileVideoPlayerState.scrubbing = true;
+            const cur = document.getElementById('mobile-video-seek-cur');
+            if (cur) cur.textContent = formatMobileVideoClock(Number(val) || 0);
+        };
+
+        window.seekMobileTranscodedVideo = function(val) {
+            const st = window.mobileVideoPlayerState;
+            st.scrubbing = false;
+            attachMobileVideoStream(st.mode === 'direct' ? 'audio' : st.mode, st.audioTrack || 0, Math.max(0, Number(val) || 0));
+        };
+
+        window.changeMobileVideoAudioTrack = function(idx) {
+            const st = window.mobileVideoPlayerState;
+            const vEl = document.getElementById('mobile-video-el');
+            const cur = (st.mode === 'direct') ? (vEl ? vEl.currentTime || 0 : 0) : ((st.seekOffset || 0) + (vEl ? vEl.currentTime || 0 : 0));
+            const nextTrack = Math.max(0, parseInt(idx, 10) || 0);
+            const tracks = (st.info && Array.isArray(st.info.audio_tracks)) ? st.info.audio_tracks : [];
+            const selTrack = tracks[nextTrack] || null;
+            const selIsAc3 = Boolean(selTrack && selTrack.is_strict_ac3);
+            if (nextTrack === 0 && !selIsAc3) {
+                attachMobileVideoStream('direct', 0, 0);
+                if (vEl && cur > 1) {
+                    vEl.addEventListener('loadedmetadata', function onSeekMobDirect() {
+                        vEl.removeEventListener('loadedmetadata', onSeekMobDirect);
+                        try { vEl.currentTime = cur; } catch (e) {}
+                    });
+                }
+                return;
+            }
+            const nextMode = (st.info && st.info.needs_video_transcode) ? 'full' : 'audio';
+            attachMobileVideoStream(nextMode, nextTrack, cur);
+        };
+
+        window.openMobileVideoPlayer = async function(type, idx) {
+            const norm = type === 'clips' ? 'clips' : 'shows';
+            const item = (window.mobileVideosState[norm].renderedVideos || [])[idx];
+            if (!item) return;
+            // Pausar áudio se estiver tocando
+            document.querySelectorAll('audio').forEach(a => { try { a.pause(); } catch (e) {} });
+            const modal = document.getElementById('mobile-video-modal');
+            const vEl = document.getElementById('mobile-video-el');
+            const tEl = document.getElementById('mobile-video-title');
+            const aEl = document.getElementById('mobile-video-artist');
+            if (tEl) tEl.textContent = item.title || 'Vídeo';
+            if (aEl) aEl.textContent = item.artist || '';
+
+            const st = window.mobileVideoPlayerState;
+            const mySession = (st.sessionId || 0) + 1;
+            st.sessionId = mySession;
+            st.type = norm;
+            st.item = item;
+            st.info = null;
+            st.mode = 'direct';
+            st.audioTrack = 0;
+            st.seekOffset = 0;
+            st.fallbackTried = false;
+            st.silentAutoSwitched = false;
+            st.silentDetected = false;
+            st.chapters = [];
+            st.chaptersLoaded = false;
+            st.chaptersOpen = false;
+            st.activeChapterIdx = -1;
+            st.editingChapterIdx = -1;
+            st.parsedChapterCues = [];
+            st.hasChapterSubtitles = false;
+            st.showSubtitle = '';
+            st.showSubtitleFile = '';
+            st.showSubtitleTargetFile = '';
+            st.showSubtitleDir = '';
+            st.parsedShowCues = [];
+            st.hasShowSubtitle = false;
+            st.hasAnySubtitles = false;
+            if (typeof st.chapterSubtitlesEnabled !== 'boolean') st.chapterSubtitlesEnabled = true;
+            st.lastSubtitleRendered = '';
+            st.lastMtvChapterKey = '';
+            st.clipMtvIntroShown = false;
+            st.clipMtvOutroShown = false;
+            if (typeof hideMobileMtvChapterCard === 'function') hideMobileMtvChapterCard();
+            if (typeof window.toggleMobileShowSubtitleForm === 'function') window.toggleMobileShowSubtitleForm(false);
+            updateMobileChapterSubtitlesUi();
+            updateMobileChapterSubtitleOverlay();
+            st.expanded = Boolean(st.expanded);
+            st.aspectMode = st.aspectMode || 'contain';
+            applyMobileVideoExpandedUi();
+            applyMobileVideoAspectUi(false);
+
+            const chBtn = document.getElementById('mobile-video-chapters-btn');
+            const chPanel = document.getElementById('mobile-video-chapters-panel');
+            const chForm = document.getElementById('mobile-video-ch-form');
+            if (chForm) chForm.classList.add('hidden');
+            setMobileChaptersStatus('', 'info');
+            if (norm === 'shows') {
+                if (chBtn) chBtn.classList.remove('hidden');
+                if (chPanel) chPanel.classList.add('hidden');
+                renderMobileVideoChapters();
+                loadMobileShowChapters(item, mySession);
+            } else {
+                if (chBtn) chBtn.classList.add('hidden');
+                if (chPanel) chPanel.classList.add('hidden');
+            }
+
+            if (vEl) { try { vEl.pause(); vEl.removeAttribute('src'); vEl.load(); } catch (e) {} }
+            if (modal) modal.classList.remove('hidden');
+            lucide.createIcons();
+
+            let info = null;
+            try {
+                const uName = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : '';
+                const infoUrl = 'api.php?route=video_info&type=' + encodeURIComponent(norm)
+                    + '&file=' + encodeURIComponent(item.file || '')
+                    + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+                const res = await fetch(infoUrl);
+                const data = await res.json();
+                if (data && data.success) info = data;
+            } catch (e) {}
+
+            if (window.mobileVideoPlayerState.sessionId !== mySession) return;
+            st.info = info;
+
+            // Por padrão usar sempre stream de áudio direto; só mudar para conversão FFmpeg se o áudio padrão for AC-3 / E-AC-3
+            let mode = 'direct';
+            if (info && info.ffmpeg_available && Boolean(info.default_audio_is_ac3)) {
+                mode = info.needs_video_transcode ? 'full' : 'audio';
+            }
+            attachMobileVideoStream(mode, 0, 0);
+        };
+
+        window.closeMobileVideoPlayer = function() {
+            const modal = document.getElementById('mobile-video-modal');
+            const vEl = document.getElementById('mobile-video-el');
+            if (document.fullscreenElement || document.webkitFullscreenElement) {
+                try {
+                    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+                    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                } catch (e) {}
+            }
+            if (window.mobileVideoPlayerState) {
+                window.mobileVideoPlayerState.sessionId = (window.mobileVideoPlayerState.sessionId || 0) + 1;
+                window.mobileVideoPlayerState.expanded = false;
+            }
+            if (modal) modal.classList.remove('mob-video-expanded');
+            if (vEl) {
+                try { vEl.ontimeupdate = null; vEl.onseeked = null; vEl.onerror = null; vEl.pause(); vEl.removeAttribute('src'); vEl.load(); } catch (e) {}
+            }
+            const mobSubOv = document.getElementById('mobile-video-chapter-subtitle-overlay');
+            const mobSubTx = document.getElementById('mobile-video-chapter-subtitle-text');
+            if (mobSubOv) mobSubOv.classList.add('hidden');
+            if (mobSubTx) mobSubTx.textContent = '';
+            if (typeof hideMobileMtvChapterCard === 'function') hideMobileMtvChapterCard();
+            if (modal) modal.classList.add('hidden');
+        };
+
+        function applyMobileVideoExpandedUi() {
+            const st = window.mobileVideoPlayerState;
+            const isExp = Boolean(st && st.expanded);
+            const modal = document.getElementById('mobile-video-modal');
+            const btn = document.getElementById('mobile-video-expand-btn');
+            const iconWrap = document.getElementById('mobile-video-expand-icon-wrap');
+            if (modal) modal.classList.toggle('mob-video-expanded', isExp);
+            if (btn) {
+                btn.className = isExp
+                    ? 'p-2 bg-sky-500/25 border border-sky-500/40 text-sky-200 rounded-xl cursor-pointer'
+                    : 'p-2 bg-slate-900 border border-slate-700 text-slate-200 rounded-xl cursor-pointer';
+            }
+            if (iconWrap) iconWrap.innerHTML = `<i data-lucide="${isExp ? 'minimize-2' : 'maximize-2'}" class="w-4 h-4"></i>`;
+            lucide.createIcons();
+        }
+
+        window.toggleMobileVideoExpanded = function() {
+            const st = window.mobileVideoPlayerState;
+            if (!st) return;
+            st.expanded = !st.expanded;
+            applyMobileVideoExpandedUi();
+        };
+
+        function applyMobileVideoAspectUi(showToast) {
+            const st = window.mobileVideoPlayerState;
+            const mode = (st && st.aspectMode) ? st.aspectMode : 'contain';
+            const vEl = document.getElementById('mobile-video-el');
+            const btn = document.getElementById('mobile-video-stretch-btn');
+            const lbl = document.getElementById('mobile-video-stretch-label');
+            const fsBtn = document.getElementById('mobile-video-fs-stretch-btn');
+            const fsLbl = document.getElementById('mobile-video-fs-stretch-label');
+            const toast = document.getElementById('mobile-video-mode-toast');
+
+            if (vEl) {
+                vEl.classList.remove('mob-video-contain', 'mob-video-stretch', 'mob-video-cover');
+                if (mode === 'fill') vEl.classList.add('mob-video-stretch');
+                else if (mode === 'cover') vEl.classList.add('mob-video-cover');
+                else vEl.classList.add('mob-video-contain');
+            }
+            const shortLbl = mode === 'fill' ? 'Stretch' : (mode === 'cover' ? 'Zoom' : 'Original');
+            const fullLbl = mode === 'fill' ? 'Modo: Stretch (Esticado)' : (mode === 'cover' ? 'Modo: Zoom (Preencher)' : 'Proporção: Original');
+            if (lbl) lbl.textContent = shortLbl;
+            if (btn) {
+                btn.className = (mode !== 'contain')
+                    ? 'px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer'
+                    : 'px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer';
+            }
+            if (fsLbl) fsLbl.textContent = shortLbl;
+            if (fsBtn) {
+                fsBtn.className = (mode !== 'contain')
+                    ? 'px-2.5 py-1.5 rounded-xl bg-emerald-600/85 text-white border border-emerald-300/40 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shadow-lg'
+                    : 'px-2.5 py-1.5 rounded-xl bg-black/75 text-white border border-white/20 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shadow-lg';
+            }
+            if (showToast && toast) {
+                toast.textContent = fullLbl;
+                toast.classList.remove('hidden');
+                clearTimeout(window._mobVideoModeToastTimer);
+                window._mobVideoModeToastTimer = setTimeout(() => toast.classList.add('hidden'), 1600);
+            }
+        }
+
+        window.cycleMobileVideoAspectMode = function() {
+            const st = window.mobileVideoPlayerState;
+            if (!st) return;
+            const order = ['contain', 'fill', 'cover'];
+            const cur = st.aspectMode || 'contain';
+            st.aspectMode = order[(order.indexOf(cur) + 1) % order.length];
+            applyMobileVideoAspectUi(true);
+            wakeMobileVideoFsOverlay();
+        };
+
+        window.wakeMobileVideoFsOverlay = function() {
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            const stage = document.getElementById('mobile-video-stage');
+            const overlay = document.getElementById('mobile-video-fs-overlay');
+            if (!overlay || !stage || fsEl !== stage) return;
+            overlay.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+            clearTimeout(window._mobVideoFsHudTimer);
+            window._mobVideoFsHudTimer = setTimeout(() => {
+                const curFs = document.fullscreenElement || document.webkitFullscreenElement;
+                if (curFs === stage) overlay.classList.add('opacity-0', 'pointer-events-none');
+            }, 3000);
+        };
+
+        function syncMobileVideoFullscreenUi() {
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            const stage = document.getElementById('mobile-video-stage');
+            const overlay = document.getElementById('mobile-video-fs-overlay');
+            const isStageFs = Boolean(stage && fsEl === stage);
+            if (overlay) {
+                if (isStageFs) {
+                    overlay.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+                    wakeMobileVideoFsOverlay();
+                } else {
+                    clearTimeout(window._mobVideoFsHudTimer);
+                    overlay.classList.add('hidden');
+                    overlay.classList.remove('opacity-0', 'pointer-events-none');
+                }
+            }
+            applyMobileVideoAspectUi(false);
+        }
+
+        window.toggleMobileVideoFullscreen = function() {
+            const stage = document.getElementById('mobile-video-stage');
+            const vEl = document.getElementById('mobile-video-el');
+            if (!stage) return;
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            if (fsEl) {
+                try {
+                    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+                    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                } catch (e) {}
+                return;
+            }
+            try {
+                if (stage.requestFullscreen) {
+                    stage.requestFullscreen().catch(() => {
+                        if (vEl && vEl.requestFullscreen) vEl.requestFullscreen().catch(() => {});
+                        else if (vEl && vEl.webkitEnterFullscreen) vEl.webkitEnterFullscreen();
+                    });
+                } else if (stage.webkitRequestFullscreen) {
+                    stage.webkitRequestFullscreen();
+                } else if (vEl && vEl.webkitEnterFullscreen) {
+                    vEl.webkitEnterFullscreen();
+                }
+            } catch (e) {}
+        };
+
+        document.addEventListener('fullscreenchange', syncMobileVideoFullscreenUi);
+        document.addEventListener('webkitfullscreenchange', syncMobileVideoFullscreenUi);
+
+        function parseMobileChapterTime(raw) {
+            const cleaned = String(raw || '').trim().replace(/^[\[\(\s]+|[\]\)\s]+$/g, '');
+            if (!cleaned) return null;
+            if (/^\d+(?:[.,]\d+)?$/.test(cleaned)) {
+                const sec = parseFloat(cleaned.replace(',', '.'));
+                return (Number.isFinite(sec) && sec >= 0 && sec <= 86400) ? Math.round(sec * 100) / 100 : null;
+            }
+            const parts = cleaned.split(':').map(p => p.trim());
+            if (parts.length < 2 || parts.length > 3) return null;
+            if (!parts.every((p, idx) => idx === parts.length - 1 ? /^\d+(?:[.,]\d+)?$/.test(p) : /^\d+$/.test(p))) return null;
+            let total = 0;
+            if (parts.length === 2) {
+                const m = parseInt(parts[0], 10);
+                const s = parseFloat(parts[1].replace(',', '.'));
+                if (s >= 60 && m > 0) return null;
+                total = (m * 60) + s;
+            } else {
+                const h = parseInt(parts[0], 10);
+                const m = parseInt(parts[1], 10);
+                const s = parseFloat(parts[2].replace(',', '.'));
+                if (m >= 60 || s >= 60) return null;
+                total = (h * 3600) + (m * 60) + s;
+            }
+            return (Number.isFinite(total) && total >= 0 && total <= 86400) ? Math.round(total * 100) / 100 : null;
+        }
+
+        function getMobileVideoPlaybackSeconds() {
+            const st = window.mobileVideoPlayerState;
+            const vEl = document.getElementById('mobile-video-el');
+            if (!st || !vEl) return 0;
+            if (st.mode === 'audio' || st.mode === 'full') {
+                return Math.max(0, (st.seekOffset || 0) + (vEl.currentTime || 0));
+            }
+            return Math.max(0, vEl.currentTime || 0);
+        }
+
+        function setMobileChaptersStatus(msg, kind) {
+            const box = document.getElementById('mobile-video-chapters-status');
+            if (!box) return;
+            if (!msg) { box.classList.add('hidden'); box.textContent = ''; return; }
+            box.classList.remove('hidden');
+            const cls = kind === 'error'
+                ? 'bg-rose-500/10 text-rose-300 border-rose-500/30'
+                : (kind === 'success' ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-sky-500/10 text-sky-300 border-sky-500/30');
+            box.className = 'mx-3 mt-2 px-2.5 py-1.5 rounded-lg text-[10px] font-semibold border shrink-0 ' + cls;
+            box.textContent = msg;
+        }
+
+        window.toggleMobileVideoChapters = function() {
+            const st = window.mobileVideoPlayerState;
+            const panel = document.getElementById('mobile-video-chapters-panel');
+            if (!st || st.type !== 'shows' || !panel) return;
+            st.chaptersOpen = !st.chaptersOpen;
+            panel.classList.toggle('hidden', !st.chaptersOpen);
+            renderMobileVideoChapters();
+        };
+
+        async function loadMobileShowChapters(item, mySession) {
+            const st = window.mobileVideoPlayerState;
+            if (!item || !st || st.type !== 'shows') return;
+            try {
+                const uName = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : '';
+                const url = 'api.php?route=video_chapters&type=shows&file=' + encodeURIComponent(item.file || '')
+                    + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+                const res = await fetch(url);
+                const data = await res.json();
+                if (window.mobileVideoPlayerState.sessionId !== mySession) return;
+                st.chapters = (data && data.success && Array.isArray(data.chapters)) ? data.chapters : [];
+                st.chaptersLoaded = true;
+                st.showSubtitle = (data && typeof data.show_subtitle === 'string') ? data.show_subtitle : '';
+                st.showSubtitleFile = (data && typeof data.show_subtitle_file === 'string') ? data.show_subtitle_file : '';
+                st.showSubtitleTargetFile = (data && typeof data.show_subtitle_target_file === 'string') ? data.show_subtitle_target_file : '';
+                st.showSubtitleDir = (data && typeof data.show_subtitle_dir === 'string') ? data.show_subtitle_dir : '';
+                st.hasShowSubtitle = Boolean(st.showSubtitle.trim());
+                item.chapters_count = st.chapters.length;
+                if (st.chapters.length > 0) {
+                    st.chaptersOpen = true;
+                    const panel = document.getElementById('mobile-video-chapters-panel');
+                    if (panel) panel.classList.remove('hidden');
+                }
+                renderMobileVideoChapters();
+                if (data && data.source === 'txt' && st.chapters.length > 0) {
+                    const txtLabel = data.txt_file ? ` (${data.txt_file})` : '';
+                    setMobileChaptersStatus(`Carregado do arquivo .txt${txtLabel}.`, 'info');
+                    setTimeout(() => setMobileChaptersStatus('', 'info'), 3500);
+                }
+            } catch (e) {
+                if (window.mobileVideoPlayerState.sessionId !== mySession) return;
+                st.chapters = [];
+                st.chaptersLoaded = true;
+                st.showSubtitle = '';
+                st.hasShowSubtitle = false;
+                renderMobileVideoChapters();
+            }
+        }
+
+        function hideMobileMtvChapterCard() {
+            clearTimeout(window._mobVideoMtvClipIntroTimer);
+            clearTimeout(window._mobVideoMtvHoldTimer);
+            clearTimeout(window._mobVideoMtvHideTimer);
+            const card = document.getElementById('mobile-video-mtv-card');
+            if (!card) return;
+            card.classList.remove('mtv-enter', 'mtv-exit');
+            card.classList.add('hidden');
+        }
+
+        function triggerMobileMtvLowerThird(opts) {
+            const card = document.getElementById('mobile-video-mtv-card');
+            if (!card || !opts) return;
+
+            const tagEl = document.getElementById('mobile-video-mtv-tag');
+            const timeEl = document.getElementById('mobile-video-mtv-time');
+            const artistEl = document.getElementById('mobile-video-mtv-artist');
+            const titleEl = document.getElementById('mobile-video-mtv-title');
+            const showEl = document.getElementById('mobile-video-mtv-show');
+
+            const tagText = String(opts.tag || '').trim();
+            const timeText = String(opts.time || '').trim();
+            const artistText = String(opts.artist || '').trim();
+            const titleText = String(opts.title || '').trim();
+            const subText = String(opts.sub || '').trim();
+
+            if (tagEl) tagEl.textContent = tagText;
+            if (timeEl) {
+                timeEl.textContent = timeText;
+                timeEl.classList.toggle('hidden', !timeText);
+            }
+            if (artistEl) {
+                artistEl.textContent = artistText;
+                artistEl.classList.toggle('hidden', !artistText);
+            }
+            if (titleEl) titleEl.textContent = titleText ? `"${titleText}"` : '';
+            if (showEl) {
+                showEl.textContent = subText;
+                showEl.classList.toggle('hidden', !subText || subText.toLowerCase() === titleText.toLowerCase() || subText.toLowerCase() === artistText.toLowerCase());
+            }
+
+            clearTimeout(window._mobVideoMtvHoldTimer);
+            clearTimeout(window._mobVideoMtvHideTimer);
+            card.classList.remove('hidden', 'mtv-enter', 'mtv-exit');
+            void card.offsetWidth;
+            card.classList.add('mtv-enter');
+
+            window._mobVideoMtvHoldTimer = setTimeout(() => {
+                card.classList.remove('mtv-enter');
+                card.classList.add('mtv-exit');
+                window._mobVideoMtvHideTimer = setTimeout(() => {
+                    card.classList.remove('mtv-exit');
+                    card.classList.add('hidden');
+                }, 440);
+            }, 6400);
+        }
+
+        function showMobileMtvChapterCard(ch, idx, forceReplay) {
+            const st = window.mobileVideoPlayerState;
+            if (!ch || !st || st.type !== 'shows') return;
+            const item = st.item || {};
+            const cardKey = `${st.sessionId || 0}:${idx}:${ch.title || ''}`;
+            const nowMs = Date.now();
+            if (!forceReplay && st.lastMtvChapterKey === cardKey && (nowMs - (st.lastMtvChapterAt || 0)) < 3500) {
+                return;
+            }
+            st.lastMtvChapterKey = cardKey;
+            st.lastMtvChapterAt = nowMs;
+
+            const num = String(Math.max(0, Number(idx) || 0) + 1).padStart(2, '0');
+            triggerMobileMtvLowerThird({
+                tag: `CAP. ${num}`,
+                time: formatMobileVideoClock(Number(ch.time_seconds) || 0),
+                artist: String(item.artist || '').trim(),
+                title: String(ch.title || `Capítulo ${num}`).trim(),
+                sub: String(item.title || item.file_name || '').trim()
+            });
+        }
+
+        function showMobileMtvClipCard(item, forceReplay) {
+            const st = window.mobileVideoPlayerState;
+            if (!item || !st || st.type !== 'clips') return;
+            const clipTitle = String(item.title || item.file_name || 'Clipe').trim();
+            const cardKey = `clip:${st.sessionId || 0}:${item.file || clipTitle}`;
+            const nowMs = Date.now();
+            if (!forceReplay && st.lastMtvChapterKey === cardKey && (nowMs - (st.lastMtvChapterAt || 0)) < 3500) {
+                return;
+            }
+            st.lastMtvChapterKey = cardKey;
+            st.lastMtvChapterAt = nowMs;
+
+            const vEl = document.getElementById('mobile-video-el');
+            const dur = (st.info && Number(st.info.duration) > 0)
+                ? Number(st.info.duration)
+                : ((vEl && Number.isFinite(vEl.duration) && vEl.duration > 0) ? vEl.duration : 0);
+            const timeLabel = dur > 0 ? formatMobileVideoClock(dur) : String(item.ext || '').toUpperCase();
+
+            triggerMobileMtvLowerThird({
+                tag: 'CLIPE',
+                time: timeLabel,
+                artist: String(item.artist || '').trim(),
+                title: clipTitle,
+                sub: String(item.subfolder || '').trim()
+            });
+        }
+
+        function updateMobileActiveChapterHighlight() {
+            const st = window.mobileVideoPlayerState;
+            if (!st || st.type !== 'shows') return;
+            const list = Array.isArray(st.chapters) ? st.chapters : [];
+            if (!list.length) { st.activeChapterIdx = -1; return; }
+            const curSec = getMobileVideoPlaybackSeconds();
+            let actIdx = -1;
+            for (let i = 0; i < list.length; i++) {
+                if (Number(list[i].time_seconds) <= curSec + 0.5) actIdx = i;
+                else break;
+            }
+            if (actIdx === st.activeChapterIdx) return;
+            st.activeChapterIdx = actIdx;
+            const listEl = document.getElementById('mobile-video-chapters-list');
+            if (listEl) {
+                listEl.querySelectorAll('[data-mob-ch-idx]').forEach(row => {
+                    const rIdx = parseInt(row.getAttribute('data-mob-ch-idx') || '-1', 10);
+                    const isAct = rIdx === actIdx;
+                    row.classList.toggle('bg-violet-500/20', isAct);
+                    row.classList.toggle('border-violet-500/50', isAct);
+                    row.classList.toggle('bg-slate-900/70', !isAct);
+                    row.classList.toggle('border-slate-800/80', !isAct);
+                });
+            }
+            if (actIdx >= 0 && list[actIdx]) {
+                showMobileMtvChapterCard(list[actIdx], actIdx, false);
+            }
+        }
+
+        function renderMobileVideoChapters() {
+            const st = window.mobileVideoPlayerState;
+            const listEl = document.getElementById('mobile-video-chapters-list');
+            const countEl = document.getElementById('mobile-video-chapters-count');
+            const addToggle = document.getElementById('mobile-video-ch-add-toggle');
+            if (!st || st.type !== 'shows') return;
+            const isAdmin = Boolean(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
+            const list = Array.isArray(st.chapters) ? st.chapters : [];
+            if (countEl) countEl.textContent = String(list.length);
+            if (addToggle) addToggle.classList.toggle('hidden', !isAdmin);
+            if (!listEl) return;
+            if (!st.chaptersLoaded) {
+                listEl.innerHTML = '<div class="py-5 text-center text-xs text-slate-500">Carregando capítulos...</div>';
+                return;
+            }
+            if (!list.length) {
+                listEl.innerHTML = `<div class="py-6 text-center text-xs text-slate-500">${isAdmin ? 'Nenhum capítulo ainda. Toque em <strong>+ Novo</strong> para adicionar.' : 'Nenhum capítulo cadastrado para este show.'}</div>`;
+                rebuildMobileChapterSubtitleCache();
+                updateMobileShowSubtitleBarUi();
+                lucide.createIcons();
+                updateMobileFsChaptersNavUi();
+                updateMobileChapterSubtitleOverlay();
+                return;
+            }
+            st.activeChapterIdx = -1;
+            rebuildMobileChapterSubtitleCache();
+            updateMobileShowSubtitleBarUi();
+            listEl.innerHTML = list.map((ch, idx) => {
+                const num = String(idx + 1).padStart(2, '0');
+                const ts = formatMobileVideoClock(ch.time_seconds);
+                const rawSub = String(ch.subtitle || '').trim();
+                const hasSub = rawSub.length > 0;
+                const subMeta = hasSub ? analyzeMobileChapterSubtitle(rawSub, Number(ch.time_seconds) || 0, null) : null;
+                const subPreview = hasSub
+                    ? (subMeta && subMeta.kind === 'plain' ? subMeta.preview : `Legenda sincronizada (${subMeta ? subMeta.count : 0} falas)`)
+                    : '';
+                return `
+                    <div data-mob-ch-idx="${idx}" onclick="jumpMobileVideoChapter(${idx})" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border bg-slate-900/70 border-slate-800/80 cursor-pointer">
+                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                            <span class="text-[10px] font-mono font-bold text-slate-500 w-5 shrink-0">${num}</span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-bold text-white truncate">${escMobileHtml(ch.title)}</p>
+                                <div class="flex items-center gap-1.5 mt-0.5">
+                                    <span class="text-[10px] font-mono text-violet-300">${escMobileHtml(ts)}</span>
+                                    ${hasSub ? `<span class="px-1 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[9px] font-black leading-none">CC</span>` : ''}
+                                </div>
+                                ${hasSub ? `<p class="text-[10px] text-slate-400 italic truncate mt-0.5">${escMobileHtml(subPreview)}</p>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            ${hasSub ? `<button type="button" onclick="event.stopPropagation(); downloadMobileChapterSubtitleSrt(${idx})" class="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 cursor-pointer" title="Baixar .SRT deste capítulo"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>` : ''}
+                            ${isAdmin ? `
+                                <button type="button" onclick="event.stopPropagation(); openMobileChapterEdit(${idx}, true)" class="p-1.5 rounded-lg ${hasSub ? 'bg-sky-500/20 text-sky-300' : 'bg-slate-800 text-slate-300'} cursor-pointer" title="Legenda do capítulo"><i data-lucide="subtitles" class="w-3.5 h-3.5"></i></button>
+                                <button type="button" onclick="event.stopPropagation(); openMobileChapterEdit(${idx}, false)" class="p-1.5 rounded-lg bg-slate-800 text-slate-300 cursor-pointer" title="Editar"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                <button type="button" onclick="event.stopPropagation(); deleteMobileVideoChapter(${idx})" class="p-1.5 rounded-lg bg-slate-800 text-rose-300 cursor-pointer" title="Remover"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            ` : `<i data-lucide="play" class="w-3.5 h-3.5 text-violet-400 shrink-0"></i>`}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+            updateMobileFsChaptersNavUi();
+            updateMobileActiveChapterHighlight();
+            updateMobileChapterSubtitleOverlay();
+        }
+
+        function parseMobileSubTs(raw) {
+            const clean = String(raw || '').trim().replace(',', '.');
+            const m = clean.match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?$/);
+            if (!m) return null;
+            return (m[1] ? parseInt(m[1], 10) : 0) * 3600 + parseInt(m[2], 10) * 60 + parseInt(m[3], 10) + (m[4] ? parseInt(m[4].padEnd(3, '0'), 10) / 1000 : 0);
+        }
+
+        function cleanMobileSubText(text) {
+            return String(text || '').replace(/<[^>]+>/g, '').replace(/\r\n?/g, '\n').split('\n').map(l => l.trim()).filter(Boolean).join('\n').trim();
+        }
+
+        function analyzeMobileChapterSubtitle(rawText, chapterStartSec, nextChapterStartSec) {
+            const raw = String(rawText || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+            if (!raw) return { kind: 'none', cues: [], preview: '', count: 0 };
+            const chStart = Math.max(0, Number(chapterStartSec) || 0);
+            const chEnd = (typeof nextChapterStartSec === 'number' && nextChapterStartSec > chStart) ? nextChapterStartSec : (chStart + 36000);
+
+            if (raw.includes('-->')) {
+                const cues = [];
+                const lines = raw.split('\n');
+                let i = 0;
+                while (i < lines.length) {
+                    const ln = lines[i].trim();
+                    if (ln.includes('-->')) {
+                        const m = ln.match(/((?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?)\s*-->\s*((?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?)/);
+                        if (m) {
+                            const s = parseMobileSubTs(m[1]);
+                            const e = parseMobileSubTs(m[2]);
+                            const tl = [];
+                            i++;
+                            while (i < lines.length && lines[i].trim() !== '') { tl.push(lines[i]); i++; }
+                            const txt = cleanMobileSubText(tl.join('\n'));
+                            if (s !== null && e !== null && e > s && txt) cues.push({ start: s, end: e, text: txt });
+                            continue;
+                        }
+                    }
+                    i++;
+                }
+                if (cues.length) {
+                    cues.sort((a, b) => a.start - b.start);
+                    const shift = chStart > 5 && cues[0].start < Math.max(0, chStart - 2);
+                    const finalCues = shift ? cues.map(c => ({ start: c.start + chStart, end: c.end + chStart, text: c.text })) : cues;
+                    return { kind: 'srt', cues: finalCues, preview: finalCues[0].text.replace(/\n/g, ' '), count: finalCues.length };
+                }
+            }
+
+            const lrc = [];
+            for (const line of raw.split('\n')) {
+                const tags = [...line.matchAll(/\[(\d{1,2}:\d{2}(?:[.,]\d{1,3})?)\]/g)];
+                if (!tags.length) continue;
+                const txt = cleanMobileSubText(line.replace(/\[[^\]]+\]/g, ''));
+                if (!txt) continue;
+                for (const tg of tags) {
+                    const tSec = parseMobileSubTs(tg[1]);
+                    if (tSec !== null) lrc.push({ start: tSec, text: txt });
+                }
+            }
+            if (lrc.length) {
+                lrc.sort((a, b) => a.start - b.start);
+                const shift = chStart > 5 && lrc[0].start < Math.max(0, chStart - 2);
+                const cues = lrc.map((entry, idx) => {
+                    const bs = entry.start + (shift ? chStart : 0);
+                    const ns = (idx + 1 < lrc.length) ? (lrc[idx + 1].start + (shift ? chStart : 0)) : Math.min(chEnd, bs + 6);
+                    return { start: bs, end: Math.max(bs + 1.5, Math.min(ns, bs + 12)), text: entry.text };
+                });
+                return { kind: 'lrc', cues, preview: cues[0].text.replace(/\n/g, ' '), count: cues.length };
+            }
+
+            const plain = cleanMobileSubText(raw);
+            if (!plain) return { kind: 'none', cues: [], preview: '', count: 0 };
+            return { kind: 'plain', cues: [{ start: chStart, end: chEnd, text: plain }], preview: plain.replace(/\n/g, ' '), count: 1 };
+        }
+
+        function rebuildMobileChapterSubtitleCache() {
+            const st = window.mobileVideoPlayerState;
+            if (!st) return;
+            const list = (st.type === 'shows' && Array.isArray(st.chapters)) ? st.chapters : [];
+            const allCues = [];
+            let anySub = false;
+            for (let i = 0; i < list.length; i++) {
+                const rawSub = String(list[i].subtitle || '').trim();
+                if (!rawSub) continue;
+                anySub = true;
+                const nextStart = (i + 1 < list.length) ? Number(list[i + 1].time_seconds) : null;
+                const parsed = analyzeMobileChapterSubtitle(rawSub, Number(list[i].time_seconds) || 0, nextStart);
+                for (const c of parsed.cues) allCues.push(c);
+            }
+            const rawShowSub = (st.type === 'shows' && typeof st.showSubtitle === 'string') ? st.showSubtitle.trim() : '';
+            const showCues = [];
+            if (rawShowSub) {
+                const parsedShow = analyzeMobileChapterSubtitle(rawShowSub, 0, null);
+                for (const c of parsedShow.cues) showCues.push(c);
+            }
+            st.parsedChapterCues = allCues;
+            st.hasChapterSubtitles = anySub;
+            st.parsedShowCues = showCues;
+            st.hasShowSubtitle = showCues.length > 0;
+            st.hasAnySubtitles = Boolean(st.hasShowSubtitle || st.hasChapterSubtitles);
+            st.lastSubtitleRendered = '';
+            updateMobileChapterSubtitlesUi();
+        }
+
+        function updateMobileChapterSubtitlesUi() {
+            const st = window.mobileVideoPlayerState;
+            const btn = document.getElementById('mobile-video-cc-btn');
+            const lbl = document.getElementById('mobile-video-cc-label');
+            const fsBtn = document.getElementById('mobile-video-fs-cc-btn');
+            const fsLbl = document.getElementById('mobile-video-fs-cc-label');
+            const dlBtn = document.getElementById('mobile-video-download-srt-btn');
+            const hasSub = Boolean(st && st.type === 'shows' && st.hasAnySubtitles);
+            const canDl = Boolean(hasSub || (st && st.type === 'clips' && st.item && st.item.subtitle));
+            const on = Boolean(st && st.chapterSubtitlesEnabled !== false);
+            if (btn) {
+                btn.classList.toggle('hidden', !hasSub);
+                if (hasSub) {
+                    btn.className = on
+                        ? 'px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer'
+                        : 'px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-400 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer';
+                }
+            }
+            if (dlBtn) dlBtn.classList.toggle('hidden', !canDl);
+            if (lbl) lbl.textContent = on ? 'CC ON' : 'CC OFF';
+            if (fsBtn) {
+                fsBtn.classList.toggle('hidden', !hasSub);
+                if (hasSub) {
+                    fsBtn.className = on
+                        ? 'px-2.5 py-1.5 rounded-xl bg-sky-600/85 text-white border border-sky-300/40 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shadow-lg'
+                        : 'px-2.5 py-1.5 rounded-xl bg-black/75 text-slate-300 border border-white/20 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer shadow-lg';
+                }
+            }
+            if (fsLbl) fsLbl.textContent = on ? 'CC ON' : 'CC OFF';
+        }
+
+        function updateMobileChapterSubtitleOverlay() {
+            const st = window.mobileVideoPlayerState;
+            const ov = document.getElementById('mobile-video-chapter-subtitle-overlay');
+            const tx = document.getElementById('mobile-video-chapter-subtitle-text');
+            if (!ov || !tx) return;
+            if (!st || st.type !== 'shows' || !st.hasAnySubtitles || st.chapterSubtitlesEnabled === false) {
+                if (st) st.lastSubtitleRendered = '';
+                ov.classList.add('hidden');
+                tx.textContent = '';
+                return;
+            }
+            const curSec = getMobileVideoPlaybackSeconds();
+            const active = [];
+            const showCues = Array.isArray(st.parsedShowCues) ? st.parsedShowCues : [];
+            const chCues = Array.isArray(st.parsedChapterCues) ? st.parsedChapterCues : [];
+            for (let i = 0; i < showCues.length; i++) {
+                if (curSec >= showCues[i].start - 0.1 && curSec < showCues[i].end) active.push(showCues[i].text);
+            }
+            if (!active.length) {
+                for (let i = 0; i < chCues.length; i++) {
+                    if (curSec >= chCues[i].start - 0.1 && curSec < chCues[i].end) active.push(chCues[i].text);
+                }
+            }
+            const combined = active.join('\n').trim();
+            if (combined === st.lastSubtitleRendered) return;
+            st.lastSubtitleRendered = combined;
+            if (combined) {
+                tx.textContent = combined;
+                ov.classList.remove('hidden');
+            } else {
+                tx.textContent = '';
+                ov.classList.add('hidden');
+            }
+        }
+
+        window.toggleMobileChapterSubtitles = function() {
+            const st = window.mobileVideoPlayerState;
+            if (!st || !st.hasAnySubtitles) return;
+            st.chapterSubtitlesEnabled = (st.chapterSubtitlesEnabled === false);
+            st.lastSubtitleRendered = '';
+            updateMobileChapterSubtitlesUi();
+            updateMobileChapterSubtitleOverlay();
+            showMobileVideoToast(st.chapterSubtitlesEnabled ? 'Legendas: Ativadas' : 'Legendas: Desativadas');
+            wakeMobileVideoFsOverlay();
+        };
+
+        function triggerMobileSrtDownload(url) {
+            if (!url) return;
+            const a = document.createElement('a');
+            a.href = url;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => { try { a.remove(); } catch (e) {} }, 1000);
+        }
+
+        window.downloadMobileFullShowSubtitle = function(sourceMode) {
+            const st = window.mobileVideoPlayerState;
+            if (!st || !st.item || !st.item.file) return;
+            const uName = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : '';
+            const url = 'api.php?route=video_subtitle_download&type=' + encodeURIComponent(st.type || 'shows')
+                + '&file=' + encodeURIComponent(st.item.file)
+                + '&source=' + encodeURIComponent(sourceMode || 'auto')
+                + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+            triggerMobileSrtDownload(url);
+            showMobileVideoToast('Baixando legenda .SRT...');
+        };
+
+        window.downloadMobileChapterSubtitleSrt = function(idx) {
+            const st = window.mobileVideoPlayerState;
+            const ch = (st && Array.isArray(st.chapters)) ? st.chapters[idx] : null;
+            if (!st || !st.item || !st.item.file || !ch || !ch.title) return;
+            const uName = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : '';
+            const url = 'api.php?route=video_subtitle_download&type=shows&file=' + encodeURIComponent(st.item.file)
+                + '&chapter=' + encodeURIComponent(ch.title)
+                + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+            triggerMobileSrtDownload(url);
+            showMobileVideoToast(`Baixando ${ch.title}.srt...`);
+        };
+
+        function updateMobileShowSubtitleBarUi() {
+            const st = window.mobileVideoPlayerState;
+            const bar = document.getElementById('mobile-show-subtitle-bar');
+            const statusEl = document.getElementById('mobile-show-subtitle-status');
+            const dlBtn = document.getElementById('mobile-show-subtitle-dl-btn');
+            const editBtn = document.getElementById('mobile-show-subtitle-edit-btn');
+            const editLbl = document.getElementById('mobile-show-subtitle-edit-label');
+            const mergeBtn = document.getElementById('mobile-show-subtitle-merge-btn');
+            const delBtn = document.getElementById('mobile-show-subtitle-delete-btn');
+            if (!bar || !st) return;
+
+            const isShow = st.type === 'shows';
+            const isAdmin = Boolean(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
+            const hasFull = Boolean(st.hasShowSubtitle);
+            const hasChSub = Boolean(st.hasChapterSubtitles);
+            const showBar = isShow && (isAdmin || hasFull || hasChSub);
+            bar.classList.toggle('hidden', !showBar);
+            if (!showBar) return;
+
+            if (statusEl) {
+                if (hasFull) {
+                    const fn = st.showSubtitleFile || st.showSubtitleTargetFile || 'show.srt';
+                    statusEl.textContent = `${fn} (${st.parsedShowCues.length} falas)`;
+                    statusEl.className = 'text-[10px] font-bold text-emerald-300 truncate';
+                } else if (hasChSub) {
+                    statusEl.textContent = 'Show completo (dos capítulos)';
+                    statusEl.className = 'text-[10px] font-bold text-sky-300 truncate';
+                } else {
+                    statusEl.textContent = 'Legenda do show inteiro';
+                    statusEl.className = 'text-[10px] font-semibold text-slate-400 truncate';
+                }
+            }
+            if (dlBtn) dlBtn.classList.toggle('hidden', !(hasFull || hasChSub));
+            if (editBtn) editBtn.classList.toggle('hidden', !isAdmin);
+            if (editLbl) editLbl.textContent = hasFull ? 'Editar .SRT' : '+ .SRT Show';
+            if (mergeBtn) mergeBtn.classList.toggle('hidden', !hasChSub);
+            if (delBtn) delBtn.classList.toggle('hidden', !hasFull);
+        }
+
+        window.toggleMobileShowSubtitleForm = function(forceOpen) {
+            const form = document.getElementById('mobile-show-subtitle-form');
+            const ta = document.getElementById('mobile-show-subtitle-input');
+            const st = window.mobileVideoPlayerState;
+            if (!form) return;
+            const willOpen = typeof forceOpen === 'boolean' ? forceOpen : form.classList.contains('hidden');
+            if (willOpen) {
+                if (typeof currentUser === 'undefined' || !currentUser || currentUser.role !== 'admin') return;
+                if (typeof window.closeMobileChapterForm === 'function') window.closeMobileChapterForm();
+                if (ta && st) ta.value = String(st.showSubtitle || '');
+                form.classList.remove('hidden');
+                updateMobileShowSubtitleBarUi();
+            } else {
+                form.classList.add('hidden');
+            }
+        };
+
+        window.handleMobileShowSubtitleFileSelect = function(fileInput) {
+            const file = fileInput && fileInput.files && fileInput.files[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                setMobileChaptersStatus('Arquivo excede 2 MB.', 'error');
+                fileInput.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function() {
+                const ta = document.getElementById('mobile-show-subtitle-input');
+                if (ta) {
+                    ta.value = String(reader.result || '').replace(/^\uFEFF/, '');
+                    setMobileChaptersStatus(`"${file.name}" carregado. Toque em Salvar .SRT.`, 'info');
+                }
+                fileInput.value = '';
+            };
+            reader.readAsText(file, 'UTF-8');
+        };
+
+        async function persistMobileFullShowSubtitle(action, subtitleText) {
+            const st = window.mobileVideoPlayerState;
+            if (!st || !st.item || !st.item.file) return;
+            const uName = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : '';
+            setMobileChaptersStatus('Salvando legenda do show...', 'info');
+            try {
+                const url = 'api.php?route=video_show_subtitle_save' + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type: 'shows',
+                        file: st.item.file,
+                        action: action,
+                        subtitle: subtitleText || ''
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok || !data || !data.success) {
+                    setMobileChaptersStatus((data && data.error) ? data.error : 'Erro ao salvar legenda do show.', 'error');
+                    return;
+                }
+                st.showSubtitle = String(data.show_subtitle || '');
+                st.showSubtitleFile = String(data.show_subtitle_file || '');
+                if (data.show_subtitle_target_file) st.showSubtitleTargetFile = String(data.show_subtitle_target_file);
+                if (data.show_subtitle_dir) st.showSubtitleDir = String(data.show_subtitle_dir);
+                rebuildMobileChapterSubtitleCache();
+                updateMobileShowSubtitleBarUi();
+                updateMobileChapterSubtitleOverlay();
+                toggleMobileShowSubtitleForm(false);
+                setMobileChaptersStatus(data.deleted && !st.hasShowSubtitle ? 'Legenda do show removida.' : `Salvo: ${st.showSubtitleFile}`, 'success');
+                setTimeout(() => setMobileChaptersStatus('', 'info'), 3500);
+            } catch (e) {
+                setMobileChaptersStatus('Falha ao salvar legenda do show.', 'error');
+            }
+        }
+
+        window.saveMobileFullShowSubtitle = function() {
+            const ta = document.getElementById('mobile-show-subtitle-input');
+            const raw = ta ? ta.value.trim() : '';
+            persistMobileFullShowSubtitle(raw ? 'save' : 'delete', raw);
+        };
+
+        window.mergeMobileChaptersIntoShowSubtitle = function() {
+            persistMobileFullShowSubtitle('merge_chapters', '');
+        };
+
+        window.deleteMobileFullShowSubtitle = function() {
+            persistMobileFullShowSubtitle('delete', '');
+        };
+
+        function getMobileActiveChapterIndex() {
+            const st = window.mobileVideoPlayerState;
+            if (!st || st.type !== 'shows') return -1;
+            const list = Array.isArray(st.chapters) ? st.chapters : [];
+            if (!list.length) return -1;
+            const curSec = getMobileVideoPlaybackSeconds();
+            let actIdx = -1;
+            for (let i = 0; i < list.length; i++) {
+                if (Number(list[i].time_seconds) <= curSec + 0.5) actIdx = i;
+                else break;
+            }
+            return actIdx;
+        }
+
+        function updateMobileFsChaptersNavUi() {
+            const nav = document.getElementById('mobile-video-fs-ch-nav');
+            const st = window.mobileVideoPlayerState;
+            if (!nav) return;
+            const hasCh = Boolean(st && st.type === 'shows' && Array.isArray(st.chapters) && st.chapters.length > 0);
+            nav.classList.toggle('hidden', !hasCh);
+            nav.classList.toggle('inline-flex', hasCh);
+        }
+
+        function showMobileVideoToast(text) {
+            const toast = document.getElementById('mobile-video-mode-toast');
+            if (!toast) return;
+            toast.textContent = text;
+            toast.classList.remove('hidden');
+            clearTimeout(window._mobVideoModeToastTimer);
+            window._mobVideoModeToastTimer = setTimeout(() => toast.classList.add('hidden'), 1600);
+        }
+
+        window.jumpMobileVideoChapter = function(idx, opts) {
+            const st = window.mobileVideoPlayerState;
+            const vEl = document.getElementById('mobile-video-el');
+            if (!st || st.type !== 'shows' || !vEl) return;
+            const ch = (st.chapters || [])[idx];
+            if (!ch) return;
+            const targetSec = Math.max(0, Number(ch.time_seconds) || 0);
+            if (st.mode === 'audio' || st.mode === 'full') {
+                attachMobileVideoStream(st.mode, st.audioTrack || 0, targetSec);
+            } else {
+                const seekNow = () => {
+                    try { vEl.currentTime = targetSec; vEl.play().catch(() => {}); updateMobileActiveChapterHighlight(); updateMobileChapterSubtitleOverlay(); } catch (e) {}
+                };
+                if (vEl.readyState >= 1) seekNow();
+                else vEl.addEventListener('loadedmetadata', function onMobChMeta() {
+                    vEl.removeEventListener('loadedmetadata', onMobChMeta);
+                    seekNow();
+                });
+            }
+            showMobileMtvChapterCard(ch, idx, true);
+        };
+
+        window.jumpMobileAdjacentChapter = function(delta) {
+            const st = window.mobileVideoPlayerState;
+            if (!st || st.type !== 'shows') return;
+            const list = Array.isArray(st.chapters) ? st.chapters : [];
+            if (!list.length) { showMobileVideoToast('Sem capítulos cadastrados'); return; }
+            const curIdx = getMobileActiveChapterIndex();
+            let targetIdx = curIdx;
+            if (delta > 0) {
+                if (curIdx >= list.length - 1) { showMobileVideoToast('Último capítulo'); return; }
+                targetIdx = curIdx < 0 ? 0 : curIdx + 1;
+            } else {
+                if (curIdx <= 0) {
+                    if (curIdx === 0 && getMobileVideoPlaybackSeconds() > Number(list[0].time_seconds) + 2) targetIdx = 0;
+                    else { showMobileVideoToast('Primeiro capítulo'); return; }
+                } else {
+                    targetIdx = curIdx - 1;
+                }
+            }
+            window.jumpMobileVideoChapter(targetIdx, { showToast: true });
+            wakeMobileVideoFsOverlay();
+        };
+
+        window.closeMobileVideoContextMenu = function() {
+            const menu = document.getElementById('mobile-video-context-menu');
+            if (menu) menu.classList.add('hidden');
+        };
+
+        window.openMobileVideoContextMenu = function(ev) {
+            if (!ev) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            const stage = document.getElementById('mobile-video-stage');
+            const menu = document.getElementById('mobile-video-context-menu');
+            const st = window.mobileVideoPlayerState;
+            if (!stage || !menu || !st) return;
+
+            const isShow = st.type === 'shows';
+            const list = (isShow && Array.isArray(st.chapters)) ? st.chapters : [];
+            const curIdx = isShow ? getMobileActiveChapterIndex() : -1;
+            const prevCh = curIdx > 0 ? list[curIdx - 1] : null;
+            const nextCh = curIdx < list.length - 1 ? list[curIdx + 1] : null;
+            const mode = st.aspectMode || 'contain';
+            const modeLbl = mode === 'fill' ? 'Stretch' : (mode === 'cover' ? 'Zoom' : 'Original');
+
+            let html = '';
+            if (isShow) {
+                html += `
+                    <div class="px-3 py-2 border-b border-slate-800/80 bg-slate-950/90 flex items-center justify-between">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-violet-300">Capítulos</span>
+                        <span class="text-[10px] font-mono text-slate-400">${list.length}</span>
+                    </div>
+                    <div class="p-1.5 grid grid-cols-2 gap-1.5 border-b border-slate-800/80">
+                        <button type="button" ${prevCh ? `onclick="jumpMobileAdjacentChapter(-1); closeMobileVideoContextMenu();"` : 'disabled'} class="px-2 py-1.5 rounded-xl border text-left ${prevCh ? 'bg-slate-900 border-slate-700 text-white cursor-pointer' : 'bg-slate-950/60 border-slate-800 text-slate-600 cursor-not-allowed'}">
+                            <div class="text-[10px] font-black uppercase ${prevCh ? 'text-violet-300' : 'text-slate-600'}">‹ Anterior</div>
+                            <div class="text-[10px] truncate">${prevCh ? escMobileHtml(prevCh.title) : 'Início'}</div>
+                        </button>
+                        <button type="button" ${nextCh ? `onclick="jumpMobileAdjacentChapter(1); closeMobileVideoContextMenu();"` : 'disabled'} class="px-2 py-1.5 rounded-xl border text-right ${nextCh ? 'bg-slate-900 border-slate-700 text-white cursor-pointer' : 'bg-slate-950/60 border-slate-800 text-slate-600 cursor-not-allowed'}">
+                            <div class="text-[10px] font-black uppercase ${nextCh ? 'text-violet-300' : 'text-slate-600'}">Próximo ›</div>
+                            <div class="text-[10px] truncate">${nextCh ? escMobileHtml(nextCh.title) : 'Fim'}</div>
+                        </button>
+                    </div>
+                `;
+                if (list.length) {
+                    html += `
+                        <div class="max-h-40 overflow-y-auto p-1.5 space-y-0.5 border-b border-slate-800/80">
+                            ${list.map((ch, idx) => `
+                                <button type="button" onclick="jumpMobileVideoChapter(${idx}, { showToast: true }); closeMobileVideoContextMenu();" class="w-full px-2 py-1.5 rounded-lg flex items-center justify-between gap-2 text-left cursor-pointer ${idx === curIdx ? 'bg-violet-500/25 text-white' : 'text-slate-200 hover:bg-slate-800'}">
+                                    <span class="text-[11px] font-semibold truncate">${String(idx + 1).padStart(2, '0')} • ${escMobileHtml(ch.title)}</span>
+                                    <span class="text-[10px] font-mono text-violet-300 shrink-0">${escMobileHtml(formatMobileVideoClock(ch.time_seconds))}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+            }
+            html += `
+                <div class="p-1.5 space-y-0.5">
+                    ${(isShow && st.hasAnySubtitles) ? `
+                        <button type="button" onclick="toggleMobileChapterSubtitles(); closeMobileVideoContextMenu();" class="w-full px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-slate-800 text-xs font-semibold flex items-center justify-between cursor-pointer">
+                            <span>Legendas</span><span class="text-[10px] font-mono ${st.chapterSubtitlesEnabled !== false ? 'text-sky-300' : 'text-slate-500'}">${st.chapterSubtitlesEnabled !== false ? 'ON' : 'OFF'}</span>
+                        </button>
+                        <button type="button" onclick="downloadMobileFullShowSubtitle('auto'); closeMobileVideoContextMenu();" class="w-full px-2.5 py-1.5 rounded-lg text-emerald-300 hover:bg-slate-800 text-xs font-semibold text-left cursor-pointer" title="Baixar legenda do show inteiro (.SRT)">
+                            Baixar Legenda (.SRT)
+                        </button>
+                    ` : ''}
+                    <button type="button" onclick="cycleMobileVideoAspectMode(); closeMobileVideoContextMenu();" class="w-full px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-slate-800 text-xs font-semibold flex items-center justify-between cursor-pointer">
+                        <span>Proporção</span><span class="text-[10px] font-mono text-emerald-300">${escMobileHtml(modeLbl)}</span>
+                    </button>
+                    <button type="button" onclick="toggleMobileVideoFullscreen(); closeMobileVideoContextMenu();" class="w-full px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-slate-800 text-xs font-semibold text-left cursor-pointer">
+                        Alternar Tela Cheia
+                    </button>
+                </div>
+            `;
+
+            menu.innerHTML = html;
+            menu.style.visibility = 'hidden';
+            menu.classList.remove('hidden');
+            const rect = stage.getBoundingClientRect();
+            const mw = menu.offsetWidth || 256;
+            const mh = menu.offsetHeight || 200;
+            let left = ev.clientX - rect.left;
+            let top = ev.clientY - rect.top;
+            if (left + mw > rect.width - 6) left = Math.max(6, rect.width - mw - 6);
+            if (top + mh > rect.height - 6) top = Math.max(6, rect.height - mh - 6);
+            menu.style.left = Math.max(6, Math.round(left)) + 'px';
+            menu.style.top = Math.max(6, Math.round(top)) + 'px';
+            menu.style.visibility = 'visible';
+        };
+
+        document.addEventListener('click', function() { closeMobileVideoContextMenu(); });
+
+        window.closeMobileChapterForm = function() {
+            const form = document.getElementById('mobile-video-ch-form');
+            if (form) form.classList.add('hidden');
+            if (window.mobileVideoPlayerState) window.mobileVideoPlayerState.editingChapterIdx = -1;
+        };
+
+        window.toggleMobileChapterForm = function() {
+            const form = document.getElementById('mobile-video-ch-form');
+            const tIn = document.getElementById('mobile-ch-title-input');
+            const tmIn = document.getElementById('mobile-ch-time-input');
+            const sIn = document.getElementById('mobile-ch-subtitle-input');
+            if (!form) return;
+            const opening = form.classList.contains('hidden');
+            form.classList.toggle('hidden', !opening);
+            if (window.mobileVideoPlayerState) window.mobileVideoPlayerState.editingChapterIdx = -1;
+            if (opening) {
+                if (tIn) tIn.value = '';
+                if (tmIn) tmIn.value = formatMobileVideoClock(getMobileVideoPlaybackSeconds());
+                if (sIn) sIn.value = '';
+                if (tIn) setTimeout(() => tIn.focus(), 40);
+            }
+        };
+
+        window.openMobileChapterEdit = function(idx, focusSub) {
+            const st = window.mobileVideoPlayerState;
+            if (!st || !Array.isArray(st.chapters) || !st.chapters[idx]) return;
+            const ch = st.chapters[idx];
+            const form = document.getElementById('mobile-video-ch-form');
+            const tIn = document.getElementById('mobile-ch-title-input');
+            const tmIn = document.getElementById('mobile-ch-time-input');
+            const sIn = document.getElementById('mobile-ch-subtitle-input');
+            st.editingChapterIdx = idx;
+            if (tIn) tIn.value = ch.title || '';
+            if (tmIn) tmIn.value = formatMobileVideoClock(ch.time_seconds || 0);
+            if (sIn) sIn.value = ch.subtitle || '';
+            if (form) form.classList.remove('hidden');
+            if (focusSub && sIn) setTimeout(() => sIn.focus(), 40);
+            else if (tIn) setTimeout(() => tIn.focus(), 40);
+        };
+
+        window.clearMobileChapterSubtitleInput = function() {
+            const sIn = document.getElementById('mobile-ch-subtitle-input');
+            const fIn = document.getElementById('mobile-ch-subtitle-file-input');
+            if (sIn) sIn.value = '';
+            if (fIn) fIn.value = '';
+        };
+
+        window.handleMobileChapterSubtitleFileSelect = function(fileInput) {
+            const file = fileInput && fileInput.files && fileInput.files[0];
+            if (!file) return;
+            if (file.size > 512 * 1024) {
+                setMobileChaptersStatus('Arquivo muito grande (máx. 512 KB).', 'error');
+                fileInput.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function() {
+                const sIn = document.getElementById('mobile-ch-subtitle-input');
+                if (sIn) {
+                    sIn.value = String(reader.result || '').replace(/^\uFEFF/, '');
+                    setMobileChaptersStatus(`"${file.name}" carregado. Toque em Salvar.`, 'info');
+                }
+                fileInput.value = '';
+            };
+            reader.onerror = function() {
+                setMobileChaptersStatus('Erro ao ler arquivo de legenda.', 'error');
+                fileInput.value = '';
+            };
+            reader.readAsText(file, 'UTF-8');
+        };
+
+        window.fillMobileCurrentChapterTime = function() {
+            const tmIn = document.getElementById('mobile-ch-time-input');
+            if (tmIn) tmIn.value = formatMobileVideoClock(getMobileVideoPlaybackSeconds());
+        };
+
+        async function persistMobileShowChapters(nextChapters, okMsg) {
+            const st = window.mobileVideoPlayerState;
+            if (!st || st.type !== 'shows' || !st.item) return false;
+            setMobileChaptersStatus('Salvando...', 'info');
+            try {
+                const uName = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : '';
+                const url = 'api.php?route=video_chapters_save' + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type: 'shows', file: st.item.file, chapters: nextChapters })
+                });
+                const data = await res.json();
+                if (!res.ok || !data || !data.success) {
+                    setMobileChaptersStatus((data && data.error) || 'Erro ao salvar capítulos.', 'error');
+                    return false;
+                }
+                st.chapters = Array.isArray(data.chapters) ? data.chapters : [];
+                st.item.chapters_count = st.chapters.length;
+                renderMobileVideoChapters();
+                let finalMsg = okMsg || 'Salvo!';
+                const details = [];
+                if (data.txt_saved === true && data.txt_file) {
+                    details.push(st.chapters.length === 0 && data.txt_deleted
+                        ? `${data.txt_file} removido`
+                        : `${data.txt_file}`);
+                } else if (data.txt_saved === false) {
+                    details.push('sem escrita para .txt');
+                }
+                const srtCount = Number(data.srt_saved_count || 0);
+                if (srtCount > 0) {
+                    const srtList = Array.isArray(data.srt_files) ? data.srt_files : [];
+                    details.push(srtCount === 1 && srtList[0] ? `${srtList[0]}` : `${srtCount} .srt`);
+                }
+                if (details.length) {
+                    finalMsg += ` (${details.join(' • ')})`;
+                }
+                setMobileChaptersStatus(finalMsg, 'success');
+                setTimeout(() => setMobileChaptersStatus('', 'info'), 3800);
+                return true;
+            } catch (e) {
+                setMobileChaptersStatus('Erro de comunicação.', 'error');
+                return false;
+            }
+        }
+
+        window.saveMobileVideoChapter = async function() {
+            const st = window.mobileVideoPlayerState;
+            const tIn = document.getElementById('mobile-ch-title-input');
+            const tmIn = document.getElementById('mobile-ch-time-input');
+            const sIn = document.getElementById('mobile-ch-subtitle-input');
+            const title = (tIn ? tIn.value : '').trim();
+            const sec = parseMobileChapterTime(tmIn ? tmIn.value : '');
+            const subtitle = (sIn ? sIn.value : '').trim();
+            if (!title) { setMobileChaptersStatus('Informe o nome do capítulo.', 'error'); return; }
+            if (sec === null) { setMobileChaptersStatus('Tempo inválido (use MM:SS ou HH:MM:SS).', 'error'); return; }
+            const next = (st.chapters || []).map(c => ({ title: c.title, time_seconds: Number(c.time_seconds) || 0, subtitle: String(c.subtitle || '') }));
+            const editIdx = typeof st.editingChapterIdx === 'number' ? st.editingChapterIdx : -1;
+            if (editIdx >= 0 && editIdx < next.length) {
+                next[editIdx] = { title, time_seconds: sec, subtitle };
+            } else {
+                next.push({ title, time_seconds: sec, subtitle });
+            }
+            const ok = await persistMobileShowChapters(next, editIdx >= 0 ? 'Capítulo atualizado!' : 'Capítulo adicionado!');
+            if (ok) {
+                closeMobileChapterForm();
+            }
+        };
+
+        window.deleteMobileVideoChapter = async function(idx) {
+            const st = window.mobileVideoPlayerState;
+            const next = (st.chapters || []).filter((_, i) => i !== idx).map(c => ({ title: c.title, time_seconds: Number(c.time_seconds) || 0, subtitle: String(c.subtitle || '') }));
+            await persistMobileShowChapters(next, 'Capítulo removido.');
         };
     </script>
 

@@ -156,6 +156,228 @@ define('DONT_EXIT_ON_DB_ERROR', true);
         .paused-animation {
             animation-play-state: paused !important;
         }
+        /* Player de vídeo: Tela Completa (janela inteira mantendo capítulos) e Modo Stretch / Zoom no Fullscreen */
+        #phplayer-video-el.phplayer-video-contain { object-fit: contain !important; }
+        #phplayer-video-el.phplayer-video-stretch { object-fit: fill !important; }
+        #phplayer-video-el.phplayer-video-cover { object-fit: cover !important; }
+        #video-player-modal.phplayer-window-full {
+            padding: 0 !important;
+        }
+        #video-player-modal.phplayer-window-full #video-player-modal-box {
+            width: 100vw !important;
+            height: 100vh !important;
+            max-width: none !important;
+            max-height: none !important;
+            border-radius: 0 !important;
+            border-width: 0 !important;
+        }
+        #video-player-modal.phplayer-window-full #video-player-stage,
+        #video-player-modal.phplayer-window-full #phplayer-video-el {
+            max-height: none !important;
+            height: 100% !important;
+        }
+        @media (min-width: 1024px) {
+            #video-player-modal.phplayer-window-full #video-player-chapters-panel {
+                max-height: none !important;
+                height: 100% !important;
+            }
+        }
+        #video-player-stage:fullscreen,
+        #video-player-stage:-webkit-full-screen {
+            width: 100vw !important;
+            height: 100vh !important;
+            max-width: none !important;
+            max-height: none !important;
+            background: #000 !important;
+        }
+        #video-player-stage:fullscreen #phplayer-video-el,
+        #video-player-stage:-webkit-full-screen #phplayer-video-el {
+            width: 100% !important;
+            height: 100% !important;
+            max-height: none !important;
+        }
+        #phplayer-video-el.phplayer-video-stretch:fullscreen,
+        #phplayer-video-el.phplayer-video-stretch:-webkit-full-screen {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: fill !important;
+        }
+        #phplayer-video-el.phplayer-video-cover:fullscreen,
+        #phplayer-video-el.phplayer-video-cover:-webkit-full-screen {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover !important;
+        }
+        /* Efeito MTV Lower-Third para exibição do nome do capítulo no vídeo */
+        @keyframes phMtvBarIn {
+            0% { transform: scaleY(0); opacity: 0; }
+            100% { transform: scaleY(1); opacity: 1; }
+        }
+        @keyframes phMtvWipeIn {
+            0% { clip-path: inset(0 100% 0 0); transform: translateX(-18px); opacity: 0; }
+            100% { clip-path: inset(0 0 0 0); transform: translateX(0); opacity: 1; }
+        }
+        @keyframes phMtvSweep {
+            0% { transform: translateX(-110%) skewX(-18deg); opacity: 0; }
+            25% { opacity: 0.7; }
+            100% { transform: translateX(260%) skewX(-18deg); opacity: 0; }
+        }
+        @keyframes phMtvEqBounce {
+            0%, 100% { transform: scaleY(0.32); }
+            50% { transform: scaleY(1); }
+        }
+        @keyframes phMtvCardOut {
+            0% { clip-path: inset(0 0 0 0); transform: translateX(0); opacity: 1; }
+            100% { clip-path: inset(0 100% 0 0); transform: translateX(-24px); opacity: 0; }
+        }
+        #video-mtv-chapter-card {
+            position: absolute;
+            left: 24px;
+            bottom: 68px;
+            z-index: 25;
+            pointer-events: none;
+            max-width: min(76%, 560px);
+            font-family: "Helvetica Neue", Helvetica, Arial, "Inter", sans-serif;
+            will-change: transform, opacity, clip-path;
+        }
+        #video-player-stage:fullscreen #video-mtv-chapter-card,
+        #video-player-stage:-webkit-full-screen #video-mtv-chapter-card,
+        #video-player-modal.phplayer-window-full #video-mtv-chapter-card {
+            left: 44px;
+            bottom: 88px;
+            max-width: min(68%, 680px);
+        }
+        .ph-mtv-shell {
+            position: relative;
+            display: flex;
+            align-items: stretch;
+            gap: 12px;
+            padding: 10px 22px 10px 10px;
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.84) 0%, rgba(0, 0, 0, 0.66) 72%, rgba(0, 0, 0, 0) 100%);
+            overflow: hidden;
+        }
+        .ph-mtv-shell::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            width: 38%;
+            background: linear-gradient(90deg, transparent, rgba(255, 230, 0, 0.45), rgba(255, 255, 255, 0.7), transparent);
+            pointer-events: none;
+            opacity: 0;
+        }
+        .ph-mtv-bar {
+            width: 6px;
+            flex-shrink: 0;
+            background: linear-gradient(180deg, #ffe600 0%, #facc15 65%, #f59e0b 100%);
+            box-shadow: 0 0 14px rgba(255, 230, 0, 0.55), 2px 2px 0 rgba(0, 0, 0, 0.9);
+            transform-origin: bottom center;
+        }
+        .ph-mtv-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.95), 0 2px 10px rgba(0, 0, 0, 0.95);
+        }
+        .ph-mtv-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 2px;
+        }
+        .ph-mtv-tag {
+            background: #ffe600;
+            color: #050505;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            padding: 1px 6px;
+            line-height: 1.3;
+            text-shadow: none;
+            box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.85);
+        }
+        .ph-mtv-time {
+            color: rgba(255, 255, 255, 0.85);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+        }
+        .ph-mtv-eq {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 10px;
+        }
+        .ph-mtv-eq span {
+            width: 2.5px;
+            height: 100%;
+            background: #ffe600;
+            transform-origin: bottom;
+            animation: phMtvEqBounce 0.65s ease-in-out infinite;
+        }
+        .ph-mtv-eq span:nth-child(2) { animation-delay: 0.18s; }
+        .ph-mtv-eq span:nth-child(3) { animation-delay: 0.34s; }
+        .ph-mtv-artist {
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            line-height: 1.15;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .ph-mtv-title {
+            color: #ffe600;
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: -0.01em;
+            line-height: 1.15;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .ph-mtv-show {
+            color: rgba(241, 245, 249, 0.88);
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        #video-player-stage:fullscreen .ph-mtv-artist,
+        #video-player-stage:-webkit-full-screen .ph-mtv-artist { font-size: 17px; }
+        #video-player-stage:fullscreen .ph-mtv-title,
+        #video-player-stage:-webkit-full-screen .ph-mtv-title { font-size: 26px; }
+        #video-player-stage:fullscreen .ph-mtv-show,
+        #video-player-stage:-webkit-full-screen .ph-mtv-show { font-size: 13px; }
+        #video-mtv-chapter-card.mtv-enter .ph-mtv-bar {
+            animation: phMtvBarIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        #video-mtv-chapter-card.mtv-enter .ph-mtv-shell::after {
+            animation: phMtvSweep 0.85s ease-out 0.14s forwards;
+        }
+        #video-mtv-chapter-card.mtv-enter .ph-mtv-kicker {
+            animation: phMtvWipeIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both;
+        }
+        #video-mtv-chapter-card.mtv-enter .ph-mtv-artist {
+            animation: phMtvWipeIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+        }
+        #video-mtv-chapter-card.mtv-enter .ph-mtv-title {
+            animation: phMtvWipeIn 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+        }
+        #video-mtv-chapter-card.mtv-enter .ph-mtv-show {
+            animation: phMtvWipeIn 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+        }
+        #video-mtv-chapter-card.mtv-exit {
+            animation: phMtvCardOut 0.42s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+        }
     
     .no-download [onclick*="startDownload"] { display: none !important; }
     .no-download [onclick*="route=download"] { display: none !important; }
@@ -276,38 +498,62 @@ define('DONT_EXIT_ON_DB_ERROR', true);
     <!-- SCAN LOG MODAL -->
     <div id="scan-log-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md hidden animate-fade-in">
         <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-3xl w-full p-6 shadow-2xl space-y-4 flex flex-col justify-between max-h-[85vh]">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="file-text" class="w-5 h-5 text-sky-400"></i>
-                    <div>
-                        <h2 class="text-sm font-black text-white uppercase tracking-wider">Log de Sincronização</h2>
-                        <p class="text-[10px] text-slate-400">Relatório da última varredura detalhada de diretórios de músicas.</p>
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 shrink-0 gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <i id="scan-log-modal-icon" data-lucide="file-text" class="w-5 h-5 text-sky-400 shrink-0"></i>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="scan-log-modal-title" class="text-sm font-black text-white uppercase tracking-wider">Log de Sincronização</h2>
+                            <span id="scan-log-file-badge" class="text-[9px] font-mono px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-400">music_scan.log</span>
+                        </div>
+                        <p id="scan-log-modal-subtitle" class="text-[10px] text-slate-400 truncate">Relatório detalhado da última varredura da pasta de mídia.</p>
                     </div>
                 </div>
-                <button onclick="closeScanLogModal()" class="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition cursor-pointer">
+                <button type="button" onclick="closeScanLogModal()" class="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition cursor-pointer shrink-0">
                     <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Seletor rápido de log por pasta de mídia -->
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button type="button" id="scan-log-tab-music" onclick="openMediaLog('music')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer flex items-center gap-1.5 bg-sky-500/20 text-sky-300 border-sky-500/40">
+                    <i data-lucide="music" class="w-3.5 h-3.5"></i> Músicas
+                </button>
+                <button type="button" id="scan-log-tab-shows" onclick="openMediaLog('shows')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer flex items-center gap-1.5 bg-slate-950 text-slate-400 border-slate-800 hover:text-white">
+                    <i data-lucide="tv" class="w-3.5 h-3.5"></i> Vídeos / Shows
+                </button>
+                <button type="button" id="scan-log-tab-clips" onclick="openMediaLog('clips')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer flex items-center gap-1.5 bg-slate-950 text-slate-400 border-slate-800 hover:text-white">
+                    <i data-lucide="clapperboard" class="w-3.5 h-3.5"></i> Clipes
                 </button>
             </div>
             
             <div class="space-y-1.5 flex-1 flex flex-col min-h-0 overflow-hidden">
-                <div class="flex items-center justify-between pb-1">
+                <div class="flex items-center justify-between gap-2 pb-1 flex-wrap">
                     <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider font-sans">Histórico de Eventos Encontrados:</span>
-                    <button onclick="refreshMusicScanLog()" class="px-2 py-1 text-[10px] bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 font-bold rounded flex items-center gap-1 transition">
-                        <i data-lucide="rotate-cw" class="w-3 h-3"></i> Atualizar
-                    </button>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="copyCurrentMediaLog(this)" class="px-2 py-1 text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded flex items-center gap-1 transition cursor-pointer" title="Copiar conteúdo do log">
+                            <i data-lucide="copy" class="w-3 h-3"></i> Copiar
+                        </button>
+                        <button type="button" onclick="downloadCurrentMediaLog()" class="px-2 py-1 text-[10px] bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 font-bold rounded flex items-center gap-1 transition cursor-pointer" title="Baixar arquivo .log">
+                            <i data-lucide="download" class="w-3 h-3"></i> Baixar .log
+                        </button>
+                        <button type="button" onclick="refreshMusicScanLog()" class="px-2 py-1 text-[10px] bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 font-bold rounded flex items-center gap-1 transition cursor-pointer">
+                            <i data-lucide="rotate-cw" class="w-3 h-3"></i> Atualizar
+                        </button>
+                    </div>
                 </div>
                 <div id="scan-log-content" class="text-[11px] font-mono bg-slate-950 p-4 rounded-xl text-slate-300 border border-slate-900 overflow-y-auto flex-1 whitespace-pre-wrap leading-relaxed select-text">
                     Carregando logs...
                 </div>
             </div>
             
-            <div class="flex items-center justify-between pt-1 border-t border-slate-800 shrink-0">
+            <div class="flex items-center justify-between pt-1 border-t border-slate-800 shrink-0 gap-2 flex-wrap">
                 <span id="scan-log-time" class="text-[9px] font-mono text-slate-500">Última atualização: -</span>
                 <div class="flex gap-2 font-sans">
-                    <button onclick="clearMusicScanLog()" class="px-3 py-1.5 text-xs text-rose-400 hover:bg-rose-500/10 font-bold rounded-lg border border-rose-500/20 transition cursor-pointer">
+                    <button type="button" onclick="clearMusicScanLog()" class="px-3 py-1.5 text-xs text-rose-400 hover:bg-rose-500/10 font-bold rounded-lg border border-rose-500/20 transition cursor-pointer">
                         Limpar Log
                     </button>
-                    <button onclick="closeScanLogModal()" class="px-4 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-white font-black rounded-lg transition cursor-pointer">
+                    <button type="button" onclick="closeScanLogModal()" class="px-4 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-white font-black rounded-lg transition cursor-pointer">
                         Fechar
                     </button>
                 </div>
@@ -410,6 +656,12 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                     <button id="tab-btn-radios" onclick="setTab('radios')" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition">
                         <i data-lucide="radio" class="w-3.5 h-3.5 text-emerald-400"></i> Rádios
                     </button>
+                    <button id="tab-btn-shows" onclick="setTab('shows')" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition hidden">
+                        <i data-lucide="tv" class="w-3.5 h-3.5 text-violet-400"></i> Shows
+                    </button>
+                    <button id="tab-btn-clipes" onclick="setTab('clipes')" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition hidden">
+                        <i data-lucide="clapperboard" class="w-3.5 h-3.5 text-fuchsia-400"></i> Clipes
+                    </button>
                     <button id="tab-btn-reprodutor" onclick="setTab('reprodutor')" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition">
                         <i data-lucide="disc" class="w-3.5 h-3.5 text-sky-450 animate-spin-slow"></i> Reprodutor
                     </button>
@@ -418,7 +670,7 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                         <i data-lucide="settings" class="w-3.5 h-3.5 text-sky-400"></i> Configurações
                     </button>
                     <button type="button" onclick="openAndroidAppModal()" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium text-emerald-400 hover:text-white hover:bg-emerald-500/10 transition cursor-pointer">
-                        <i data-lucide="smartphone" class="w-3.5 h-3.5 text-emerald-400"></i> App Android (API)
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5 text-emerald-400"></i> Aplicativos
                     </button>
                 </div>
             </div>
@@ -949,6 +1201,169 @@ define('DONT_EXIT_ON_DB_ERROR', true);
 
                 <!-- SUBTAB 2: SYNCHRONIZATION AND MEDIA (Admin Only) -->
                 <div id="subtab-pane-media" class="space-y-6 hidden admin-only">
+                    <!-- Card: Pastas de Mídia, Módulo Shows/Clipes e Escaneamento -->
+                    <div class="bg-slate-950/60 border border-slate-900 p-5 rounded-2xl space-y-4">
+                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-900/80 pb-4">
+                            <div class="space-y-1">
+                                <h3 class="text-xs font-black uppercase text-white flex items-center gap-2">
+                                    <i data-lucide="folder-cog" class="w-4 h-4 text-sky-400"></i> Pastas de Mídia do Servidor (Músicas, Vídeos / Shows e Clipes)
+                                </h3>
+                                <p class="text-[11px] text-slate-400 leading-relaxed">
+                                    Selecione os diretórios do servidor, habilite as abas <strong class="text-violet-300">Shows</strong> e <strong class="text-fuchsia-300">Clipes</strong> diretamente aqui e escaneie as pastas. Todos os diretórios selecionados também ficam listados na aba <strong>Arquivos</strong>.
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                <button type="button" id="btn-scan-all-media-dirs" onclick="scanMediaFolder('all', this)" class="px-3.5 py-2.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 font-extrabold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer">
+                                    <i data-lucide="radar" class="w-3.5 h-3.5"></i> Escanear Pastas
+                                </button>
+                                <button type="button" id="btn-save-media-dirs" onclick="saveMediaDirectoriesConfig('media')" class="px-4 py-2.5 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-extrabold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer shadow-lg shadow-sky-500/15">
+                                    <i data-lucide="save" class="w-3.5 h-3.5"></i> Salvar Configurações
+                                </button>
+                            </div>
+                        </div>
+                        <div id="cfg-media-dirs-feedback" class="hidden p-3 rounded-xl text-xs font-semibold border"></div>
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                            <!-- Pasta Music -->
+                            <div class="bg-slate-900/50 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between gap-3">
+                                <div class="space-y-2.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <label for="cfg-media-music-dir" class="text-[11px] font-black uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                                            <i data-lucide="music" class="w-3.5 h-3.5"></i> Músicas (music)
+                                        </label>
+                                        <span id="cfg-media-music-badge" class="text-[9px] font-mono text-slate-400">...</span>
+                                    </div>
+                                    <div class="flex gap-1.5">
+                                        <input type="text" id="cfg-media-music-dir" placeholder="Ex: music ou /mnt/music" class="flex-1 min-w-0 bg-slate-950 border border-slate-800 focus:border-sky-500 rounded-lg px-2.5 py-2 text-xs font-mono text-white outline-none">
+                                        <button type="button" onclick="openVideoFolderPicker('music', true)" class="px-2.5 py-2 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition shrink-0" title="Selecionar pasta no servidor">
+                                            <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Selecionar
+                                        </button>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500 font-mono truncate" title="Estrutura: /music/ARTISTA/ALBUM/MUSICA.MP3">Estrutura: /music/ARTISTA/ALBUM</p>
+                                    <div id="cfg-media-music-status" class="text-[10px] text-slate-400">Verificando pasta...</div>
+                                </div>
+                                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
+                                    <button type="button" id="btn-create-media-music-dir" onclick="createMediaDirectoryQuick('music')" class="hidden px-2.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer transition">
+                                        <i data-lucide="folder-plus" class="w-3 h-3"></i> Criar
+                                    </button>
+                                    <div class="ml-auto flex items-center gap-1.5">
+                                        <button type="button" onclick="openMediaLog('music')" class="px-2.5 py-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer transition" title="Abrir log detalhado da pasta de Músicas">
+                                            <i data-lucide="file-text" class="w-3 h-3 text-sky-400"></i> Log
+                                        </button>
+                                        <button type="button" onclick="scanMediaFolder('music', this)" class="px-3 py-1.5 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 rounded-lg text-[10px] font-bold flex items-center gap-1.5 cursor-pointer transition">
+                                            <i data-lucide="refresh-cw" class="w-3 h-3"></i> Escanear Músicas
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pasta Vídeos / Shows -->
+                            <div class="bg-slate-900/50 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between gap-3">
+                                <div class="space-y-2.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <label for="cfg-media-videos-dir" class="text-[11px] font-black uppercase tracking-wider text-violet-400 flex items-center gap-1.5">
+                                            <i data-lucide="tv" class="w-3.5 h-3.5"></i> Vídeos / Shows
+                                        </label>
+                                        <label class="inline-flex items-center gap-1.5 cursor-pointer shrink-0" title="Habilitar ou desabilitar aba Shows no menu">
+                                            <span class="text-[10px] font-bold text-slate-300">Aba Shows</span>
+                                            <span class="relative inline-flex items-center">
+                                                <input type="checkbox" id="cfg-videos-shows-enabled" onchange="toggleVideoTabEnabled('shows', this.checked)" class="sr-only peer">
+                                                <span class="w-9 h-5 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-violet-500"></span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                    <div class="flex gap-1.5">
+                                        <input type="text" id="cfg-media-videos-dir" placeholder="Ex: shows ou /mnt/videos" class="flex-1 min-w-0 bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-lg px-2.5 py-2 text-xs font-mono text-white outline-none">
+                                        <button type="button" onclick="openVideoFolderPicker('shows', true)" class="px-2.5 py-2 bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 border border-violet-500/30 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition shrink-0" title="Selecionar pasta no servidor">
+                                            <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Selecionar
+                                        </button>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500 font-mono truncate" title="Estrutura: PASTADESHOWS/ARTISTAS/SHOW.EXT">Estrutura: PASTADESHOWS/ARTISTAS/SHOW.EXT</p>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div id="cfg-media-videos-status" class="text-[10px] text-slate-400">Verificando pasta...</div>
+                                        <span id="cfg-media-videos-badge" class="text-[9px] font-mono text-slate-400 shrink-0">...</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
+                                    <button type="button" id="btn-create-media-videos-dir" onclick="createMediaDirectoryQuick('videos')" class="hidden px-2.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer transition">
+                                        <i data-lucide="folder-plus" class="w-3 h-3"></i> Criar
+                                    </button>
+                                    <div class="ml-auto flex items-center gap-1.5">
+                                        <button type="button" onclick="openMediaLog('shows')" class="px-2.5 py-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer transition" title="Abrir log detalhado da pasta de Vídeos / Shows">
+                                            <i data-lucide="file-text" class="w-3 h-3 text-violet-400"></i> Log
+                                        </button>
+                                        <button type="button" onclick="scanMediaFolder('shows', this)" class="px-3 py-1.5 bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 border border-violet-500/30 rounded-lg text-[10px] font-bold flex items-center gap-1.5 cursor-pointer transition">
+                                            <i data-lucide="refresh-cw" class="w-3 h-3"></i> Escanear Shows
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pasta Clipes -->
+                            <div class="bg-slate-900/50 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between gap-3">
+                                <div class="space-y-2.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <label for="cfg-media-clips-dir" class="text-[11px] font-black uppercase tracking-wider text-fuchsia-400 flex items-center gap-1.5">
+                                            <i data-lucide="clapperboard" class="w-3.5 h-3.5"></i> Clipes
+                                        </label>
+                                        <label class="inline-flex items-center gap-1.5 cursor-pointer shrink-0" title="Habilitar ou desabilitar aba Clipes no menu">
+                                            <span class="text-[10px] font-bold text-slate-300">Aba Clipes</span>
+                                            <span class="relative inline-flex items-center">
+                                                <input type="checkbox" id="cfg-videos-clips-enabled" onchange="toggleVideoTabEnabled('clips', this.checked)" class="sr-only peer">
+                                                <span class="w-9 h-5 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-fuchsia-500"></span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                    <div class="flex gap-1.5">
+                                        <input type="text" id="cfg-media-clips-dir" placeholder="Ex: clipes ou /mnt/clipes" class="flex-1 min-w-0 bg-slate-950 border border-slate-800 focus:border-fuchsia-500 rounded-lg px-2.5 py-2 text-xs font-mono text-white outline-none">
+                                        <button type="button" onclick="openVideoFolderPicker('clips', true)" class="px-2.5 py-2 bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-500/30 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer transition shrink-0" title="Selecionar pasta no servidor">
+                                            <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Selecionar
+                                        </button>
+                                    </div>
+                                    <p class="text-[10px] text-slate-500 font-mono truncate" title="Estrutura: PASTADECLIPS/ARTISTAS/CLIPES.EXT">Estrutura: PASTADECLIPS/ARTISTAS/CLIPES.EXT</p>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div id="cfg-media-clips-status" class="text-[10px] text-slate-400">Verificando pasta...</div>
+                                        <span id="cfg-media-clips-badge" class="text-[9px] font-mono text-slate-400 shrink-0">...</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
+                                    <button type="button" id="btn-create-media-clips-dir" onclick="createMediaDirectoryQuick('clipes')" class="hidden px-2.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer transition">
+                                        <i data-lucide="folder-plus" class="w-3 h-3"></i> Criar
+                                    </button>
+                                    <div class="ml-auto flex items-center gap-1.5">
+                                        <button type="button" onclick="openMediaLog('clips')" class="px-2.5 py-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700/80 rounded-lg text-[10px] font-bold flex items-center gap-1 cursor-pointer transition" title="Abrir log detalhado da pasta de Clipes">
+                                            <i data-lucide="file-text" class="w-3 h-3 text-fuchsia-400"></i> Log
+                                        </button>
+                                        <button type="button" onclick="scanMediaFolder('clips', this)" class="px-3 py-1.5 bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-500/30 rounded-lg text-[10px] font-bold flex items-center gap-1.5 cursor-pointer transition">
+                                            <i data-lucide="refresh-cw" class="w-3 h-3"></i> Escanear Clipes
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Conversão de Áudio AC-3 / Dolby Digital (FFmpeg) -->
+                        <div class="mt-4 bg-slate-900/50 border border-slate-800/80 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                            <div class="space-y-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-[11px] font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Suporte a Áudio AC-3 / Dolby Digital (FFmpeg)
+                                    </span>
+                                    <span id="cfg-media-ffmpeg-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">Verificando FFmpeg...</span>
+                                </div>
+                                <p id="cfg-media-ffmpeg-status" class="text-[10px] text-slate-400 leading-relaxed">Converte automaticamente faixas AC-3, E-AC-3 e DTS de vídeos para AAC em tempo real sem recodificar vídeo H.264.</p>
+                            </div>
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 lg:w-[440px]">
+                                <input type="text" id="cfg-media-ffmpeg-path" placeholder="Caminho do FFmpeg (opcional: ex. /usr/bin/ffmpeg ou C:\ffmpeg\bin)" class="flex-1 min-w-0 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg px-2.5 py-2 text-xs font-mono text-white outline-none">
+                                <button type="button" onclick="saveMediaDirectoriesConfig('media')" class="px-3 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0">
+                                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Testar / Salvar
+                                </button>
+                                <button type="button" onclick="openVideoMp4ConverterModal()" class="px-3 py-2 bg-violet-600/25 hover:bg-violet-600 text-violet-200 hover:text-white border border-violet-500/40 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0" title="Abrir conversor de vídeos para o formato MP4">
+                                    <i data-lucide="film" class="w-3.5 h-3.5"></i> Conversor MP4
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         <!-- Music scan -->
                         <div class="bg-slate-950/50 border border-slate-900 p-5 rounded-2xl flex flex-col justify-between gap-4 text-left">
@@ -960,6 +1375,9 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                             <div class="space-y-2 font-sans w-full">
                                 <button onclick="runMusicDirectoryScan(this)" class="w-full py-2.5 bg-sky-500 hover:bg-sky-600 font-extrabold text-white rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
                                     <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sincronizar Músicas
+                                </button>
+                                <button onclick="runDeduplicateSongs(this)" class="w-full py-2 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 font-bold text-amber-300 hover:text-amber-200 rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer" title="Verificar e remover músicas duplicadas no banco de dados agora">
+                                    <i data-lucide="copy-x" class="w-3.5 h-3.5"></i> Remover Músicas Duplicadas
                                 </button>
                                 <button onclick="openMusicScanLog()" class="w-full py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 font-bold text-slate-350 hover:text-white rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
                                     <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Ver Log de Sincronização
@@ -973,11 +1391,11 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                                 <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 text-[9px] font-black uppercase px-2 py-0.5 rounded-full inline-block">Metadados Last.fm</span>
                                 <h3 class="text-sm font-bold text-white">Sincronizar com Last.fm</h3>
                                 <p class="text-[11px] text-slate-400 leading-relaxed">
-                                    Sincroniza automaticamente imagens de capa de álbuns genéricas/em branco e baixa os melhores banners de artistas da enciclopédia Last.fm global para o catálogo.
+                                    Sincroniza automaticamente capas de álbuns genéricas/em branco e biografias de artistas pela enciclopédia Last.fm, sem baixar novos banners de fundo de artistas.
                                 </p>
                             </div>
-                            <button onclick="runLastfmSync(this)" class="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 font-extrabold text-white rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
-                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sincronizar Capas e Banners
+                            <button onclick="runLastfmSync(this)" class="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 font-extrabold text-white rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sincronizar Capas e Biografias
                             </button>
                         </div>
 
@@ -1026,27 +1444,37 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                             </button>
                         </div>
 
-                        <!-- Clear Album Covers Card -->
-                        <div class="bg-slate-950/50 border border-rose-500/20 p-5 rounded-2xl flex flex-col justify-between gap-5 text-left">
+                        <!-- All Artists Album Covers Auto Update Card -->
+                        <div class="bg-slate-950/50 border border-violet-500/30 p-5 rounded-2xl flex flex-col justify-between gap-5 text-left font-sans relative overflow-hidden">
                             <div class="space-y-1.5">
-                                <span class="bg-rose-500/10 text-rose-400 border border-rose-500/25 text-[9px] font-black uppercase px-2 py-0.5 rounded-full inline-block">Limpeza de Capas</span>
-                                <h3 class="text-sm font-bold text-white">Apagar Capas de Álbuns</h3>
-                                <p class="text-[11px] text-slate-400 leading-relaxed">Remove do banco de dados todas as imagens de capas dos álbuns (mantendo as capas dos artistas e os arquivos de áudio), permitindo refazer a varredura.</p>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="bg-violet-500/15 text-violet-300 border border-violet-500/30 text-[9px] font-black uppercase px-2 py-0.5 rounded-full inline-block">Todos os Artistas</span>
+                                    <span class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[9px] font-black uppercase px-2 py-0.5 rounded-full inline-block">Download Local</span>
+                                </div>
+                                <h3 class="text-sm font-bold text-white">Atualizar Capas dos Álbuns</h3>
+                                <p class="text-[11px] text-slate-400 leading-relaxed">
+                                    Executa para <strong>todos os artistas</strong> da biblioteca a mesma atualização automática de capas de álbuns realizada ao abrir um artista (Deezer com fallback Last.fm), salvando cada capa em <code class="text-violet-300">images/</code>.
+                                </p>
                             </div>
-                            <button onclick="runClearAlbumCovers(this)" class="w-full py-2.5 bg-rose-600 hover:bg-rose-700 font-extrabold text-white rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Apagar Imagens dos Álbuns
+                            <button onclick="runAllArtistsAlbumCoversSync(this)" class="w-full py-2.5 bg-violet-600 hover:bg-violet-500 font-extrabold text-white rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-lg shadow-violet-600/20">
+                                <i data-lucide="disc-3" class="w-3.5 h-3.5"></i> Atualizar Capas de Todos os Álbuns
                             </button>
                         </div>
 
-                        <!-- Remove Missing Images Card -->
-                        <div class="bg-slate-950/50 border border-amber-500/20 p-5 rounded-2xl flex flex-col justify-between gap-5 text-left">
+                        <!-- Verify Album Covers Card -->
+                        <div class="bg-slate-950/50 border border-cyan-500/30 p-5 rounded-2xl flex flex-col justify-between gap-5 text-left font-sans">
                             <div class="space-y-1.5">
-                                <span class="bg-amber-500/10 text-amber-400 border border-amber-500/25 text-[9px] font-black uppercase px-2 py-0.5 rounded-full inline-block">Integridade de Imagens</span>
-                                <h3 class="text-sm font-bold text-white">Remover Imagens Inexistentes</h3>
-                                <p class="text-[11px] text-slate-400 leading-relaxed">Verifica se as capas de artistas e álbuns registradas no banco existem no diretório (<code class="text-amber-300">music/</code> e <code class="text-amber-300">images/</code>) e remove do banco as que não existem, permitindo baixá-las novamente.</p>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 text-[9px] font-black uppercase px-2 py-0.5 rounded-full inline-block">Capas de Álbuns</span>
+                                    <span class="bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[9px] font-black uppercase px-2 py-0.5 rounded-full inline-block">Integridade</span>
+                                </div>
+                                <h3 class="text-sm font-bold text-white">Verificar Capas de Álbuns</h3>
+                                <p class="text-[11px] text-slate-400 leading-relaxed">
+                                    Verifica a coluna <code class="text-cyan-300">cover_url</code> das músicas no banco de dados. Caso a imagem da capa não exista no diretório <code class="text-cyan-300">images/</code>, limpa o registro para permitir baixar novamente.
+                                </p>
                             </div>
-                            <button onclick="runRemoveMissingImages(this)" class="w-full py-2.5 bg-amber-600 hover:bg-amber-500 font-extrabold text-white rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                <i data-lucide="image" class="w-3.5 h-3.5"></i> Remover Imagens Inexistentes
+                            <button onclick="runVerifyAlbumCovers(this)" class="w-full py-2.5 bg-cyan-600 hover:bg-cyan-500 font-extrabold text-white rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-pointer shadow-lg shadow-cyan-600/20">
+                                <i data-lucide="image-off" class="w-3.5 h-3.5"></i> Verificar Capas no Banco
                             </button>
                         </div>
 
@@ -1097,6 +1525,88 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                         <div id="artist-covers-sync-log" class="max-h-48 overflow-y-auto space-y-1.5 pr-1 text-[11px] font-mono text-slate-300"></div>
                     </div>
 
+                    <!-- Painel de Resultado da Verificação de Capas de Álbuns -->
+                    <div id="verify-album-covers-panel" class="hidden bg-slate-950/80 border border-cyan-500/30 rounded-2xl p-5 space-y-4 text-left mt-4 animate-fade-in">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="image-off" class="w-4 h-4 text-cyan-400"></i>
+                                <h4 class="text-xs font-extrabold text-white uppercase tracking-wider">Verificação de Capas de Álbuns no Diretório</h4>
+                            </div>
+                            <span id="verify-album-covers-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">Verificando...</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <div class="text-[10px] text-slate-400 uppercase font-bold">Músicas Analisadas</div>
+                                <div id="vac-stat-checked" class="text-lg font-black text-white mt-0.5">0</div>
+                            </div>
+                            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <div class="text-[10px] text-emerald-400 uppercase font-bold">Capas Existentes</div>
+                                <div id="vac-stat-valid" class="text-lg font-black text-emerald-400 mt-0.5">0</div>
+                            </div>
+                            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <div class="text-[10px] text-rose-400 uppercase font-bold">Imagens Ausentes</div>
+                                <div id="vac-stat-missing" class="text-lg font-black text-rose-400 mt-0.5">0</div>
+                            </div>
+                            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <div class="text-[10px] text-amber-400 uppercase font-bold">Músicas Limpas</div>
+                                <div id="vac-stat-cleared" class="text-lg font-black text-amber-400 mt-0.5">0</div>
+                            </div>
+                            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <div class="text-[10px] text-cyan-400 uppercase font-bold">Álbuns Liberados</div>
+                                <div id="vac-stat-albums" class="text-lg font-black text-cyan-400 mt-0.5">0</div>
+                            </div>
+                        </div>
+                        <div id="verify-album-covers-log" class="max-h-52 overflow-y-auto space-y-1.5 pr-1 text-[11px] font-mono text-slate-300"></div>
+                    </div>
+
+                    <!-- Painel de Progresso da Atualização de Capas dos Álbuns (Todos os Artistas) -->
+                    <div id="all-albums-covers-sync-panel" class="hidden bg-slate-950/80 border border-violet-500/30 rounded-2xl p-5 space-y-4 text-left mt-4 animate-fade-in">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="disc-3" class="w-4 h-4 text-violet-400"></i>
+                                <h4 class="text-xs font-extrabold text-white uppercase tracking-wider">Atualização de Capas dos Álbuns — Todos os Artistas</h4>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span id="aac-sync-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-violet-500/20 text-violet-300 border border-violet-500/30">Em andamento...</span>
+                                <button type="button" id="aac-stop-btn" onclick="stopAllArtistsAlbumCoversSync()" class="hidden px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/35 transition cursor-pointer">
+                                    Parar
+                                </button>
+                            </div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between text-[11px] text-slate-400">
+                                <span id="aac-progress-text" class="truncate">Preparando lista de artistas e álbuns...</span>
+                                <span id="aac-progress-pct" class="font-mono font-bold text-violet-300 shrink-0 ml-2">0%</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                                <div id="aac-progress-bar" class="h-full bg-gradient-to-r from-violet-500 to-fuchsia-500 transition-all duration-200" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <div class="text-[10px] text-slate-400 uppercase font-bold">Artistas</div>
+                                <div id="aac-stat-artists" class="text-lg font-black text-white mt-0.5">0</div>
+                            </div>
+                            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <div class="text-[10px] text-violet-400 uppercase font-bold">Álbuns Pendentes</div>
+                                <div id="aac-stat-pending" class="text-lg font-black text-violet-300 mt-0.5">0</div>
+                            </div>
+                            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <div class="text-[10px] text-emerald-400 uppercase font-bold">Capas Atualizadas</div>
+                                <div id="aac-stat-updated" class="text-lg font-black text-emerald-400 mt-0.5">0</div>
+                            </div>
+                            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <div class="text-[10px] text-slate-400 uppercase font-bold">Não Encontradas</div>
+                                <div id="aac-stat-notfound" class="text-lg font-black text-slate-400 mt-0.5">0</div>
+                            </div>
+                            <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                                <div class="text-[10px] text-amber-400 uppercase font-bold">Restantes</div>
+                                <div id="aac-stat-remaining" class="text-lg font-black text-amber-400 mt-0.5">0</div>
+                            </div>
+                        </div>
+                        <div id="all-albums-covers-sync-log" class="max-h-56 overflow-y-auto space-y-1.5 pr-1 text-[11px] font-mono text-slate-300"></div>
+                    </div>
+
                     <!-- Last.fm API Key Integration Card inside PHP config -->
                     <div class="bg-slate-900/10 border border-slate-900 rounded-2xl p-6 space-y-4 text-left mt-6 animate-fade-in">
                         <div>
@@ -1123,47 +1633,6 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                             </button>
                         </div>
                     </div>
-
-                    
-
-                    <!-- Upload Form -->
-                    <div class="bg-slate-950/50 border border-slate-900 p-6 rounded-2xl space-y-4 text-left">
-                        <div class="border-b border-slate-900 pb-3">
-                            <h3 class="text-xs font-black uppercase text-white flex items-center gap-1.5">
-                                <i data-lucide="upload" class="w-4 h-4 text-sky-400"></i> Enviar Músicas ao Servidor
-                            </h3>
-                            <p class="text-[10px] text-slate-500 mt-0.5">Envie e cadastre canções únicas instantaneamente.</p>
-                        </div>
-                        <form onsubmit="handleMusicUpload(event)" id="music-upload-form" class="space-y-4">
-                            <div class="grid grid-cols-2 gap-4">
-                                <div class="space-y-1">
-                                    <label class="text-[9px] font-bold text-slate-400 uppercase">Título da Faixa</label>
-                                    <input name="title" placeholder="Nome da música (opcional se possuir ID3)" class="w-full bg-slate-900 border border-slate-800 text-white p-2.5 text-xs rounded-xl outline-none">
-                                </div>
-                                <div class="space-y-1">
-                                    <label class="text-[9px] font-bold text-slate-400 uppercase">Artista Padrão</label>
-                                    <input name="artist" placeholder="Ex: SoundHelix (usado como backup se sem ID3)" class="w-full bg-slate-900 border border-slate-800 text-white p-2.5 text-xs rounded-xl outline-none">
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-2 gap-4">
-                                <div class="space-y-1">
-                                    <label class="text-[9px] font-bold text-slate-400 uppercase">Álbum Padrão</label>
-                                    <input name="album" placeholder="Ex: Cosmic Volume I (usado como backup se sem ID3)" class="w-full bg-slate-900 border border-slate-800 text-white p-2.5 text-xs rounded-xl outline-none">
-                                </div>
-                                <div class="space-y-1">
-                                    <label class="text-[9px] font-bold text-slate-400 uppercase">Gênero Padrão</label>
-                                    <input name="genre" placeholder="Ex: Instrumental (usado como backup se sem ID3)" class="w-full bg-slate-900 border border-slate-800 text-white p-2.5 text-xs rounded-xl outline-none">
-                                </div>
-                            </div>
-                            <div class="space-y-1">
-                                <label class="text-[9px] font-bold text-slate-400 uppercase">Selecione Múltiplos Áudios (MP3, WAV, OGG, AAC)</label>
-                                <input type="file" name="audio[]" accept=".mp3,.wav,.ogg,.aac" multiple required class="block w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-sky-500 file:text-white hover:file:bg-sky-600 pointer-events-auto cursor-pointer">
-                                <p class="text-[10px] text-slate-500 mt-1">💡 Dica: Ao escolher múltiplos arquivos, as informações de cada música (título, artista, álbum, etc.) serão lidas automaticamente a partir de suas tags ID3 integradas.</p>
-                            </div>
-                            <button type="submit" id="uploader-submit-btn" class="w-full py-2.5 bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-xs font-black rounded-xl">Iniciar Upload</button>
-                        </form>
-                    </div>
-
 
                 </div>
 
@@ -1405,6 +1874,49 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                             </div>
                         </div>
                     </div>
+
+                    <!-- BACKUP E RESTAURAÇÃO DO SISTEMA (PASTA backup/) -->
+                    <div class="bg-slate-950/50 border border-slate-900 p-5 rounded-2xl max-w-3xl text-left space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h3 class="text-xs font-black uppercase text-white flex items-center gap-1.5 mb-1">
+                                    <i data-lucide="archive" class="w-4 h-4 text-emerald-400"></i> Backups (<code class="text-emerald-300 lowercase">/images/*</code> + SQL em <code class="text-emerald-300 lowercase">backup/</code>)
+                                </h3>
+                                <p class="text-xs text-slate-400 leading-normal">
+                                    Salva somente a pasta <code class="text-slate-300">/images/*</code> e o dump completo do banco de dados SQL (<code class="text-slate-300">database.sql</code>) dentro da pasta <code class="text-slate-300">backup/</code>. Apenas os <strong>5 backups mais recentes</strong> são mantidos automaticamente, com opção de baixar ou restaurar.
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span id="system-backups-count-badge" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[10px] font-mono font-bold text-slate-300">0 / 5</span>
+                                <button type="button" onclick="loadSystemBackups()" id="btn-refresh-system-backups" class="p-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white rounded-xl transition cursor-pointer" title="Atualizar lista de backups">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button type="button" onclick="createSystemBackup()" id="btn-create-system-backup" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition cursor-pointer shadow-lg shadow-emerald-600/15 flex items-center gap-1.5 whitespace-nowrap">
+                                    <i data-lucide="hard-drive-download" class="w-3.5 h-3.5"></i> Gerar Backup
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="system-backups-status" class="hidden px-3.5 py-2.5 rounded-xl border text-xs font-semibold"></div>
+
+                        <div id="system-backups-confirm-box" class="hidden p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2.5">
+                            <div class="flex items-start gap-2.5">
+                                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+                                <div class="min-w-0 flex-1">
+                                    <p id="system-backups-confirm-title" class="text-xs font-bold text-amber-200"></p>
+                                    <p id="system-backups-confirm-desc" class="text-[11px] text-amber-300/80 mt-0.5 leading-relaxed"></p>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-end gap-2">
+                                <button type="button" onclick="cancelSystemBackupAction()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-[11px] font-bold cursor-pointer transition">Cancelar</button>
+                                <button type="button" id="system-backups-confirm-exec-btn" onclick="executePendingSystemBackupAction()" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black cursor-pointer transition">Confirmar</button>
+                            </div>
+                        </div>
+
+                        <div id="system-backups-list" class="space-y-2">
+                            <div class="py-6 text-center text-xs text-slate-500">Carregando backups armazenados...</div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- SUBTAB 5: SHARES (Admin only) -->
@@ -1442,7 +1954,7 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                 </div>
 
                 <!-- SUBTAB 6: DASHBOARD (Admin only) -->
-                <div id="subtab-pane-dashboard_cfg" class="space-y-6 hidden">
+                <div id="subtab-pane-dashboard_cfg" class="space-y-6 hidden admin-only">
                     <div class="bg-slate-950/50 border border-slate-900 p-5 rounded-2xl max-w-md text-left">
                         <h3 class="text-xs font-black uppercase text-white flex items-center gap-1.5 mb-4">
                             <i data-lucide="layout-grid" class="w-4 h-4 text-sky-400"></i>
@@ -1603,10 +2115,13 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                                 <i data-lucide="folder-open" class="w-4 h-4 text-sky-450"></i> Gerenciador de Arquivos do Servidor
                             </h3>
                             <p class="text-[11px] text-slate-400 leading-normal">
-                                Navegue pelas pastas do player, crie diretórios, exclua e envie arquivos de música (<span class="font-mono text-sky-400">.mp3</span>) ou vídeo (<span class="font-mono text-sky-400">.mp4</span>) diretamente sob o servidor.
+                                Gerencie os diretórios selecionados de <strong>Músicas</strong>, <strong>Vídeos (Shows)</strong> e <strong>Clipes</strong>: navegue, crie pastas, renomeie, exclua e envie arquivos (<span class="font-mono text-sky-400">.mp3</span>, <span class="font-mono text-violet-400">.mp4</span>, <span class="font-mono text-fuchsia-400">.mkv</span>) diretamente no servidor.
                             </p>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
+                            <button type="button" onclick="toggleFileManagerDirsPanel()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-sky-500/30 text-sky-300 hover:text-white font-extrabold text-xs rounded-xl flex items-center gap-1.5 transition select-none cursor-pointer" title="Selecionar as pastas de music, vídeos e clipes">
+                                <i data-lucide="folder-cog" class="w-4 h-4 text-sky-400"></i> Selecionar Pastas
+                            </button>
                             <button id="file-manager-btn-sync-folder" onclick="syncCurrentFileManagerFolder(this)" class="hidden px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs rounded-xl flex items-center gap-1.5 transition select-none cursor-pointer shadow-lg shadow-emerald-500/10" title="Sincronizar somente as músicas desta pasta/artista com a biblioteca">
                                 <i data-lucide="refresh-cw" class="w-4 h-4 text-emerald-200"></i> <span id="file-manager-btn-sync-text">Sincronizar Pasta</span>
                             </button>
@@ -1621,6 +2136,45 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                             </button>
                             <input type="file" id="file-manager-artist-upload-input" class="hidden" webkitdirectory directory multiple onchange="handleArtistFolderUpload(this.files)">
                             <input type="file" id="file-manager-upload-input" class="hidden" multiple onchange="handleFileManagerUpload(this.files)">
+                        </div>
+                    </div>
+
+                    <!-- Painel Expansível: Seleção Rápida dos Diretórios (music, videos, clipes) -->
+                    <div id="file-manager-dirs-panel" class="hidden bg-slate-950/70 border border-sky-500/25 p-4 rounded-2xl space-y-3.5">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                            <div>
+                                <h4 class="text-xs font-black uppercase text-white flex items-center gap-1.5">
+                                    <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-sky-400"></i> Configurar Diretórios Listados em Arquivos
+                                </h4>
+                                <p class="text-[10px] text-slate-400">Escolha as pastas de <strong>music</strong>, <strong>vídeos (shows)</strong> e <strong>clipes</strong> e clique em Salvar para atualizar a listagem abaixo.</p>
+                            </div>
+                            <button type="button" onclick="saveMediaDirectoriesConfig('files')" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs rounded-xl flex items-center gap-1.5 transition cursor-pointer shrink-0">
+                                <i data-lucide="save" class="w-3.5 h-3.5"></i> Salvar e Atualizar Lista
+                            </button>
+                        </div>
+                        <div id="fm-dirs-feedback" class="hidden p-2.5 rounded-xl text-[11px] font-semibold border"></div>
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                            <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                                <label class="text-[10px] font-black uppercase text-sky-400">Pasta Music</label>
+                                <div class="flex gap-1.5">
+                                    <input type="text" id="fm-music-dir-input" placeholder="music" class="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none">
+                                    <button type="button" onclick="openVideoFolderPicker('music')" class="px-2.5 py-1.5 bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 rounded-lg text-[11px] font-bold cursor-pointer shrink-0">Selecionar</button>
+                                </div>
+                            </div>
+                            <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                                <label class="text-[10px] font-black uppercase text-violet-400">Pasta Vídeos / Shows</label>
+                                <div class="flex gap-1.5">
+                                    <input type="text" id="fm-videos-dir-input" placeholder="shows" class="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none">
+                                    <button type="button" onclick="openVideoFolderPicker('shows')" class="px-2.5 py-1.5 bg-violet-500/15 hover:bg-violet-500/25 text-violet-300 border border-violet-500/30 rounded-lg text-[11px] font-bold cursor-pointer shrink-0">Selecionar</button>
+                                </div>
+                            </div>
+                            <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-1.5">
+                                <label class="text-[10px] font-black uppercase text-fuchsia-400">Pasta Clipes</label>
+                                <div class="flex gap-1.5">
+                                    <input type="text" id="fm-clips-dir-input" placeholder="clipes" class="flex-1 min-w-0 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none">
+                                    <button type="button" onclick="openVideoFolderPicker('clips')" class="px-2.5 py-1.5 bg-fuchsia-500/15 hover:bg-fuchsia-500/25 text-fuchsia-300 border border-fuchsia-500/30 rounded-lg text-[11px] font-bold cursor-pointer shrink-0">Selecionar</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -1665,6 +2219,7 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                         </div>
                     </div>
                 </div>
+
             </section>
 
             <!-- VIEW: ARTISTAS -->
@@ -1714,8 +2269,8 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                     </div>
                 </div>
 
-                <!-- Barra Alfabética A-Z -->
-                <div id="artists-alphabet-bar" class="flex flex-wrap items-center gap-1 bg-slate-950/40 border border-slate-900/80 p-2 rounded-xl"></div>
+                <!-- Barra Alfabética A-Z (Pular para letra) -->
+                <div id="artists-alphabet-bar" class="sticky top-0 z-20 flex flex-wrap items-center gap-1 bg-slate-950/90 backdrop-blur-md border border-slate-800/90 p-2 rounded-xl shadow-lg shadow-black/25"></div>
 
                 <!-- Estado vazio -->
                 <div id="artists-page-empty" class="py-20 text-center text-xs text-slate-500 italic bg-slate-950/20 border border-slate-900 border-dashed rounded-3xl hidden">
@@ -2015,6 +2570,150 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                 </div>
             </section>
 
+            <!-- VIEW: SHOWS -->
+            <section id="pane-shows" class="space-y-5 flex-1 hidden tab-transition">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-slate-950/50 border border-slate-900 p-5 rounded-2xl shadow-lg">
+                    <div class="flex items-center gap-3.5">
+                        <div class="p-3 bg-violet-500/10 border border-violet-500/20 rounded-2xl text-violet-400 shrink-0">
+                            <i data-lucide="tv" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-black text-white flex items-center gap-2">
+                                Shows
+                                <span id="shows-stats-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/25">0 shows</span>
+                            </h2>
+                            <p class="text-[11px] text-slate-400">Biblioteca de shows organizada por pasta de artista (<span class="font-mono text-slate-300">PASTADESHOWS/ARTISTAS/SHOW.EXT</span>)</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                        <div class="relative flex-1 sm:w-56">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="shows-search-input" oninput="filterVideosView('shows')" placeholder="Filtrar artista ou show..." class="w-full bg-slate-900 border border-slate-800 focus:border-violet-500 rounded-xl pl-8 pr-3 py-2 text-xs text-white outline-none transition">
+                        </div>
+                        <div class="flex bg-slate-900 border border-slate-800 rounded-xl p-0.5">
+                            <button type="button" id="shows-mode-artists" onclick="setVideosViewMode('shows', 'artists')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-violet-600 text-white cursor-pointer transition">Artistas</button>
+                            <button type="button" id="shows-mode-all" onclick="setVideosViewMode('shows', 'all')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer transition">Todos</button>
+                        </div>
+                        <button type="button" onclick="openVideoMp4ConverterModal({ filter: 'shows' })" class="hidden admin-only px-3 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 hover:text-white border border-emerald-500/35 rounded-xl text-xs font-bold items-center gap-1.5 transition cursor-pointer inline-flex" title="Converter shows para o formato MP4 (FFmpeg)">
+                            <i data-lucide="film" class="w-3.5 h-3.5"></i> Conversor MP4
+                        </button>
+                        <button type="button" onclick="loadVideosLibrary('shows', true)" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Atualizar
+                        </button>
+                    </div>
+                </div>
+
+                <div id="shows-alphabet-bar" class="flex flex-wrap items-center gap-1 bg-slate-950/40 border border-slate-900/80 p-2 rounded-xl"></div>
+
+                <div id="shows-artist-breadcrumb" class="hidden flex items-center justify-between gap-3 bg-violet-500/10 border border-violet-500/20 px-4 py-3 rounded-xl">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button type="button" onclick="clearVideoSelectedArtist('shows')" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0">
+                            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Todos os Artistas
+                        </button>
+                        <div class="min-w-0">
+                            <p class="text-[10px] uppercase tracking-wider text-violet-300 font-bold">Artista Selecionado</p>
+                            <h3 id="shows-selected-artist-title" class="text-sm font-black text-white truncate"></h3>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <span id="shows-selected-artist-count" class="text-[11px] font-mono text-violet-300"></span>
+                        <button type="button" onclick="openSelectedVideoArtistCoverPicker('shows')" class="hidden admin-only px-2.5 py-1.5 bg-violet-600/25 hover:bg-violet-600 text-violet-200 hover:text-white border border-violet-500/40 rounded-lg text-[11px] font-bold items-center gap-1.5 cursor-pointer transition inline-flex" title="Selecionar capa do artista">
+                            <i data-lucide="image" class="w-3.5 h-3.5"></i> Capa do Artista
+                        </button>
+                    </div>
+                </div>
+
+                <div id="shows-loading" class="hidden py-16 text-center text-xs text-slate-400 flex flex-col items-center gap-2">
+                    <i data-lucide="loader" class="w-6 h-6 animate-spin text-violet-400"></i>
+                    Pesquisando shows na pasta configurada...
+                </div>
+
+                <div id="shows-empty" class="hidden py-16 px-6 text-center bg-slate-950/30 border border-slate-900 border-dashed rounded-3xl space-y-3">
+                    <i data-lucide="tv" class="w-10 h-10 text-slate-700 mx-auto"></i>
+                    <h3 id="shows-empty-title" class="text-sm font-bold text-slate-300">Nenhum show encontrado</h3>
+                    <p id="shows-empty-desc" class="text-xs text-slate-500 max-w-md mx-auto">
+                        Organize seus arquivos de vídeo na pasta de shows seguindo o esquema <span class="font-mono text-slate-300">PASTADESHOWS/ARTISTAS/SHOW.EXT</span>.
+                    </p>
+                    <button type="button" onclick="openVideosSettingsFromTab()" class="hidden admin-only mx-auto px-4 py-2 bg-violet-600 hover:bg-violet-500 text-white rounded-xl text-xs font-bold items-center gap-1.5 transition cursor-pointer inline-flex">
+                        <i data-lucide="settings" class="w-3.5 h-3.5"></i> Configurar Pasta de Shows
+                    </button>
+                </div>
+
+                <div id="shows-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5 pb-12"></div>
+            </section>
+
+            <!-- VIEW: CLIPES -->
+            <section id="pane-clipes" class="space-y-5 flex-1 hidden tab-transition">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-slate-950/50 border border-slate-900 p-5 rounded-2xl shadow-lg">
+                    <div class="flex items-center gap-3.5">
+                        <div class="p-3 bg-fuchsia-500/10 border border-fuchsia-500/20 rounded-2xl text-fuchsia-400 shrink-0">
+                            <i data-lucide="clapperboard" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-black text-white flex items-center gap-2">
+                                Clipes
+                                <span id="clipes-stats-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/25">0 clipes</span>
+                            </h2>
+                            <p class="text-[11px] text-slate-400">Biblioteca de videoclipes com leitura automática de <span class="font-mono text-slate-300">%ARTISTA% - %MUSICA%.mp4</span></p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+                        <div class="relative flex-1 sm:w-56">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="clipes-search-input" oninput="filterVideosView('clips')" placeholder="Filtrar artista ou clipe..." class="w-full bg-slate-900 border border-slate-800 focus:border-fuchsia-500 rounded-xl pl-8 pr-3 py-2 text-xs text-white outline-none transition">
+                        </div>
+                        <div class="flex bg-slate-900 border border-slate-800 rounded-xl p-0.5">
+                            <button type="button" id="clipes-mode-artists" onclick="setVideosViewMode('clips', 'artists')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-fuchsia-600 text-white cursor-pointer transition">Artistas</button>
+                            <button type="button" id="clipes-mode-all" onclick="setVideosViewMode('clips', 'all')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer transition">Todos</button>
+                        </div>
+                        <button type="button" onclick="openVideoMp4ConverterModal({ filter: 'clips' })" class="hidden admin-only px-3 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 hover:text-white border border-emerald-500/35 rounded-xl text-xs font-bold items-center gap-1.5 transition cursor-pointer inline-flex" title="Converter clipes para o formato MP4 (FFmpeg)">
+                            <i data-lucide="film" class="w-3.5 h-3.5"></i> Conversor MP4
+                        </button>
+                        <button type="button" onclick="loadVideosLibrary('clips', true)" class="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Atualizar
+                        </button>
+                    </div>
+                </div>
+
+                <div id="clipes-alphabet-bar" class="flex flex-wrap items-center gap-1 bg-slate-950/40 border border-slate-900/80 p-2 rounded-xl"></div>
+
+                <div id="clipes-artist-breadcrumb" class="hidden flex items-center justify-between gap-3 bg-fuchsia-500/10 border border-fuchsia-500/20 px-4 py-3 rounded-xl">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button type="button" onclick="clearVideoSelectedArtist('clips')" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0">
+                            <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Todos os Artistas
+                        </button>
+                        <div class="min-w-0">
+                            <p class="text-[10px] uppercase tracking-wider text-fuchsia-300 font-bold">Artista Selecionado</p>
+                            <h3 id="clipes-selected-artist-title" class="text-sm font-black text-white truncate"></h3>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <span id="clipes-selected-artist-count" class="text-[11px] font-mono text-fuchsia-300"></span>
+                        <button type="button" onclick="openSelectedVideoArtistCoverPicker('clips')" class="hidden admin-only px-2.5 py-1.5 bg-fuchsia-600/25 hover:bg-fuchsia-600 text-fuchsia-200 hover:text-white border border-fuchsia-500/40 rounded-lg text-[11px] font-bold items-center gap-1.5 cursor-pointer transition inline-flex" title="Selecionar capa do artista">
+                            <i data-lucide="image" class="w-3.5 h-3.5"></i> Capa do Artista
+                        </button>
+                    </div>
+                </div>
+
+                <div id="clipes-loading" class="hidden py-16 text-center text-xs text-slate-400 flex flex-col items-center gap-2">
+                    <i data-lucide="loader" class="w-6 h-6 animate-spin text-fuchsia-400"></i>
+                    Pesquisando clipes na pasta configurada...
+                </div>
+
+                <div id="clipes-empty" class="hidden py-16 px-6 text-center bg-slate-950/30 border border-slate-900 border-dashed rounded-3xl space-y-3">
+                    <i data-lucide="clapperboard" class="w-10 h-10 text-slate-700 mx-auto"></i>
+                    <h3 id="clipes-empty-title" class="text-sm font-bold text-slate-300">Nenhum clipe encontrado</h3>
+                    <p id="clipes-empty-desc" class="text-xs text-slate-500 max-w-md mx-auto">
+                        Organize seus videoclipes na pasta de clipes seguindo o esquema <span class="font-mono text-slate-300">PASTADECLIPS/ARTISTAS/CLIPES.EXT</span>.
+                    </p>
+                    <button type="button" onclick="openVideosSettingsFromTab()" class="hidden admin-only mx-auto px-4 py-2 bg-fuchsia-600 hover:bg-fuchsia-500 text-white rounded-xl text-xs font-bold items-center gap-1.5 transition cursor-pointer inline-flex">
+                        <i data-lucide="settings" class="w-3.5 h-3.5"></i> Configurar Pasta de Clipes
+                    </button>
+                </div>
+
+                <div id="clipes-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5 pb-12"></div>
+            </section>
+
             <!-- VIEW: REPRODUTOR -->
             <section id="pane-reprodutor" class="space-y-6 flex-1 hidden text-left font-sans tab-transition">
                 <!-- EMPTY STATE (WHEN NO MUSIC RUNNING) -->
@@ -2226,8 +2925,11 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                 />
             </div>
 
-            <!-- Artist List -->
-            <div id="artist-sidebar-list" class="space-y-1 flex-1 overflow-y-auto pr-1 small-scroll custom-scroll"></div>
+            <!-- Artist List + Índice Lateral A-Z -->
+            <div class="flex flex-1 min-h-0 gap-1 overflow-hidden">
+                <div id="artist-sidebar-list" class="space-y-1 flex-1 overflow-y-auto pr-1 small-scroll custom-scroll min-w-0 relative"></div>
+                <div id="artist-sidebar-alpha-rail" class="flex flex-col items-center justify-between py-0.5 w-5 shrink-0 select-none overflow-y-auto no-scrollbar border-l border-slate-900/80 pl-0.5" title="Pular para letra"></div>
+            </div>
         </aside>
     </div>
 
@@ -2929,6 +3631,54 @@ define('DONT_EXIT_ON_DB_ERROR', true);
         </div>
     </div>
 
+    <!-- ARTIST TOP 10 TRACKS MODAL -->
+    <div id="artist-top10-modal" onclick="if (event.target === this) window.closeArtistTop10Modal()" class="fixed inset-0 bg-black/85 flex items-center justify-center z-[68] p-4 backdrop-blur-sm hidden font-sans">
+        <div class="bg-[#0b0f19] border border-slate-800 rounded-2xl max-w-2xl w-full flex flex-col overflow-hidden shadow-2xl animate-fade-in text-left max-h-[88vh]">
+            <div class="p-5 border-b border-slate-900 flex items-center justify-between gap-3 shrink-0 bg-gradient-to-r from-rose-500/10 via-slate-950/60 to-slate-950/60">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div id="artist-top10-modal-avatar" class="w-12 h-12 rounded-xl overflow-hidden border border-rose-500/30 bg-slate-900 shrink-0 flex items-center justify-center text-rose-400 shadow-lg">
+                        <i data-lucide="flame" class="w-6 h-6"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h3 id="artist-top10-modal-title" class="text-base font-black text-white truncate">Top 10 do Artista</h3>
+                            <span id="artist-top10-modal-source-badge" class="text-[9px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/25 shrink-0">Last.fm</span>
+                        </div>
+                        <p id="artist-top10-modal-subtitle" class="text-[11px] text-slate-400 truncate mt-0.5">Carregando músicas mais populares...</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.closeArtistTop10Modal()" class="p-1.5 hover:bg-slate-900 text-slate-400 hover:text-white rounded-lg transition cursor-pointer shrink-0" title="Fechar">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="px-5 py-3 border-b border-slate-900/80 bg-slate-950/40 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <button type="button" id="artist-top10-play-btn" onclick="window.playModalTop10Tracks(false)" disabled class="px-3.5 py-2 bg-sky-500 hover:bg-sky-600 disabled:opacity-40 disabled:pointer-events-none text-white rounded-xl text-[11px] font-black uppercase tracking-wider transition flex items-center gap-1.5 shadow-lg shadow-sky-500/15 cursor-pointer">
+                        <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i> Tocar Top 10
+                    </button>
+                    <button type="button" id="artist-top10-shuffle-btn" onclick="window.playModalTop10Tracks(true)" disabled class="px-3 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none text-slate-200 hover:text-white rounded-xl text-[11px] font-bold transition flex items-center gap-1.5 border border-slate-800 cursor-pointer" title="Aleatório nas Top 10">
+                        <i data-lucide="shuffle" class="w-3.5 h-3.5 text-sky-400"></i> Aleatório
+                    </button>
+                </div>
+                <button type="button" id="artist-top10-open-artist-btn" onclick="window.openArtistFromTop10Modal()" class="px-3 py-2 bg-indigo-500/15 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/30 rounded-xl text-[11px] font-bold transition flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="user" class="w-3.5 h-3.5"></i> Abrir Página do Artista
+                </button>
+            </div>
+
+            <div id="artist-top10-modal-body" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-2">
+                <!-- Populated dynamically -->
+            </div>
+
+            <div class="p-3.5 border-t border-slate-900 bg-slate-950/60 flex items-center justify-between shrink-0">
+                <span id="artist-top10-modal-footer-info" class="text-[10px] font-mono text-slate-500"></span>
+                <button type="button" onclick="window.closeArtistTop10Modal()" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl text-xs font-bold transition cursor-pointer">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ANDROID APP API MODAL -->
     <div id="android-app-modal" class="fixed inset-0 bg-black/85 flex items-center justify-center z-[70] p-4 backdrop-blur-sm hidden font-sans">
         <div class="bg-[#0b0f19] border border-slate-800 rounded-2xl max-w-2xl w-full flex flex-col overflow-hidden shadow-2xl animate-fade-in text-left max-h-[90vh]">
@@ -2938,8 +3688,8 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                         <i data-lucide="smartphone" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <h3 class="text-sm font-black uppercase text-white tracking-wider">Aplicativo Android Nativo (Conexão via API)</h3>
-                        <p class="text-[11px] text-slate-400">Conecte o app Android diretamente ao seu servidor PHP via <code class="text-sky-400 font-mono">api.php</code></p>
+                        <h3 class="text-sm font-black uppercase text-white tracking-wider">Aplicativos</h3>
+                        <p class="text-[11px] text-slate-400">Baixe os aplicativos oficiais (.APK) para Celular Android e Android TV</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeAndroidAppModal()" class="p-1.5 hover:bg-slate-900 text-slate-400 hover:text-white rounded-lg transition cursor-pointer">
@@ -2951,7 +3701,7 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                 <!-- Server URL & Connection Status -->
                 <div class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-4 space-y-3">
                     <div class="flex items-center justify-between">
-                        <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Endereço do Servidor PHP para o App Android</span>
+                        <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Endereço do Servidor PHP para configurar nos Aplicativos</span>
                         <span id="android-api-ping-badge" class="px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                             Verificando API...
                         </span>
@@ -2968,25 +3718,61 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                     <p id="android-api-stats-text" class="text-[11px] text-slate-400 font-mono"></p>
                 </div>
 
-                <!-- Download Android Studio Project ZIP -->
+                <!-- Download APK Celular Android -->
                 <div class="bg-gradient-to-br from-emerald-950/40 via-slate-950 to-sky-950/30 border border-emerald-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div class="space-y-1">
-                        <div class="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                            <i data-lucide="download" class="w-4 h-4"></i> Projeto Android Nativo (Kotlin + API)
+                    <div class="space-y-1.5 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-black uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                                <i data-lucide="smartphone" class="w-4 h-4"></i> PHPlayer Celular Android
+                            </span>
+                            <span id="apk-mobile-status-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700 font-mono">
+                                phplayer.apk
+                            </span>
                         </div>
                         <p class="text-[11px] text-slate-300 leading-relaxed">
-                            Baixe o projeto completo do aplicativo Android já pré-configurado com a URL do seu servidor PHP (<code class="text-sky-400 font-mono">api.php</code>), player nativo, cache offline, equalizador de 5 bandas, artistas, álbuns, favoritos, playlists, rádios e podcasts.
+                            Instale o aplicativo nativo no seu smartphone Android com player nativo, cache offline, equalizador de 5 bandas, artistas, álbuns, favoritos, playlists, rádios e podcasts.
                         </p>
                     </div>
-                    <button type="button" onclick="downloadAndroidStudioZip()" class="px-4 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl transition cursor-pointer shrink-0 shadow-lg shadow-emerald-500/20 flex items-center gap-2">
-                        <i data-lucide="smartphone" class="w-4 h-4"></i>
-                        Baixar App Android (.ZIP)
-                    </button>
+                    <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0 w-full sm:w-auto">
+                        <a id="apk-mobile-download-link" href="phplayer.apk" download="phplayer.apk" class="px-4 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl transition cursor-pointer shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 no-underline">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            Baixar APK Celular
+                        </a>
+                        <button type="button" onclick="downloadAndroidStudioZip()" class="text-[10px] font-bold text-slate-400 hover:text-emerald-300 transition cursor-pointer text-center sm:text-right">
+                            Baixar projeto fonte (.ZIP)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Download APK Android TV -->
+                <div class="bg-gradient-to-br from-violet-950/45 via-slate-950 to-sky-950/35 border border-violet-500/35 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="space-y-1.5 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-black uppercase tracking-wider text-violet-400 flex items-center gap-1.5">
+                                <i data-lucide="tv" class="w-4 h-4"></i> PHPlayer Android TV
+                            </span>
+                            <span id="apk-tv-status-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700 font-mono">
+                                phplayertv.apk
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 leading-relaxed">
+                            Instale na sua <strong class="text-white">Android TV / Google TV / TV Box</strong> com navegação por controle remoto (D-Pad), artistas A–Z, álbuns, favoritos, playlists, rádios, podcasts e <strong class="text-violet-300">player de Shows &amp; Clipes com capítulos navegáveis, legendas sincronizadas (.SRT/.VTT) e áudio AC-3 via FFmpeg</strong>.
+                        </p>
+                    </div>
+                    <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0 w-full sm:w-auto">
+                        <a id="apk-tv-download-link" href="phplayertv.apk" download="phplayertv.apk" class="px-4 py-3 bg-violet-500 hover:bg-violet-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl transition cursor-pointer shadow-lg shadow-violet-500/25 flex items-center justify-center gap-2 no-underline">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            Baixar APK TV Android
+                        </a>
+                        <button type="button" onclick="downloadAndroidTvZip()" class="text-[10px] font-bold text-slate-400 hover:text-violet-300 transition cursor-pointer text-center sm:text-right">
+                            Baixar projeto fonte (.ZIP)
+                        </button>
+                    </div>
                 </div>
 
                 <!-- API Endpoints Reference for Android -->
                 <div class="space-y-2">
-                    <label class="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Rotas da API consumidas pelo Aplicativo Android</label>
+                    <label class="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Rotas da API consumidas pelos Aplicativos Android &amp; Android TV</label>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
                         <div class="p-2.5 bg-slate-950/70 border border-slate-900 rounded-xl text-slate-300">
                             <span class="text-emerald-400 font-bold">GET</span> api.php?route=android_ping
@@ -3012,6 +3798,14 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                             <span class="text-emerald-400 font-bold">GET/POST</span> favorites, playlists, radios
                             <div class="text-[10px] text-slate-500 font-sans mt-0.5">Sincronização de favoritos, playlists e rádios</div>
                         </div>
+                        <div class="p-2.5 bg-slate-950/70 border border-violet-900/50 rounded-xl text-slate-300">
+                            <span class="text-violet-400 font-bold">GET</span> videos_list, video_info, video_stream
+                            <div class="text-[10px] text-slate-500 font-sans mt-0.5">Catálogo e streaming HD de Shows &amp; Clipes (com FFmpeg)</div>
+                        </div>
+                        <div class="p-2.5 bg-slate-950/70 border border-violet-900/50 rounded-xl text-slate-300">
+                            <span class="text-violet-400 font-bold">GET/POST</span> video_chapters, video_chapters_save
+                            <div class="text-[10px] text-slate-500 font-sans mt-0.5">Capítulos de shows e legendas sincronizadas (.SRT/.VTT)</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -3020,6 +3814,565 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                 <button type="button" onclick="closeAndroidAppModal()" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl text-xs font-bold transition cursor-pointer">
                     Fechar
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SELETOR DE PASTA NO SERVIDOR (MÓDULO VÍDEOS) -->
+    <div id="video-folder-picker-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[130] hidden flex items-center justify-center p-4">
+        <div class="bg-[#0b1120] border border-slate-800 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-slate-800/80 flex items-center justify-between gap-3 bg-slate-950/70">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-400">
+                        <i data-lucide="folder-search" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 id="video-picker-title" class="text-sm font-black text-white">Selecionar Pasta no Servidor</h3>
+                        <p class="text-[10px] text-slate-400">Navegue até o diretório desejado e clique em "Usar Esta Pasta"</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeVideoFolderPicker()" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg cursor-pointer transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-3.5 border-b border-slate-800/60 bg-slate-950/40 space-y-2.5">
+                <div id="video-picker-shortcuts" class="flex flex-wrap gap-1.5"></div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="video-picker-up-btn" onclick="goUpVideoPickerDir()" class="px-2.5 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition shrink-0">
+                        <i data-lucide="corner-left-up" class="w-3.5 h-3.5"></i> Subir
+                    </button>
+                    <input type="text" id="video-picker-current-path" class="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-sky-300 outline-none" onkeydown="if(event.key==='Enter'){browseVideoPickerPath(this.value);}">
+                    <button type="button" onclick="browseVideoPickerPath(document.getElementById('video-picker-current-path').value)" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold cursor-pointer transition shrink-0">Ir</button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="video-picker-new-folder-name" placeholder="Criar nova subpasta aqui..." class="flex-1 bg-slate-900/70 border border-slate-800/80 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-emerald-500">
+                    <button type="button" onclick="createFolderInVideoPicker()" class="px-3 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer transition shrink-0">
+                        <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> Criar Pasta
+                    </button>
+                </div>
+            </div>
+
+            <div id="video-picker-list" class="flex-1 overflow-y-auto p-3 space-y-1 custom-scroll min-h-[240px]"></div>
+
+            <div class="p-4 border-t border-slate-800/80 bg-slate-950/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="text-[11px] text-slate-400 truncate max-w-full sm:max-w-[60%]">
+                    Pasta selecionada: <span id="video-picker-selected-label" class="font-mono text-white font-bold"></span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="closeVideoFolderPicker()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-xl text-xs font-bold cursor-pointer transition">Cancelar</button>
+                    <button type="button" onclick="confirmVideoFolderPicker()" class="px-4 py-2 bg-violet-600 hover:bg-violet-500 text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 cursor-pointer transition shadow-lg shadow-violet-500/20">
+                        <i data-lucide="check" class="w-3.5 h-3.5"></i> Usar Esta Pasta
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: PLAYER DE VÍDEO (SHOWS & CLIPES) -->
+    <div id="video-player-modal" class="fixed inset-0 bg-black/92 backdrop-blur-md z-[140] hidden flex items-center justify-center p-3 sm:p-6">
+        <div id="video-player-modal-box" class="bg-[#070b14] border border-slate-800/90 rounded-2xl w-full max-w-5xl max-h-[95vh] flex flex-col shadow-2xl overflow-hidden transition-all">
+            <div class="px-5 py-3.5 border-b border-slate-800/80 bg-slate-950/80 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span id="video-player-type-badge" class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-violet-500/20 text-violet-300 border border-violet-500/30 shrink-0">SHOW</span>
+                    <div class="min-w-0">
+                        <h3 id="video-player-title" class="text-sm font-black text-white truncate">Título do Vídeo</h3>
+                        <p id="video-player-subtitle" class="text-[11px] text-slate-400 truncate">Artista</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button type="button" id="video-player-chapters-btn" onclick="toggleVideoChaptersPanel()" class="hidden px-2.5 py-1.5 bg-violet-500/15 hover:bg-violet-500/30 text-violet-300 hover:text-white border border-violet-500/30 rounded-lg text-xs font-bold items-center gap-1.5 cursor-pointer transition inline-flex" title="Abrir ou ocultar capítulos do show">
+                        <i data-lucide="list-video" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Capítulos</span>
+                        <span id="video-player-chapters-count" class="px-1.5 py-0.5 rounded bg-violet-500/30 text-violet-100 text-[10px] font-mono leading-none">0</span>
+                    </button>
+                    <button type="button" id="video-player-subtitles-btn" onclick="toggleVideoChapterSubtitles()" class="hidden px-2.5 py-1.5 bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 hover:text-white border border-sky-500/40 rounded-lg text-xs font-bold items-center gap-1.5 cursor-pointer transition inline-flex" title="Ativar ou desativar legendas (Tecla C)">
+                        <i data-lucide="subtitles" class="w-3.5 h-3.5"></i>
+                        <span id="video-player-subtitles-label" class="hidden md:inline">Legenda: ON</span>
+                    </button>
+                    <button type="button" id="video-player-download-srt-btn" onclick="downloadFullShowSubtitle('auto')" class="hidden px-2.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 hover:text-white border border-emerald-500/35 rounded-lg text-xs font-bold items-center gap-1.5 cursor-pointer transition inline-flex" title="Baixar legenda do show inteiro (.SRT)">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span class="hidden lg:inline">Baixar .SRT</span>
+                    </button>
+                    <button type="button" id="video-player-stretch-btn" onclick="cycleVideoAspectMode()" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 rounded-lg text-xs font-bold items-center gap-1.5 cursor-pointer transition inline-flex" title="Alternar proporção: Original / Stretch / Zoom (Tecla S)">
+                        <i data-lucide="move-horizontal" class="w-3.5 h-3.5"></i>
+                        <span id="video-player-stretch-label" class="hidden md:inline">Original</span>
+                    </button>
+                    <button type="button" id="video-player-window-full-btn" onclick="toggleVideoWindowFull()" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 rounded-lg text-xs font-bold items-center gap-1.5 cursor-pointer transition inline-flex" title="Tela Completa na janela mantendo os capítulos (Tecla T)">
+                        <span id="video-player-window-full-icon-wrap" class="inline-flex"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></span>
+                        <span id="video-player-window-full-label" class="hidden xl:inline">Tela Completa</span>
+                    </button>
+                    <button type="button" id="video-player-fullscreen-btn" onclick="toggleVideoFullscreen()" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 rounded-lg text-xs font-bold items-center gap-1.5 cursor-pointer transition inline-flex" title="Tela Cheia com suporte a modo Stretch (Tecla F)">
+                        <span id="video-player-fullscreen-icon-wrap" class="inline-flex"><i data-lucide="maximize" class="w-3.5 h-3.5"></i></span>
+                        <span class="hidden xl:inline">Tela Cheia</span>
+                    </button>
+                    <button type="button" id="video-player-cover-btn" onclick="openCurrentPlayerVideoCoverPicker()" class="hidden admin-only px-2.5 py-1.5 bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 hover:text-white border border-sky-500/30 rounded-lg text-xs font-bold items-center gap-1.5 cursor-pointer transition inline-flex" title="Selecionar capa deste vídeo">
+                        <i data-lucide="image" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Capa</span>
+                    </button>
+                    <button type="button" id="video-player-mp4-btn" onclick="openCurrentPlayerMp4Converter()" class="hidden admin-only px-2.5 py-1.5 bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 hover:text-white border border-emerald-500/30 rounded-lg text-xs font-bold items-center gap-1.5 cursor-pointer transition inline-flex" title="Converter este vídeo para MP4 (H.264 + AAC)">
+                        <i data-lucide="film" class="w-3.5 h-3.5"></i> <span class="hidden md:inline">MP4</span>
+                    </button>
+                    <button type="button" id="video-player-prev-btn" onclick="playAdjacentVideo(-1)" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition" title="Vídeo Anterior">
+                        <i data-lucide="skip-back" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" id="video-player-next-btn" onclick="playAdjacentVideo(1)" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition" title="Próximo Vídeo">
+                        <i data-lucide="skip-forward" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" onclick="closeVideoPlayerModal()" class="p-2 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 rounded-lg cursor-pointer transition" title="Fechar Vídeo (Esc)">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+                <div id="video-player-stage" oncontextmenu="openVideoStageContextMenu(event)" onmousemove="wakeVideoFsOverlay()" ontouchstart="wakeVideoFsOverlay()" class="relative bg-black flex items-center justify-center flex-1 min-h-[240px] max-h-[75vh] min-w-0 overflow-hidden">
+                    <video id="phplayer-video-el" ondblclick="event.preventDefault(); toggleVideoFullscreen();" class="w-full h-full max-h-[75vh] outline-none bg-black phplayer-video-contain" controls playsinline preload="metadata"></video>
+
+                    <!-- Indicador rápido de proporção / capítulo -->
+                    <div id="video-stage-mode-toast" class="pointer-events-none hidden absolute top-4 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-black/80 border border-white/15 text-xs font-bold text-white shadow-xl backdrop-blur-md max-w-[85%] truncate"></div>
+
+                    <!-- Créditos estilo MTV (Lower-Third) para exibição animada do nome do capítulo -->
+                    <div id="video-mtv-chapter-card" class="hidden" aria-live="polite">
+                        <div class="ph-mtv-shell">
+                            <div class="ph-mtv-bar"></div>
+                            <div class="ph-mtv-lines">
+                                <div class="ph-mtv-kicker">
+                                    <span id="video-mtv-ch-tag" class="ph-mtv-tag">CAP. 01</span>
+                                    <span class="ph-mtv-eq" aria-hidden="true"><span></span><span></span><span></span></span>
+                                    <span id="video-mtv-ch-time" class="ph-mtv-time">00:00</span>
+                                </div>
+                                <div id="video-mtv-ch-artist" class="ph-mtv-artist"></div>
+                                <div id="video-mtv-ch-title" class="ph-mtv-title"></div>
+                                <div id="video-mtv-ch-show" class="ph-mtv-show"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Legenda do Capítulo exibida sobre o vídeo -->
+                    <div id="video-chapter-subtitle-overlay" class="pointer-events-none hidden absolute bottom-14 sm:bottom-16 inset-x-4 z-20 flex justify-center">
+                        <div id="video-chapter-subtitle-text" class="bg-black/80 text-white text-sm sm:text-base md:text-lg font-semibold leading-snug px-4 py-2 rounded-xl border border-white/15 shadow-2xl backdrop-blur-sm max-w-[90%] text-center whitespace-pre-line"></div>
+                    </div>
+
+                    <!-- Controles flutuantes no Fullscreen (Capítulos Anterior/Próximo + Legenda + Stretch + Sair) -->
+                    <div id="video-fs-overlay" class="hidden absolute top-4 right-4 z-30 flex items-center gap-2 transition-opacity duration-300">
+                        <div id="video-fs-chapters-nav" class="hidden items-center gap-1 bg-black/75 border border-white/20 rounded-xl p-1 shadow-xl backdrop-blur-md">
+                            <button type="button" onclick="event.stopPropagation(); jumpToAdjacentVideoChapter(-1);" class="px-2 py-1 rounded-lg hover:bg-violet-500/30 text-violet-200 hover:text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition" title="Capítulo Anterior (Shift+←)">
+                                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                                <span class="hidden sm:inline">Cap. Ant.</span>
+                            </button>
+                            <button type="button" onclick="event.stopPropagation(); jumpToAdjacentVideoChapter(1);" class="px-2 py-1 rounded-lg hover:bg-violet-500/30 text-violet-200 hover:text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition" title="Próximo Capítulo (Shift+→)">
+                                <span class="hidden sm:inline">Próx. Cap.</span>
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <button type="button" id="video-fs-subtitles-btn" onclick="event.stopPropagation(); toggleVideoChapterSubtitles();" class="hidden px-3 py-1.5 rounded-xl bg-sky-600/85 hover:bg-sky-500 text-white border border-sky-300/40 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xl backdrop-blur-md transition" title="Ativar/Desativar legendas dos capítulos (Tecla C)">
+                            <i data-lucide="subtitles" class="w-3.5 h-3.5"></i>
+                            <span id="video-fs-subtitles-label">Legenda: ON</span>
+                        </button>
+                        <button type="button" id="video-fs-stretch-btn" onclick="event.stopPropagation(); cycleVideoAspectMode();" class="px-3 py-1.5 rounded-xl bg-black/75 hover:bg-black/90 text-white border border-white/20 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xl backdrop-blur-md transition" title="Alternar Original / Stretch / Zoom (Tecla S)">
+                            <i data-lucide="move-horizontal" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span id="video-fs-stretch-label">Proporção: Original</span>
+                        </button>
+                        <button type="button" onclick="event.stopPropagation(); toggleVideoFullscreen();" class="px-3 py-1.5 rounded-xl bg-black/75 hover:bg-rose-600/80 text-white border border-white/20 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xl backdrop-blur-md transition" title="Sair da Tela Cheia (Esc ou F)">
+                            <i data-lucide="minimize" class="w-3.5 h-3.5"></i>
+                            <span>Sair</span>
+                        </button>
+                    </div>
+
+                    <!-- Menu de contexto do botão direito (Capítulos e Controles do Vídeo) -->
+                    <div id="video-stage-context-menu" onclick="event.stopPropagation()" oncontextmenu="event.preventDefault(); event.stopPropagation();" class="hidden absolute z-50 w-72 max-w-[92vw] bg-[#090f1d]/95 border border-slate-700/90 rounded-2xl shadow-2xl backdrop-blur-xl overflow-hidden text-left select-none"></div>
+                </div>
+
+                <!-- PAINEL LATERAL DE CAPÍTULOS DO SHOW -->
+                <aside id="video-player-chapters-panel" class="hidden w-full lg:w-80 xl:w-96 border-t lg:border-t-0 lg:border-l border-slate-800/80 bg-[#080d18] flex flex-col max-h-[42vh] lg:max-h-[75vh] shrink-0">
+                    <div class="px-4 py-3 border-b border-slate-800/80 bg-slate-950/70 flex items-center justify-between gap-2 shrink-0">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i data-lucide="list-video" class="w-4 h-4 text-violet-400 shrink-0"></i>
+                            <h4 class="text-xs font-black uppercase tracking-wider text-slate-200 truncate">Capítulos do Show</h4>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" id="video-chapters-import-embedded-btn" onclick="importEmbeddedVideoChapters()" class="hidden px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold cursor-pointer transition" title="Importar capítulos embutidos no arquivo de vídeo">
+                                Do Vídeo
+                            </button>
+                            <button type="button" id="video-chapters-bulk-btn" onclick="toggleVideoChapterBulkBox()" class="hidden admin-only px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-[10px] font-bold cursor-pointer transition" title="Colar lista de capítulos (ex: 00:00 Abertura)">
+                                Lista
+                            </button>
+                            <button type="button" id="video-chapters-add-btn" onclick="openVideoChapterForm(-1)" class="hidden admin-only px-2 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition" title="Adicionar novo capítulo">
+                                <i data-lucide="plus" class="w-3 h-3"></i> Novo
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Barra: Legenda do Show Inteiro -->
+                    <div id="video-show-subtitle-bar" class="hidden px-3.5 py-2 border-b border-slate-800/80 bg-slate-950/60 flex items-center justify-between gap-2 shrink-0">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <i data-lucide="subtitles" class="w-3.5 h-3.5 text-sky-400 shrink-0"></i>
+                            <span id="video-show-subtitle-status" class="text-[10px] font-bold text-slate-300 truncate">Legenda do show inteiro</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" id="video-show-subtitle-download-btn" onclick="downloadFullShowSubtitle('auto')" class="hidden px-2 py-1 rounded-md bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition" title="Baixar legenda do show inteiro (.SRT)">
+                                <i data-lucide="download" class="w-3 h-3"></i> Baixar .SRT
+                            </button>
+                            <button type="button" id="video-show-subtitle-edit-btn" onclick="toggleShowSubtitleForm()" class="hidden admin-only px-2 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition" title="Enviar, editar ou gerar legenda .SRT para o show inteiro">
+                                <i data-lucide="file-text" class="w-3 h-3"></i> <span id="video-show-subtitle-edit-label">Legenda Show</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Formulário Admin: Legenda do Show Inteiro -->
+                    <div id="video-show-subtitle-form-wrap" class="hidden px-3.5 py-3 border-b border-slate-800/80 bg-slate-950/95 space-y-2 shrink-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-black uppercase tracking-wider text-sky-300 inline-flex items-center gap-1">
+                                <i data-lucide="subtitles" class="w-3.5 h-3.5"></i> Legenda do Show Inteiro (.SRT)
+                            </span>
+                            <button type="button" onclick="toggleShowSubtitleForm(false)" class="text-slate-500 hover:text-white cursor-pointer" title="Fechar">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <input type="file" id="video-show-subtitle-file-input" accept=".srt,.vtt,.lrc,.txt" class="hidden" onchange="handleShowSubtitleFileSelect(this)">
+                            <button type="button" onclick="document.getElementById('video-show-subtitle-file-input')?.click()" class="px-2 py-1 rounded-md bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition" title="Importar arquivo .SRT, .VTT ou .LRC para o show inteiro">
+                                <i data-lucide="upload" class="w-3 h-3"></i> Importar Arquivo
+                            </button>
+                            <button type="button" id="video-show-subtitle-merge-btn" onclick="mergeChaptersIntoShowSubtitle()" class="hidden px-2 py-1 rounded-md bg-violet-500/15 hover:bg-violet-500/30 text-violet-300 border border-violet-500/30 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition" title="Unir as legendas de todos os capítulos em um único arquivo .SRT para o show inteiro">
+                                <i data-lucide="layers" class="w-3 h-3"></i> Unir Capítulos
+                            </button>
+                            <button type="button" id="video-show-subtitle-delete-btn" onclick="deleteFullShowSubtitle()" class="hidden px-2 py-1 rounded-md bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition" title="Remover arquivo .SRT do show inteiro">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i> Remover
+                            </button>
+                        </div>
+                        <textarea id="video-show-subtitle-input" rows="4" oninput="updateShowSubtitleHint()" placeholder="Cole ou importe a legenda .SRT, .VTT ou .LRC do show inteiro..." class="w-full bg-slate-900 border border-slate-800 focus:border-sky-500 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-100 outline-none resize-y transition"></textarea>
+                        <p id="video-show-subtitle-hint" class="text-[10px] text-slate-400 leading-snug"></p>
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button type="button" onclick="toggleShowSubtitleForm(false)" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 text-[11px] font-bold cursor-pointer transition">Cancelar</button>
+                            <button type="button" onclick="saveFullShowSubtitle()" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold cursor-pointer transition">Salvar .SRT do Show</button>
+                        </div>
+                    </div>
+
+                    <!-- Formulário Admin: Adicionar / Editar Capítulo -->
+                    <div id="video-chapter-form-wrap" class="hidden px-3.5 py-3 border-b border-slate-800/80 bg-slate-950/90 space-y-2.5 shrink-0">
+                        <div class="flex items-center justify-between">
+                            <span id="video-chapter-form-heading" class="text-[10px] font-black uppercase tracking-wider text-violet-300">Novo Capítulo</span>
+                            <button type="button" onclick="closeVideoChapterForm()" class="text-slate-500 hover:text-white cursor-pointer" title="Cancelar">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <input type="text" id="video-chapter-title-input" maxlength="160" placeholder="Nome do capítulo ou música..." oninput="updateVideoChapterSubtitleHint()" onkeydown="if(event.key==='Enter'){event.preventDefault();saveVideoChapterForm();}" class="w-full bg-slate-900 border border-slate-800 focus:border-violet-500 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none transition">
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" id="video-chapter-time-input" placeholder="00:00 ou 1:05:30" onkeydown="if(event.key==='Enter'){event.preventDefault();saveVideoChapterForm();}" class="flex-1 min-w-0 bg-slate-900 border border-slate-800 focus:border-violet-500 rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none transition">
+                            <button type="button" onclick="fillCurrentTimeIntoChapterInput()" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition shrink-0" title="Usar o tempo atual do vídeo">
+                                <i data-lucide="clock" class="w-3 h-3"></i> Atual
+                            </button>
+                        </div>
+                        <div class="space-y-1.5 pt-0.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label for="video-chapter-subtitle-input" class="text-[10px] font-bold uppercase tracking-wider text-sky-300 inline-flex items-center gap-1">
+                                    <i data-lucide="subtitles" class="w-3 h-3"></i> Legenda do Capítulo
+                                </label>
+                                <div class="flex items-center gap-1">
+                                    <input type="file" id="video-chapter-subtitle-file-input" accept=".srt,.vtt,.lrc,.txt" class="hidden" onchange="handleVideoChapterSubtitleFileSelect(this)">
+                                    <button type="button" onclick="document.getElementById('video-chapter-subtitle-file-input')?.click()" class="px-2 py-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition" title="Importar arquivo de legenda .SRT, .VTT, .LRC ou .TXT">
+                                        <i data-lucide="upload" class="w-2.5 h-2.5"></i> Arquivo
+                                    </button>
+                                    <button type="button" id="video-chapter-subtitle-clear-btn" onclick="clearVideoChapterSubtitleInput()" class="hidden px-1.5 py-0.5 rounded-md bg-slate-800 hover:bg-rose-500/25 text-slate-400 hover:text-rose-300 text-[10px] font-bold cursor-pointer transition" title="Limpar legenda deste capítulo">
+                                        Limpar
+                                    </button>
+                                </div>
+                            </div>
+                            <textarea id="video-chapter-subtitle-input" rows="3" oninput="updateVideoChapterSubtitleHint()" placeholder="Legenda/nota do capítulo ou cole/importe .SRT, .VTT ou .LRC..." class="w-full bg-slate-900 border border-slate-800 focus:border-sky-500 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-100 outline-none resize-y transition"></textarea>
+                            <p id="video-chapter-subtitle-hint" class="hidden text-[10px] text-slate-400 leading-snug"></p>
+                        </div>
+                        <div class="flex items-center justify-end gap-1.5">
+                            <button type="button" onclick="closeVideoChapterForm()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 text-[11px] font-bold cursor-pointer transition">Cancelar</button>
+                            <button type="button" onclick="saveVideoChapterForm()" class="px-3 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-bold cursor-pointer transition">Salvar</button>
+                        </div>
+                    </div>
+
+                    <!-- Importação em Massa Admin -->
+                    <div id="video-chapter-bulk-wrap" class="hidden px-3.5 py-3 border-b border-slate-800/80 bg-slate-950/90 space-y-2 shrink-0">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-black uppercase tracking-wider text-sky-300">Colar Lista de Capítulos</span>
+                            <button type="button" onclick="toggleVideoChapterBulkBox(false)" class="text-slate-500 hover:text-white cursor-pointer" title="Fechar">
+                                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <textarea id="video-chapter-bulk-input" rows="4" placeholder="00:00 Abertura&#10;04:15 Nome da Música 1 || Legenda opcional&#10;08:42 Nome da Música 2&#10;1:02:10 Encerramento" class="w-full bg-slate-900 border border-slate-800 focus:border-sky-500 rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-white outline-none resize-y transition"></textarea>
+                        <div class="flex items-center justify-between gap-2">
+                            <label class="inline-flex items-center gap-1.5 text-[10px] text-slate-400 cursor-pointer select-none">
+                                <input type="checkbox" id="video-chapter-bulk-replace" class="rounded border-slate-700 bg-slate-900 text-violet-500">
+                                <span>Substituir atuais</span>
+                            </label>
+                            <button type="button" onclick="importBulkVideoChapters()" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold cursor-pointer transition">Importar e Salvar</button>
+                        </div>
+                    </div>
+
+                    <!-- Mensagem de status -->
+                    <div id="video-chapters-status" class="hidden mx-3 mt-2 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border shrink-0"></div>
+
+                    <!-- Lista de Capítulos -->
+                    <div id="video-chapters-list" class="flex-1 overflow-y-auto p-2.5 space-y-1.5"></div>
+                </aside>
+            </div>
+
+            <div id="video-player-ac3-warning" class="hidden px-5 py-2.5 border-t border-amber-500/30 bg-amber-500/10 text-amber-200 text-xs flex items-center gap-2.5">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                <span id="video-player-ac3-warning-text" class="leading-snug"></span>
+            </div>
+
+            <div id="video-player-transcode-seek-wrap" class="hidden px-5 py-2 border-t border-slate-800/70 bg-slate-950/90 flex items-center gap-3 text-[11px] font-mono text-slate-300">
+                <span class="text-[10px] font-sans font-bold uppercase tracking-wider text-emerald-400 shrink-0">Avançar</span>
+                <span id="video-player-seek-cur" class="w-14 text-right shrink-0">00:00</span>
+                <input type="range" id="video-player-seek-range" min="0" max="100" value="0" step="1" onchange="seekTranscodedVideoTo(this.value)" oninput="previewTranscodedVideoSeek(this.value)" class="flex-1 accent-violet-500 cursor-pointer h-1.5 bg-slate-800 rounded-lg">
+                <span id="video-player-seek-dur" class="w-14 shrink-0">00:00</span>
+            </div>
+
+            <div class="px-5 py-3 border-t border-slate-800/80 bg-slate-950/80 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-400">
+                <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+                    <span id="video-player-meta" class="font-mono text-slate-300"></span>
+                    <span id="video-player-active-chapter" class="hidden px-2 py-0.5 rounded-md text-[10px] font-bold border bg-violet-500/15 text-violet-200 border-violet-500/35 truncate max-w-[260px]"></span>
+                    <span id="video-player-audio-badge" class="hidden px-2 py-0.5 rounded-md text-[10px] font-bold border"></span>
+                    <select id="video-player-audio-track" onchange="changeVideoPlayerAudioTrack(this.value)" class="hidden bg-slate-900 border border-slate-700 text-slate-200 rounded-lg px-2 py-1 text-[10px] font-semibold outline-none cursor-pointer" title="Selecionar faixa de áudio"></select>
+                    <button type="button" id="video-player-ac3-toggle" onclick="toggleVideoPlayerTranscodeMode()" class="hidden px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer transition" title="Alternar conversão de áudio AC-3 para AAC via FFmpeg">
+                        <i data-lucide="volume-2" class="w-3 h-3 text-emerald-400"></i> <span id="video-player-ac3-toggle-label">Áudio AC-3 → AAC</span>
+                    </button>
+                </div>
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none text-slate-300">
+                    <input type="checkbox" id="video-player-autoplay-next" checked class="rounded border-slate-700 bg-slate-900 text-violet-500">
+                    <span>Reproduzir próximo automaticamente</span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CONVERSOR DE VÍDEO PARA MP4 (FFMPEG) -->
+    <div id="video-mp4-converter-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[155] hidden flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-[#0b101d] border border-slate-800 rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800/80 bg-slate-950/80 flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0">MP4</span>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-sm font-black text-white truncate">Conversor de Vídeo para MP4</h3>
+                            <span id="mp4-conv-ffmpeg-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">Verificando FFmpeg...</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 truncate">Converte shows e clipes (MKV, AVI, VOB, MOV, WMV, etc.) para MP4 otimizado (H.264 + AAC + FastStart).</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeVideoMp4ConverterModal()" class="p-2 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 rounded-lg cursor-pointer transition shrink-0" title="Fechar Conversor (Esc)">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+                <!-- Coluna Esquerda: Seleção do Vídeo -->
+                <div class="lg:col-span-5 border-b lg:border-b-0 lg:border-r border-slate-800/80 flex flex-col min-h-0 max-h-[38vh] lg:max-h-none bg-slate-950/40">
+                    <div class="p-3.5 border-b border-slate-800/70 space-y-2.5 shrink-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1" id="mp4-conv-filter-bar">
+                                <button type="button" data-mp4-filter="non_mp4" onclick="setMp4ConverterFilter('non_mp4')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-600 text-white cursor-pointer transition">Não-MP4</button>
+                                <button type="button" data-mp4-filter="all" onclick="setMp4ConverterFilter('all')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 cursor-pointer transition">Todos</button>
+                                <button type="button" data-mp4-filter="shows" onclick="setMp4ConverterFilter('shows')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 cursor-pointer transition">Shows</button>
+                                <button type="button" data-mp4-filter="clips" onclick="setMp4ConverterFilter('clips')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 cursor-pointer transition">Clipes</button>
+                            </div>
+                            <button type="button" onclick="loadMp4ConverterLibrary(true)" class="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 cursor-pointer transition" title="Atualizar lista de vídeos">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <div class="relative">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="mp4-conv-search" oninput="renderMp4ConverterVideoList()" placeholder="Buscar artista, show, clipe ou formato..." class="w-full bg-slate-900 border border-slate-800 focus:border-emerald-500 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white outline-none transition">
+                        </div>
+                    </div>
+                    <div id="mp4-conv-video-list" class="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+                        <div class="py-10 text-center text-xs text-slate-500">Carregando biblioteca de vídeos...</div>
+                    </div>
+                </div>
+
+                <!-- Coluna Direita: Opções, Progresso e Histórico -->
+                <div class="lg:col-span-7 flex flex-col min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+                    <!-- Vídeo selecionado -->
+                    <div id="mp4-conv-selected-box" class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3.5 space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Vídeo Selecionado</span>
+                            <span id="mp4-conv-selected-ext" class="hidden px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-800 text-slate-200 border border-slate-700"></span>
+                        </div>
+                        <p id="mp4-conv-selected-title" class="text-sm font-bold text-white truncate">Selecione um vídeo na lista ao lado</p>
+                        <p id="mp4-conv-selected-meta" class="text-[11px] font-mono text-slate-400 truncate">Nenhum arquivo selecionado.</p>
+                    </div>
+
+                    <!-- Configurações da conversão -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label for="mp4-conv-mode" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Modo de Conversão</label>
+                            <select id="mp4-conv-mode" onchange="updateMp4ConverterModeHint()" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none cursor-pointer">
+                                <option value="auto" selected>Automático (Recomendado)</option>
+                                <option value="remux">Rápido / Remux (Copiar Vídeo + AAC)</option>
+                                <option value="h264">Compatibilidade Máxima (H.264 + AAC)</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label for="mp4-conv-quality" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Qualidade (Vídeo / Áudio)</label>
+                            <select id="mp4-conv-quality" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white outline-none cursor-pointer">
+                                <option value="high">Alta (CRF 19 • AAC 256 kbps)</option>
+                                <option value="balanced" selected>Balanceada (CRF 22 • AAC 192 kbps)</option>
+                                <option value="compact">Compacta (CRF 26 • AAC 128 kbps)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <p id="mp4-conv-mode-hint" class="text-[11px] text-slate-400 leading-relaxed bg-slate-950/50 border border-slate-800/60 rounded-xl px-3 py-2">
+                        Mantém o vídeo H.264 original sem perda quando compatível e converte o áudio para AAC; recodifica automaticamente para H.264 quando o formato original não é suportado por navegadores/TVs.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950/50 border border-slate-800/70 rounded-xl px-3.5 py-2.5">
+                        <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs text-slate-200">
+                            <input type="checkbox" id="mp4-conv-delete-original" class="rounded border-slate-700 bg-slate-900 text-emerald-500">
+                            <span>Substituir vídeo original ao concluir <span class="text-slate-400">(mantém capítulos e capa)</span></span>
+                        </label>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <label for="mp4-conv-audio-track" class="text-[10px] font-bold uppercase text-slate-400">Áudio:</label>
+                            <select id="mp4-conv-audio-track" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200 outline-none cursor-pointer">
+                                <option value="0">Faixa 1 (Padrão)</option>
+                                <option value="1">Faixa 2</option>
+                                <option value="2">Faixa 3</option>
+                                <option value="3">Faixa 4</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button type="button" id="mp4-conv-start-btn" onclick="startMp4Conversion()" class="flex-1 py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold rounded-xl text-xs flex items-center justify-center gap-2 cursor-pointer transition shadow-lg shadow-emerald-950/40">
+                            <i data-lucide="play-circle" class="w-4 h-4"></i> Converter para MP4
+                        </button>
+                    </div>
+
+                    <div id="mp4-conv-status" class="hidden px-3 py-2 rounded-xl text-xs font-semibold border"></div>
+
+                    <!-- Cartão de Progresso Ativo -->
+                    <div id="mp4-conv-active-card" class="hidden bg-slate-950/90 border border-emerald-500/30 rounded-xl p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span id="mp4-conv-job-badge" class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Convertendo</span>
+                                    <span id="mp4-conv-job-codec" class="text-[10px] font-mono text-slate-400"></span>
+                                </div>
+                                <p id="mp4-conv-job-file" class="text-xs font-bold text-white truncate mt-1"></p>
+                            </div>
+                            <button type="button" id="mp4-conv-cancel-btn" onclick="cancelMp4ConversionJob()" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition shrink-0">
+                                <i data-lucide="square" class="w-3 h-3"></i> Cancelar
+                            </button>
+                        </div>
+                        <div class="space-y-1.5">
+                            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                                <div id="mp4-conv-progress-bar" class="h-full bg-gradient-to-r from-emerald-500 to-sky-400 transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-300">
+                                <span id="mp4-conv-progress-pct" class="font-bold text-emerald-300">0%</span>
+                                <span id="mp4-conv-progress-time">00:00</span>
+                                <span id="mp4-conv-progress-speed" class="text-sky-300"></span>
+                                <span id="mp4-conv-progress-size" class="text-slate-400"></span>
+                            </div>
+                        </div>
+                        <p id="mp4-conv-job-output" class="hidden text-[11px] text-emerald-300 font-mono break-all"></p>
+                        <p id="mp4-conv-job-error" class="hidden text-[11px] text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-lg px-2.5 py-1.5"></p>
+                    </div>
+
+                    <!-- Histórico de Conversões Recentes -->
+                    <div class="space-y-2 pt-1">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-[10px] font-black uppercase tracking-wider text-slate-400">Conversões Recentes</h4>
+                            <span id="mp4-conv-jobs-count" class="text-[10px] font-mono text-slate-500">0 tarefas</span>
+                        </div>
+                        <div id="mp4-conv-jobs-list" class="space-y-1.5">
+                            <p class="text-[11px] text-slate-500">Nenhuma conversão registrada nas últimas 6 horas.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: SELETOR DE CAPA PARA ARTISTA / SHOW / CLIPE -->
+    <div id="video-cover-picker-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[150] hidden flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-[#0b101d] border border-slate-800 rounded-2xl w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800/80 bg-slate-950/80 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span id="video-cover-target-badge" class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-violet-500/20 text-violet-300 border border-violet-500/30 shrink-0">SHOW</span>
+                    <div class="min-w-0">
+                        <h3 id="video-cover-modal-title" class="text-sm font-black text-white truncate">Selecionar Capa</h3>
+                        <p id="video-cover-modal-subtitle" class="text-[11px] text-slate-400 truncate"></p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeVideoCoverPickerModal()" class="p-2 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 rounded-lg cursor-pointer transition" title="Fechar (Esc)">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-5 flex-1">
+                <!-- Prévia Atual + Ações Rápidas -->
+                <div class="flex flex-col sm:flex-row gap-4 bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4">
+                    <div id="video-cover-preview-box" class="w-36 aspect-video rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex items-center justify-center shrink-0 mx-auto sm:mx-0">
+                        <i data-lucide="image" class="w-8 h-8 text-slate-600"></i>
+                    </div>
+                    <div class="flex-1 min-w-0 space-y-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="file" id="video-cover-upload-input" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" onchange="uploadVideoCoverFile(this)">
+                            <button type="button" onclick="document.getElementById('video-cover-upload-input')?.click()" class="px-3 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition shadow">
+                                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Enviar do Computador
+                            </button>
+                            <button type="button" id="video-cover-capture-frame-btn" onclick="captureCurrentVideoFrameAsCover()" class="hidden px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/35 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition">
+                                <i data-lucide="camera" class="w-3.5 h-3.5"></i> Capturar Quadro do Vídeo
+                            </button>
+                            <button type="button" id="video-cover-remove-btn" onclick="removeCustomVideoCover()" class="px-3 py-2 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Remover Capa Personalizada
+                            </button>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <input type="url" id="video-cover-url-input" placeholder="Ou cole a URL direta de uma imagem (https://...)" onkeydown="if(event.key==='Enter'){event.preventDefault();applyVideoCoverUrlFromInput();}" class="flex-1 min-w-0 bg-slate-900 border border-slate-800 focus:border-sky-500 rounded-xl px-3 py-2 text-xs text-white outline-none transition">
+                            <button type="button" onclick="applyVideoCoverUrlFromInput()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 rounded-xl text-xs font-bold cursor-pointer transition shrink-0">
+                                Aplicar URL
+                            </button>
+                        </div>
+                        <p class="text-[10px] text-slate-500">Todas as imagens selecionadas são baixadas e salvas localmente na pasta <span class="font-mono text-slate-400">/images/</span> do servidor.</p>
+                    </div>
+                </div>
+
+                <!-- Feedback de Status -->
+                <div id="video-cover-status" class="hidden px-3.5 py-2.5 rounded-xl text-xs font-semibold border"></div>
+
+                <!-- Busca Online -->
+                <div class="space-y-3">
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="video-cover-search-input" onkeydown="if(event.key==='Enter'){event.preventDefault();searchVideoCoverOnline();}" placeholder="Pesquisar capa ou foto na internet..." class="w-full bg-slate-900 border border-slate-800 focus:border-sky-500 rounded-xl pl-8 pr-3 py-2 text-xs text-white outline-none transition">
+                        </div>
+                        <button type="button" onclick="searchVideoCoverOnline()" class="px-4 py-2 bg-violet-600 hover:bg-violet-500 text-white rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition shrink-0">
+                            <i data-lucide="globe" class="w-3.5 h-3.5"></i> Buscar Online
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-1.5" id="video-cover-source-tabs">
+                            <button type="button" data-src="all" onclick="setVideoCoverSearchSource('all')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500 text-slate-950 cursor-pointer transition">Todos</button>
+                            <button type="button" data-src="spotify" onclick="setVideoCoverSearchSource('spotify')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 cursor-pointer transition">Spotify</button>
+                            <button type="button" data-src="deezer" onclick="setVideoCoverSearchSource('deezer')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 cursor-pointer transition">Deezer</button>
+                            <button type="button" data-src="wikipedia" onclick="setVideoCoverSearchSource('wikipedia')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 cursor-pointer transition">Wikipedia</button>
+                            <button type="button" data-src="albums" onclick="setVideoCoverSearchSource('albums')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 cursor-pointer transition">Capas / Álbuns</button>
+                        </div>
+                        <div class="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5" id="video-cover-mode-tabs">
+                            <button type="button" data-mode="photo" onclick="setVideoCoverSearchMode('photo')" class="px-2.5 py-1 rounded-md text-[10px] font-bold bg-slate-700 text-white cursor-pointer transition">Foto / Capa</button>
+                            <button type="button" data-mode="logo" onclick="setVideoCoverSearchMode('logo')" class="px-2.5 py-1 rounded-md text-[10px] font-bold text-slate-400 hover:text-white cursor-pointer transition">Logo</button>
+                        </div>
+                    </div>
+
+                    <div id="video-cover-online-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 min-h-[160px]">
+                        <div class="col-span-full py-10 text-center text-xs text-slate-500">
+                            Digite um termo acima e clique em <strong>Buscar Online</strong> para encontrar capas.
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -3069,48 +4422,6 @@ define('DONT_EXIT_ON_DB_ERROR', true);
         } catch (e) {
             console.error("Erro ao definir interceptor fetch:", e);
         }
-
-        window.phplayerTryMediaImageFallback = function(imgEl) {
-            try {
-                if (!imgEl || !imgEl.getAttribute || imgEl.dataset.mediaImgRetried === '1') return false;
-                const rawAttr = String(imgEl.getAttribute('src') || imgEl.src || '').trim();
-                if (!rawAttr || rawAttr.startsWith('data:') || rawAttr.startsWith('blob:') || rawAttr.includes('route=media_image')) {
-                    return false;
-                }
-                let relPath = rawAttr;
-                if (/^https?:\/\//i.test(relPath)) {
-                    try {
-                        const uObj = new URL(relPath, window.location.href);
-                        if (uObj.origin !== window.location.origin) return false;
-                        relPath = uObj.pathname.replace(/^\/+/, '');
-                    } catch (eUrl) {
-                        return false;
-                    }
-                } else {
-                    relPath = relPath.replace(/^\.\//, '').replace(/^\/+/, '');
-                }
-                const idxM = relPath.toLowerCase().indexOf('music/');
-                const idxI = relPath.toLowerCase().indexOf('images/');
-                const idxU = relPath.toLowerCase().indexOf('uploads/');
-                if (idxM > 0) relPath = relPath.slice(idxM);
-                else if (idxI > 0) relPath = relPath.slice(idxI);
-                else if (idxU > 0) relPath = relPath.slice(idxU);
-
-                if (!/^(music|images|uploads)\//i.test(relPath)) return false;
-                imgEl.dataset.mediaImgRetried = '1';
-                imgEl.src = 'api.php?route=media_image&path=' + encodeURIComponent(relPath);
-                return true;
-            } catch (e) {
-                return false;
-            }
-        };
-
-        window.addEventListener('error', function(ev) {
-            const target = ev && ev.target;
-            if (target && target.tagName === 'IMG' && !target.getAttribute('onerror')) {
-                window.phplayerTryMediaImageFallback(target);
-            }
-        }, true);
 
         let globalSettings = {};
 let currentUser = null;
@@ -3462,6 +4773,9 @@ let currentUser = null;
 
             try {
                 await loadData();
+                if (window.loadVideosPublicConfig) {
+                    window.loadVideosPublicConfig();
+                }
                 updateRandomDashboardAlbums();
                 setTab('dashboard');
                 setupDashboardInterval();
@@ -3698,6 +5012,29 @@ let currentUser = null;
             renderTracksTable();
         };
 
+        window.normalizeArtistKey = function(name) {
+            return String(name || '').trim().toLowerCase();
+        };
+
+        window.normalizeArtistSearchText = function(text) {
+            return String(text || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        };
+
+        window.isSameArtistName = function(a, b) {
+            return window.normalizeArtistKey(a) === window.normalizeArtistKey(b);
+        };
+
+        window.pickPreferredArtistDisplayName = function(existingName, candidateName) {
+            const cur = String(existingName || '').trim();
+            const cand = String(candidateName || '').trim();
+            if (!cur) return cand;
+            if (!cand) return cur;
+            const curIsAllSameCase = (cur === cur.toUpperCase() || cur === cur.toLowerCase());
+            const candIsMixedCase = (cand !== cand.toUpperCase() && cand !== cand.toLowerCase());
+            if (curIsAllSameCase && candIsMixedCase) return cand;
+            return cur;
+        };
+
         function selectArtist(art) {
             if (isPartyMode) {
                 alert("O Modo Festa está ativo! A navegação está bloqueada para manter a diversão focada no player.");
@@ -3708,7 +5045,9 @@ let currentUser = null;
             selectedPlaylistId = '';
             activePlaylistAlbum = '';
             artistBioText = '';
-            artistPhotoUrl = (window.customArtistPhotos && window.customArtistPhotos[art]) || '';
+            artistPhotoUrl = (typeof window.getOfficialArtistPhoto === 'function' && window.getOfficialArtistPhoto(art))
+                || (window.customArtistPhotos && window.customArtistPhotos[art])
+                || '';
             loadingArtistBio = true;
             isBioExpanded = false;
 
@@ -3749,8 +5088,10 @@ let currentUser = null;
                 .then(res => res.json())
                 .then(data => {
                     artistBioText = (data.bio || 'Sem biografia disponível.').replace(/<[^>]*>/g, '').trim();
-                    if (window.customArtistPhotos && window.customArtistPhotos[art]) {
-                        artistPhotoUrl = window.customArtistPhotos[art];
+                    const officialSaved = (typeof window.getOfficialArtistPhoto === 'function' && window.getOfficialArtistPhoto(art))
+                        || (window.customArtistPhotos && window.customArtistPhotos[art]);
+                    if (officialSaved) {
+                        artistPhotoUrl = officialSaved;
                     } else {
                         artistPhotoUrl = data.artist_photo || '';
                     }
@@ -3770,34 +5111,18 @@ let currentUser = null;
                 });
         }
 
-        function isVariousArtistsPathOrName(str) {
-            const norm = String(str || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-            if (!norm) return false;
-            const list = ['varios artistas', 'various artists', 'various artist', 'various', 'va', 'v.a.', 'v.a', 'v/a', 'diversos artistas', 'multiplos artistas'];
-            if (list.includes(norm)) return true;
-            const parts = norm.replace(/\\/g, '/').split('/').filter(Boolean);
-            return parts.some(p => list.includes(p));
-        }
-
         function fetchAlbumCoversForArtist(art) {
-            if (isVariousArtistsPathOrName(art)) return;
-            const artistTracks = allTracks.filter(t => t.artist === art);
+            const artistTracks = allTracks.filter(t => window.isSameArtistName(t.artist, art));
             const albums = {};
             artistTracks.forEach(t => {
                 const alb = t.album || 'Single';
                 if (!albums[alb]) {
-                    albums[alb] = {
-                        cover: t.coverUrl || t.cover_url || '',
-                        isVariousFolder: isVariousArtistsPathOrName(t.file_name || t.fileName || '')
-                    };
-                } else if (isVariousArtistsPathOrName(t.file_name || t.fileName || '')) {
-                    albums[alb].isVariousFolder = true;
+                    albums[alb] = t.coverUrl || t.cover_url || '';
                 }
             });
             
             Object.keys(albums).forEach(albStr => {
-                if (albums[albStr].isVariousFolder) return;
-                const currentCover = albums[albStr].cover;
+                const currentCover = albums[albStr];
                 if (!currentCover || currentCover.includes('unsplash.com')) {
                     fetch(API + '?route=album_cover&artist=' + encodeURIComponent(art) + '&album=' + encodeURIComponent(albStr))
                         .then(res => res.json())
@@ -3805,7 +5130,7 @@ let currentUser = null;
                             if (data.success && data.cover_url) {
                                 loadedCoversCache[albStr] = data.cover_url;
                                 allTracks.forEach(track => {
-                                    if (track.artist === art && (track.album || 'Single') === albStr) {
+                                    if (window.isSameArtistName(track.artist, art) && (track.album || 'Single') === albStr) {
                                         track.cover_url = data.cover_url;
                                         track.coverUrl = data.cover_url;
                                     }
@@ -3895,7 +5220,7 @@ let currentUser = null;
                                 <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-900/40 border border-slate-900/80 hover:border-slate-800 transition">
                                     <div class="flex items-center gap-3 min-w-0">
                                         <span class="w-5 text-center font-black text-xs ${medalColor}">#${idx + 1}</span>
-                                        <img src="${cover}" class="w-9 h-9 rounded-lg object-cover bg-slate-900 border border-slate-800 shrink-0" onerror="if(window.phplayerTryMediaImageFallback&&window.phplayerTryMediaImageFallback(this))return;this.onerror=null;this.src='https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=100'">
+                                        <img src="${cover}" class="w-9 h-9 rounded-lg object-cover bg-slate-900 border border-slate-800 shrink-0" onerror="this.src='https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=100'">
                                         <div class="min-w-0">
                                             <div class="text-xs font-bold text-white truncate">${escapeHtml(s.title || 'Música')}</div>
                                             <div class="text-[10px] text-slate-400 truncate">${escapeHtml(s.artist || 'Artista')}</div>
@@ -3921,49 +5246,39 @@ let currentUser = null;
 
         let configActiveSubTab = 'theme';
         function setConfigSubTab(subTabName) {
+            if (subTabName === 'videos') {
+                subTabName = 'media';
+            }
             const adminTabs = ['media', 'users', 'files', 'id3', 'shares', 'dashboard_cfg', 'updates'];
             if (adminTabs.includes(subTabName) && (!currentUser || currentUser.role !== 'admin')) {
                 subTabName = 'theme';
             }
             configActiveSubTab = subTabName;
             
-            // Hide all subtab panes
-            document.getElementById('subtab-pane-theme').classList.add('hidden');
-            const statsPane = document.getElementById('subtab-pane-stats');
-            if (statsPane) statsPane.classList.add('hidden');
-            document.getElementById('subtab-pane-media').classList.add('hidden');
-            document.getElementById('subtab-pane-users').classList.add('hidden');
-            const pwdPane = document.getElementById('subtab-pane-password');
-            const sharesPane = document.getElementById('subtab-pane-shares');
-            if (sharesPane) sharesPane.classList.add('hidden');
-            const updPane = document.getElementById('subtab-pane-updates');
-            if (updPane) updPane.classList.add('hidden');
-            const pshares = document.getElementById('subtab-pane-shares'); if(pshares) pshares.classList.add('hidden');
-            if (pwdPane) pwdPane.classList.add('hidden');
-            const filesPane = document.getElementById('subtab-pane-files');
-            if (filesPane) filesPane.classList.add('hidden');
-            const shortcutsPane = document.getElementById('subtab-pane-shortcuts');
-            if (shortcutsPane) shortcutsPane.classList.add('hidden');
-            const id3Pane = document.getElementById('subtab-pane-id3');
-            if (id3Pane) id3Pane.classList.add('hidden');
-            
-            // Hide all nav button markers
+            // Hide all subtab panes (garante que dashboard_cfg e todas as demais abas sejam ocultadas)
+            document.querySelectorAll('#pane-config [id^="subtab-pane-"]').forEach(paneEl => {
+                paneEl.classList.add('hidden');
+            });
+
+            // Reset active border/text markers preserving admin-only/hidden state
             const subBtns = ['theme', 'stats', 'media', 'dashboard_cfg', 'shares', 'users', 'password', 'files', 'shortcuts', 'id3', 'updates'];
             subBtns.forEach(sb => {
                 const el = document.getElementById('subtab-btn-' + sb);
                 if (el) {
-                    el.className = "pb-2 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-300 cursor-pointer select-none";
+                    el.classList.remove('border-sky-500', 'text-white');
+                    el.classList.add('border-transparent', 'text-slate-500', 'hover:text-slate-300');
                 }
             });
-            
-            // Show select one
+
+            // Show selected pane and mark active button
             const curPane = document.getElementById('subtab-pane-' + subTabName);
             if (curPane) curPane.classList.remove('hidden');
             const activeSubBtn = document.getElementById('subtab-btn-' + subTabName);
             if (activeSubBtn) {
-                activeSubBtn.className = "pb-2 text-xs font-bold border-b-2 border-sky-500 text-white cursor-pointer select-none";
+                activeSubBtn.classList.remove('border-transparent', 'text-slate-500', 'hover:text-slate-300');
+                activeSubBtn.classList.add('border-sky-500', 'text-white');
             }
-            
+
             if (subTabName === 'stats') {
                 loadPlayStats();
             }
@@ -3974,12 +5289,22 @@ let currentUser = null;
                 if (typeof loadMusicFolders === 'function') {
                     loadMusicFolders();
                 }
+                if (typeof loadMediaDirectoriesUI === 'function') {
+                    loadMediaDirectoriesUI();
+                }
             }
             if (subTabName === 'files') {
                 loadFileManager(fileManagerCurrentPath || '');
+                if (typeof loadMediaDirectoriesUI === 'function') {
+                    loadMediaDirectoriesUI();
+                }
             }
-            if (subTabName === 'id3') { renderId3SongsList(); } if (subTabName === 'dashboard_cfg') { loadDashSettings(); }
-            if (subTabName === 'updates' && typeof checkPhpUpdates === 'function') { checkPhpUpdates(); }
+            if (subTabName === 'id3') { renderId3SongsList(); }
+            if (subTabName === 'dashboard_cfg') { loadDashSettings(); }
+            if (subTabName === 'updates') {
+                if (typeof checkPhpUpdates === 'function') checkPhpUpdates();
+                if (typeof loadSystemBackups === 'function') loadSystemBackups();
+            }
             lucide.createIcons();
         }
 
@@ -4646,12 +5971,14 @@ let currentUser = null;
             }
         }
 
+        window._fmRenderedItems = [];
+
         function renderFileManager(data) {
             const tbody = document.getElementById('file-manager-table-body');
             if (!tbody) return;
             tbody.innerHTML = '';
+            window._fmRenderedItems = Array.isArray(data.items) ? data.items : [];
 
-            // Ensure new folder & upload buttons are available
             const btnNewFolder = document.getElementById('file-manager-btn-new-folder');
             const btnUpload = document.getElementById('file-manager-btn-upload');
             const btnUploadArtist = document.getElementById('file-manager-btn-upload-artist');
@@ -4662,8 +5989,9 @@ let currentUser = null;
             if (btnUpload) btnUpload.classList.remove('hidden');
             if (btnUploadArtist) btnUploadArtist.classList.remove('hidden');
 
+            const isInsideMusic = !!(data.current_path && (data.current_path === 'music' || data.current_path.startsWith('music/')));
             if (btnSyncFolder) {
-                if (data.current_path && data.current_path !== 'root' && data.current_path !== 'music') {
+                if (isInsideMusic && data.current_path !== 'music') {
                     btnSyncFolder.classList.remove('hidden');
                     const folderLeaf = data.current_path.split('/').pop() || 'Pasta';
                     if (btnSyncText) btnSyncText.textContent = `Sincronizar "${folderLeaf}"`;
@@ -4678,14 +6006,15 @@ let currentUser = null;
                 crumbsEl.innerHTML = '';
                 
                 const rootBtn = document.createElement('button');
-                rootBtn.className = "hover:text-white font-bold flex items-center gap-1 cursor-pointer transition text-slate-400";
-                rootBtn.innerHTML = '<i data-lucide="hard-drive" class="w-3.5 h-3.5"></i> Raiz';
+                rootBtn.className = "hover:text-white font-bold flex items-center gap-1 cursor-pointer transition text-slate-400 shrink-0";
+                rootBtn.innerHTML = '<i data-lucide="hard-drive" class="w-3.5 h-3.5"></i> Diretórios';
                 rootBtn.onclick = () => loadFileManager('');
                 crumbsEl.appendChild(rootBtn);
 
                 if (data.current_path) {
                     const parts = data.current_path.split('/');
                     let accumulated = '';
+                    const rootNames = { music: 'Músicas (music)', videos: 'Vídeos / Shows', clipes: 'Clipes' };
                     parts.forEach((p, index) => {
                         accumulated = accumulated ? accumulated + '/' + p : p;
                         
@@ -4696,9 +6025,9 @@ let currentUser = null;
                         
                         const partBtn = document.createElement('button');
                         partBtn.className = (index === parts.length - 1)
-                            ? "text-sky-400 font-extrabold"
-                            : "hover:text-white cursor-pointer transition text-slate-350";
-                        partBtn.textContent = p;
+                            ? "text-sky-400 font-extrabold shrink-0"
+                            : "hover:text-white cursor-pointer transition text-slate-350 shrink-0";
+                        partBtn.textContent = (index === 0 && rootNames[p]) ? rootNames[p] : p;
                         const targetLoc = accumulated;
                         partBtn.onclick = () => loadFileManager(targetLoc);
                         crumbsEl.appendChild(partBtn);
@@ -4709,12 +6038,13 @@ let currentUser = null;
             // Folder details count
             const infoEl = document.getElementById('file-manager-info');
             if (infoEl) {
-                const dirsCount = data.items.filter(i => i.is_dir).length;
-                const filesCount = data.items.filter(i => !i.is_dir).length;
-                infoEl.textContent = `${dirsCount} pastas, ${filesCount} arquivos`;
+                const dirsCount = window._fmRenderedItems.filter(i => i.is_dir).length;
+                const filesCount = window._fmRenderedItems.filter(i => !i.is_dir).length;
+                const cfgSuffix = (!data.is_root && data.configured_path) ? ` • Pasta: ${data.configured_path}` : '';
+                infoEl.textContent = `${dirsCount} pastas, ${filesCount} arquivos${cfgSuffix}`;
             }
 
-            if (!data.items || data.items.length === 0) {
+            if (window._fmRenderedItems.length === 0) {
                 tbody.innerHTML = `
                     <tr>
                         <td colspan="4" class="p-12 text-center text-slate-500">
@@ -4731,19 +6061,31 @@ let currentUser = null;
                 return;
             }
 
-            data.items.forEach(item => {
+            window._fmRenderedItems.forEach((item, idx) => {
                 const tr = document.createElement('tr');
                 tr.className = "border-b border-slate-900/30 hover:bg-slate-950/25 transition-all text-slate-300";
 
-                const iconHtml = getFileIconHtml(item.name, item.is_dir);
+                const isMediaRoot = !!item.is_media_root;
+                const rootExists = isMediaRoot ? (item.exists !== false) : true;
+                let iconHtml = getFileIconHtml(item.name, item.is_dir);
+                if (isMediaRoot) {
+                    if (item.root_key === 'videos') {
+                        iconHtml = '<i data-lucide="tv" class="w-4 h-4 text-violet-400 shrink-0"></i>';
+                    } else if (item.root_key === 'clipes') {
+                        iconHtml = '<i data-lucide="clapperboard" class="w-4 h-4 text-fuchsia-400 shrink-0"></i>';
+                    } else {
+                        iconHtml = '<i data-lucide="music" class="w-4 h-4 text-sky-400 shrink-0"></i>';
+                    }
+                }
+
                 let onclickAttr = '';
                 let cursorClass = '';
-                if (item.is_dir) {
-                    onclickAttr = `onclick="loadFileManager('${item.path.replace(/'/g, "\'")}')"`;
+                if (item.is_dir && rootExists) {
+                    onclickAttr = `onclick="openFileManagerItemByIndex(${idx})"`;
                     cursorClass = 'cursor-pointer select-none group';
                 }
 
-                const dateStr = new Date(item.mtime * 1000).toLocaleString('pt-BR', {
+                const dateStr = new Date((item.mtime || 0) * 1000).toLocaleString('pt-BR', {
                     day: '2-digit',
                     month: '2-digit',
                     year: 'numeric',
@@ -4752,58 +6094,82 @@ let currentUser = null;
                 });
 
                 let sizeStr = '';
-                let hoverTitle = item.name;
+                const displayName = item.display_label || item.name;
+                let hoverTitle = displayName;
                 let subBadge = '';
 
                 if (item.is_dir) {
-                    const directSub = (typeof item.direct_subdirs === 'number') ? item.direct_subdirs : ((typeof item.subdirs_count === 'number') ? item.subdirs_count : 0);
-                    const totalSub = (typeof item.total_subdirs === 'number') ? item.total_subdirs : directSub;
-                    const filesCount = (typeof item.files_count === 'number') ? item.files_count : 0;
-                    
-                    const subLabel = directSub === 1 ? '1 subpasta' : `${directSub} subpastas`;
-                    hoverTitle = `Pasta: ${item.name} (${subLabel}${totalSub > directSub ? `, ${totalSub} no total` : ''}${filesCount > 0 ? `, ${filesCount} arquivo(s)` : ''})`;
-                    
-                    subBadge = `<span class="text-[9px] text-sky-400 font-mono bg-sky-950/60 border border-sky-900/50 px-1.5 py-0.5 rounded ml-1.5 shrink-0 select-none" title="${subLabel}">${subLabel}</span>`;
-                    
-                    // Mostra o tamanho real calculado da pasta
-                    const bSize = (typeof item.size === 'number' && item.size > 0) ? formatBytes(item.size) : '0 B';
-                    sizeStr = `<span class="text-slate-300 font-medium">${bSize}</span>`;
+                    if (isMediaRoot && !rootExists) {
+                        subBadge = `<span class="text-[9px] text-amber-300 font-mono bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 rounded ml-1.5 shrink-0">Não encontrada (${escapeHtml(item.configured_path || '')})</span>`;
+                        sizeStr = '<span class="text-slate-600">—</span>';
+                    } else {
+                        const directSub = (typeof item.direct_subdirs === 'number') ? item.direct_subdirs : ((typeof item.subdirs_count === 'number') ? item.subdirs_count : 0);
+                        const totalSub = (typeof item.total_subdirs === 'number') ? item.total_subdirs : directSub;
+                        const filesCount = (typeof item.files_count === 'number') ? item.files_count : 0;
+                        const subLabel = directSub === 1 ? '1 subpasta' : `${directSub} subpastas`;
+                        hoverTitle = `Pasta: ${displayName} (${subLabel}${totalSub > directSub ? `, ${totalSub} no total` : ''}${filesCount > 0 ? `, ${filesCount} arquivo(s)` : ''})`;
+                        const pathPill = (isMediaRoot && item.configured_path)
+                            ? `<span class="text-[9px] text-slate-300 font-mono bg-slate-900 border border-slate-800 px-1.5 py-0.5 rounded ml-1.5 shrink-0">${escapeHtml(item.configured_path)}</span>`
+                            : '';
+                        subBadge = `${pathPill}<span class="text-[9px] text-sky-400 font-mono bg-sky-950/60 border border-sky-900/50 px-1.5 py-0.5 rounded ml-1.5 shrink-0 select-none" title="${escapeHtml(subLabel)}">${escapeHtml(subLabel)}</span>`;
+                        const bSize = (typeof item.size === 'number' && item.size > 0) ? formatBytes(item.size) : '0 B';
+                        sizeStr = `<span class="text-slate-300 font-medium">${escapeHtml(bSize)}</span>`;
+                    }
                 } else {
-                    sizeStr = `<span class="text-slate-500">${formatBytes(item.size || 0)}</span>`;
+                    sizeStr = `<span class="text-slate-500">${escapeHtml(formatBytes(item.size || 0))}</span>`;
                 }
 
-                const syncBtnHtml = item.is_dir ? `
-                    <button onclick="event.stopPropagation(); syncSpecificFolder('${item.path.replace(/'/g, "\'")}', '${item.name.replace(/'/g, "\'")}', this)" class="p-1.5 text-emerald-400/80 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-lg transition cursor-pointer" title="Sincronizar somente esta pasta/artista (${item.name}) com a biblioteca">
+                const canSyncMusic = item.is_dir && rootExists && (item.root_key === 'music' || (item.path && (item.path === 'music' || item.path.startsWith('music/'))));
+                const syncBtnHtml = canSyncMusic ? `
+                    <button type="button" onclick="event.stopPropagation(); syncFileManagerItemByIndex(${idx}, this)" class="p-1.5 text-emerald-400/80 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-lg transition cursor-pointer" title="Sincronizar músicas desta pasta com a biblioteca">
                         <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                     </button>
                 ` : '';
 
-                const actButtons = data.is_root ? `
-                    <div class="flex items-center justify-end gap-1">
-                        ${syncBtnHtml}
-                    </div>
-                ` : `
-                    <div class="flex items-center justify-end gap-1">
-                        ${syncBtnHtml}
-                        <button onclick="handleRenameFileManagerItem('${item.path.replace(/'/g, "\'")}', '${item.name.replace(/'/g, "\'")}')" class="p-1.5 text-slate-500 hover:text-sky-400 transition cursor-pointer" title="Renomear">
-                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                let actButtons = '';
+                if (data.is_root && isMediaRoot) {
+                    const createMissingBtn = !rootExists ? `
+                        <button type="button" onclick="event.stopPropagation(); createMediaDirectoryQuick('${escapeHtml(item.root_key)}')" class="px-2.5 py-1 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 rounded-lg text-[10px] font-bold flex items-center gap-1 transition cursor-pointer">
+                            <i data-lucide="folder-plus" class="w-3 h-3"></i> Criar Pasta
                         </button>
-                        <button onclick="handleDeleteFileManagerItem('${item.path.replace(/'/g, "\'")}', ${item.is_dir})" class="p-1.5 text-slate-500 hover:text-rose-400 transition cursor-pointer" title="Excluir">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        </button>
-                    </div>
-                `;
+                    ` : '';
+                    const pickerKey = item.root_key === 'videos' ? 'shows' : (item.root_key === 'clipes' ? 'clips' : 'music');
+                    actButtons = `
+                        <div class="flex items-center justify-end gap-1.5">
+                            ${createMissingBtn}
+                            ${syncBtnHtml}
+                            <button type="button" onclick="event.stopPropagation(); openMediaLog('${pickerKey}')" class="px-2 py-1 text-[10px] font-bold text-slate-200 hover:text-white bg-slate-800/80 hover:bg-slate-700 border border-slate-700 rounded-lg flex items-center gap-1 transition cursor-pointer" title="Abrir log desta pasta de mídia">
+                                <i data-lucide="file-text" class="w-3 h-3 text-sky-400"></i> Log
+                            </button>
+                            <button type="button" onclick="event.stopPropagation(); openQuickDirSelectorFromFiles('${pickerKey}')" class="px-2 py-1 text-[10px] font-bold text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg transition cursor-pointer" title="Alterar diretório selecionado">
+                                Alterar
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    actButtons = `
+                        <div class="flex items-center justify-end gap-1">
+                            ${syncBtnHtml}
+                            <button type="button" onclick="renameFileManagerItemByIndex(${idx})" class="p-1.5 text-slate-500 hover:text-sky-400 transition cursor-pointer" title="Renomear">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="deleteFileManagerItemByIndex(${idx})" class="p-1.5 text-slate-500 hover:text-rose-400 transition cursor-pointer" title="Excluir">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    `;
+                }
 
                 tr.innerHTML = `
-                    <td class="p-4 pl-5 ${cursorClass}" ${onclickAttr} title="${hoverTitle}">
-                        <div class="flex items-center gap-2.5 min-w-0 max-w-sm md:max-w-md">
+                    <td class="p-4 pl-5 ${cursorClass}" ${onclickAttr} title="${escapeHtml(hoverTitle)}">
+                        <div class="flex items-center gap-2.5 min-w-0 max-w-md md:max-w-lg flex-wrap">
                             ${iconHtml}
-                            <span class="truncate font-medium text-slate-200 group-hover:text-sky-400 transition">${item.name}</span>
+                            <span class="truncate font-semibold text-slate-200 group-hover:text-sky-400 transition">${escapeHtml(displayName)}</span>
                             ${subBadge}
                         </div>
                     </td>
                     <td class="p-4 hidden sm:table-cell font-mono text-[11px]">${sizeStr}</td>
-                    <td class="p-4 hidden md:table-cell text-slate-500 font-mono text-[11px]">${dateStr}</td>
+                    <td class="p-4 hidden md:table-cell text-slate-500 font-mono text-[11px]">${escapeHtml(dateStr)}</td>
                     <td class="p-4 text-right pr-5">${actButtons}</td>
                 `;
 
@@ -4814,6 +6180,34 @@ let currentUser = null;
                 lucide.createIcons();
             }
         }
+
+        window.openFileManagerItemByIndex = function(idx) {
+            const item = (window._fmRenderedItems || [])[idx];
+            if (item && item.is_dir && item.path) {
+                loadFileManager(item.path);
+            }
+        };
+
+        window.syncFileManagerItemByIndex = function(idx, btn) {
+            const item = (window._fmRenderedItems || [])[idx];
+            if (item && item.path) {
+                syncSpecificFolder(item.path, item.name, btn);
+            }
+        };
+
+        window.renameFileManagerItemByIndex = function(idx) {
+            const item = (window._fmRenderedItems || [])[idx];
+            if (item && item.path) {
+                handleRenameFileManagerItem(item.path, item.name);
+            }
+        };
+
+        window.deleteFileManagerItemByIndex = function(idx) {
+            const item = (window._fmRenderedItems || [])[idx];
+            if (item && item.path) {
+                handleDeleteFileManagerItem(item.path, !!item.is_dir);
+            }
+        };
 
         function getFileIconHtml(filename, isDir) {
             if (isDir) {
@@ -4986,7 +6380,7 @@ let currentUser = null;
                 if (res.ok) {
                     const data = await res.json();
                     if (data.success) {
-                        alert(`Sincronização da pasta "${displayName}" concluída com sucesso!\nNovas faixas adicionadas: ${data.count || 0}\nRemovidas: ${data.removed || 0}\nTotal no banco: ${data.total || 0}`);
+                        alert(`Sincronização da pasta "${displayName}" concluída com sucesso!\nNovas faixas adicionadas: ${data.count || 0}\nÓrfãs removidas: ${data.removed || 0}\nDuplicidades removidas: ${data.duplicates_removed || 0}\nTotal no banco: ${data.total || 0}`);
                         await loadData();
                         if (typeof loadMusicFolders === 'function') {
                             await loadMusicFolders();
@@ -5011,8 +6405,8 @@ let currentUser = null;
         window.syncSpecificFolder = syncSpecificFolder;
 
         async function syncCurrentFileManagerFolder(btn) {
-            if (!fileManagerCurrentPath || fileManagerCurrentPath === 'root' || fileManagerCurrentPath === 'music') {
-                alert('Selecione ou entre na pasta de um artista específico para sincronizar.');
+            if (!fileManagerCurrentPath || !fileManagerCurrentPath.startsWith('music/')) {
+                alert('Selecione ou entre em uma subpasta dentro de Músicas (music) para sincronizar.');
                 return;
             }
             const folderLeaf = fileManagerCurrentPath.split('/').pop() || fileManagerCurrentPath;
@@ -5349,8 +6743,8 @@ let currentUser = null;
                         }
 
                         tbody.innerHTML += '<tr class="hover:bg-slate-900/20">' +
-                            '<td class="py-3 font-bold text-white flex items-center gap-1.5"><i data-lucide="folder" class="w-4 h-4 text-sky-400"></i> ' + f.name + '</td>' +
-                            '<td class="py-3 text-slate-400 font-mono">' + f.fileCount + ' música(s)</td>' +
+                            '<td class="py-3 font-bold text-white flex items-center gap-1.5"><i data-lucide="folder" class="w-4 h-4 text-sky-400"></i> ' + escapeHtml(f.name) + '</td>' +
+                            '<td class="py-3 text-slate-400 font-mono">' + Number(f.fileCount || 0) + ' música(s)</td>' +
                             '<td class="py-3 text-slate-400 font-mono">' + sizeStr + '</td>' +
                             '<td class="py-3 text-right">' +
                                 '<button onclick="deleteMusicFolder(' + "'" + encodeURIComponent(f.name) + "'" + ')" class="px-2.5 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-red-300 border border-red-500/20 active:scale-95 text-[10px] font-bold rounded-lg transition cursor-pointer">' +
@@ -5441,93 +6835,350 @@ let currentUser = null;
             }
         };
 
-        window.runClearAlbumCovers = async function(btn) {
-            if (!confirm('Tem certeza que deseja apagar do banco de dados todas as imagens dos álbuns?\n\nAs capas dos artistas e os arquivos de áudio não serão afetados.')) {
-                return;
-            }
+        window.runVerifyAlbumCovers = async function(btn) {
             const origText = btn.innerHTML;
             btn.disabled = true;
-            btn.innerHTML = '<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Apagando imagens...';
-            if (window.lucide && typeof window.lucide.createIcons === 'function') lucide.createIcons();
+            btn.innerHTML = '<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Verificando capas...';
+            lucide.createIcons();
+
+            const panel = document.getElementById('verify-album-covers-panel');
+            const badge = document.getElementById('verify-album-covers-badge');
+            const stChecked = document.getElementById('vac-stat-checked');
+            const stValid = document.getElementById('vac-stat-valid');
+            const stMissing = document.getElementById('vac-stat-missing');
+            const stCleared = document.getElementById('vac-stat-cleared');
+            const stAlbums = document.getElementById('vac-stat-albums');
+            const logEl = document.getElementById('verify-album-covers-log');
+
+            if (panel) panel.classList.remove('hidden');
+            if (logEl) logEl.innerHTML = '<div class="text-slate-400 text-xs py-2">Verificando arquivos de capas no diretório do servidor...</div>';
+            if (badge) {
+                badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30';
+                badge.textContent = 'Verificando banco de dados...';
+            }
+
             try {
-                const res = await fetch(API + '?route=clear_album_covers', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' }
-                });
+                const uName = (currentUser && currentUser.username) ? currentUser.username : '';
+                const url = API + '?route=verify_album_covers' + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+                const res = await fetch(url, { method: 'POST' });
                 const data = await res.json();
-                if (res.ok && data.success) {
-                    if (typeof loadedCoversCache === 'object' && loadedCoversCache !== null) {
-                        Object.keys(loadedCoversCache).forEach(k => delete loadedCoversCache[k]);
+
+                if (!res.ok || !data.success) {
+                    if (badge) {
+                        badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                        badge.textContent = 'Erro na verificação';
                     }
-                    alert(data.message || 'Todas as imagens dos álbuns foram apagadas do banco de dados.');
+                    if (logEl) logEl.innerHTML = `<div class="text-rose-400">${escapeHtml(data.message || data.error || 'Erro ao verificar capas de álbuns.')}</div>`;
+                    return;
+                }
+
+                if (stChecked) stChecked.textContent = String(data.total_songs_checked || 0);
+                if (stValid) stValid.textContent = String(data.valid_files || 0);
+                if (stMissing) stMissing.textContent = String(data.missing_files || 0);
+                if (stCleared) stCleared.textContent = String(data.cleared_songs || 0);
+                if (stAlbums) stAlbums.textContent = String(data.cleared_albums || 0);
+
+                if (badge) {
+                    if ((data.cleared_songs || 0) > 0) {
+                        badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                        badge.textContent = `Limpeza concluída (${data.cleared_albums || 0} álbum(ns) prontos p/ baixar)`;
+                    } else {
+                        badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                        badge.textContent = 'Tudo íntegro no diretório';
+                    }
+                }
+
+                if (logEl) {
+                    const items = Array.isArray(data.missing_items) ? data.missing_items : [];
+                    if (items.length === 0) {
+                        logEl.innerHTML = `<div class="bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 rounded-xl px-3 py-2.5 text-xs font-sans">${escapeHtml(data.message || 'Nenhuma capa ausente encontrada.')}</div>`;
+                    } else {
+                        logEl.innerHTML = items.map(it => `
+                            <div class="flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-800/80 px-3 py-1.5 rounded-lg">
+                                <div class="min-w-0 truncate">
+                                    <span class="text-white font-semibold">${escapeHtml(it.artist || '')}</span>
+                                    <span class="text-slate-500"> — </span>
+                                    <span class="text-cyan-300">${escapeHtml(it.album || '')}</span>
+                                    <span class="text-slate-500 text-[10px] ml-1">(${Number(it.tracks || 0)} faixa(s))</span>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="text-[10px] text-rose-400 truncate max-w-[220px]" title="${escapeHtml(it.cover_url || '')}">${escapeHtml(it.cover_url || '')}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black uppercase">Limpo</span>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                }
+
+                if ((data.cleared_songs || 0) > 0) {
+                    loadedCoversCache = {};
                     await loadData();
-                    if (typeof renderAlbumGrid === 'function') renderAlbumGrid();
-                } else {
-                    alert(data.error || data.message || 'Falha ao apagar imagens dos álbuns.');
+                    renderAlbumGrid();
+                    if (typeof renderLeftSidebar === 'function') renderLeftSidebar();
+                }
+                if (typeof showToast === 'function') {
+                    showToast(data.message || 'Verificação de capas concluída!', (data.cleared_songs || 0) > 0 ? 'info' : 'success');
                 }
             } catch (err) {
                 console.error(err);
-                alert('Erro de rede ao apagar imagens dos álbuns.');
+                if (badge) {
+                    badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                    badge.textContent = 'Erro de conexão';
+                }
+                if (logEl) logEl.innerHTML = '<div class="text-rose-400">Erro na conexão com o servidor ao verificar capas de álbuns.</div>';
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = origText;
-                if (window.lucide && typeof window.lucide.createIcons === 'function') lucide.createIcons();
+                lucide.createIcons();
             }
         };
 
-        window.runRemoveMissingImages = async function(btn) {
-            if (!confirm('Deseja verificar todas as imagens de artistas e álbuns registradas no banco de dados e remover as referências cujos arquivos não existem no diretório?\n\nApós a remoção, você poderá baixá-las novamente na sincronização.')) {
-                return;
+        window._stopAllAlbumCoversSync = false;
+        window.stopAllArtistsAlbumCoversSync = function() {
+            window._stopAllAlbumCoversSync = true;
+            const stopBtn = document.getElementById('aac-stop-btn');
+            if (stopBtn) {
+                stopBtn.disabled = true;
+                stopBtn.textContent = 'Parando...';
             }
+        };
+
+        window.runAllArtistsAlbumCoversSync = async function(btn) {
             const origText = btn.innerHTML;
+            window._stopAllAlbumCoversSync = false;
             btn.disabled = true;
-            btn.innerHTML = '<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Verificando diretório...';
-            if (window.lucide && typeof window.lucide.createIcons === 'function') lucide.createIcons();
+            btn.innerHTML = '<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Preparando álbuns...';
+            lucide.createIcons();
+
+            const panel = document.getElementById('all-albums-covers-sync-panel');
+            const badge = document.getElementById('aac-sync-badge');
+            const stopBtn = document.getElementById('aac-stop-btn');
+            const progText = document.getElementById('aac-progress-text');
+            const progPct = document.getElementById('aac-progress-pct');
+            const progBar = document.getElementById('aac-progress-bar');
+            const stArtists = document.getElementById('aac-stat-artists');
+            const stPending = document.getElementById('aac-stat-pending');
+            const stUpdated = document.getElementById('aac-stat-updated');
+            const stNotFound = document.getElementById('aac-stat-notfound');
+            const stRemaining = document.getElementById('aac-stat-remaining');
+            const logEl = document.getElementById('all-albums-covers-sync-log');
+
+            if (panel) panel.classList.remove('hidden');
+            if (logEl) logEl.innerHTML = '';
+            if (stopBtn) {
+                stopBtn.classList.remove('hidden');
+                stopBtn.disabled = false;
+                stopBtn.textContent = 'Parar';
+            }
+            if (badge) {
+                badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-violet-500/20 text-violet-300 border border-violet-500/30';
+                badge.textContent = 'Analisando biblioteca...';
+            }
+            if (progBar) progBar.style.width = '0%';
+            if (progPct) progPct.textContent = '0%';
+
             try {
-                let u = '';
-                if (typeof currentUser !== 'undefined' && currentUser && currentUser.username) u = currentUser.username;
-                if (!u) {
-                    try {
-                        const savedU = JSON.parse(localStorage.getItem('phplayer_user') || 'null');
-                        if (savedU && savedU.username) u = savedU.username;
-                    } catch (e) {}
-                }
-                if (!u) u = 'admin';
-
-                const res = await fetch(`${API}?route=remove_missing_images&username=${encodeURIComponent(u)}&admin_username=${encodeURIComponent(u)}`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-Username': u
-                    },
-                    body: JSON.stringify({ username: u, admin_username: u })
-                });
-                const rawText = await res.text();
-                let data = null;
-                try {
-                    data = JSON.parse(rawText);
-                } catch (e) {}
-
-                if (res.ok && data && data.success) {
-                    if (typeof loadedCoversCache === 'object' && loadedCoversCache !== null) {
-                        Object.keys(loadedCoversCache).forEach(k => delete loadedCoversCache[k]);
-                    }
-                    alert(data.message || 'Verificação de imagens concluída.');
+                if (!Array.isArray(allTracks) || allTracks.length === 0) {
                     await loadData();
-                    if (typeof renderAlbumGrid === 'function') renderAlbumGrid();
-                } else {
-                    const errMsg = (data && (data.error || data.message))
-                        ? (data.error || data.message)
-                        : (`HTTP ${res.status}` + (rawText ? ': ' + rawText.replace(/<[^>]+>/g, ' ').trim().slice(0, 200) : ''));
-                    alert('Falha ao remover imagens inexistentes:\n' + errMsg);
+                }
+
+                // Agrupar todos os álbuns pendentes de capa por artista (mesma lógica usada ao abrir um artista)
+                const pendingQueue = [];
+                const seenAlbumKeys = new Set();
+                const artistsWithPending = new Set();
+
+                const sortedTracks = [...(allTracks || [])].sort((a, b) =>
+                    String(a.artist || '').localeCompare(String(b.artist || ''), 'pt-BR', { sensitivity: 'base' })
+                );
+
+                // Primeiro verificar se cada (artista, álbum) já possui alguma faixa com capa válida
+                const albumHasValidCover = new Map();
+                sortedTracks.forEach(t => {
+                    if (String(t.genre || '').toLowerCase() === 'podcast') return;
+                    const art = String(t.artist || '').trim();
+                    const alb = String(t.album || 'Single').trim();
+                    if (!art || !alb) return;
+                    const artKey = (typeof window.normalizeArtistKey === 'function') ? window.normalizeArtistKey(art) : art.toLowerCase();
+                    const albKey = artKey + '||' + alb.toLowerCase();
+                    const cov = String(t.coverUrl || t.cover_url || '').trim();
+                    const hasValid = Boolean(cov && cov !== 'no_cover' && cov !== 'no_photo' && !cov.includes('unsplash.com'));
+                    if (hasValid) {
+                        albumHasValidCover.set(albKey, true);
+                    } else if (!albumHasValidCover.has(albKey)) {
+                        albumHasValidCover.set(albKey, false);
+                    }
+                });
+
+                sortedTracks.forEach(t => {
+                    if (String(t.genre || '').toLowerCase() === 'podcast') return;
+                    const art = String(t.artist || '').trim();
+                    const alb = String(t.album || 'Single').trim();
+                    if (!art || !alb) return;
+                    const artLower = art.toLowerCase();
+                    if (['artista desconhecido', 'unknown artist', 'podcast', 'podcasts', 'rádio on-line'].includes(artLower)) return;
+                    const artKey = (typeof window.normalizeArtistKey === 'function') ? window.normalizeArtistKey(art) : artLower;
+                    const albKey = artKey + '||' + alb.toLowerCase();
+                    if (seenAlbumKeys.has(albKey)) return;
+                    seenAlbumKeys.add(albKey);
+                    if (albumHasValidCover.get(albKey) === true) return;
+                    artistsWithPending.add(artKey);
+                    pendingQueue.push({ artist: art, album: alb });
+                });
+
+                const totalPending = pendingQueue.length;
+                if (stArtists) stArtists.textContent = String(artistsWithPending.size);
+                if (stPending) stPending.textContent = String(totalPending);
+                if (stUpdated) stUpdated.textContent = '0';
+                if (stNotFound) stNotFound.textContent = '0';
+                if (stRemaining) stRemaining.textContent = String(totalPending);
+
+                if (totalPending === 0) {
+                    if (stopBtn) stopBtn.classList.add('hidden');
+                    if (badge) {
+                        badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                        badge.textContent = 'Todos os álbuns já possuem capa';
+                    }
+                    if (progBar) progBar.style.width = '100%';
+                    if (progPct) progPct.textContent = '100%';
+                    if (progText) progText.textContent = 'Nenhum álbum sem capa pendente na biblioteca.';
+                    if (logEl) {
+                        logEl.innerHTML = '<div class="bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 rounded-xl px-3 py-2.5 text-xs font-sans">Todos os álbuns de todos os artistas já possuem capa cadastrada! Se alguma imagem foi removida da pasta <code>images/</code>, clique primeiro em <strong>Verificar Capas no Banco</strong>.</div>';
+                    }
+                    if (typeof showToast === 'function') showToast('Todos os álbuns já possuem capa!', 'success');
+                    return;
+                }
+
+                let processed = 0;
+                let updated = 0;
+                let notFound = 0;
+                let cursor = 0;
+                const concurrency = 3;
+
+                if (badge) badge.textContent = `Atualizando 0 / ${totalPending} álbuns...`;
+
+                async function worker() {
+                    while (!window._stopAllAlbumCoversSync) {
+                        const myIdx = cursor++;
+                        if (myIdx >= totalPending) break;
+                        const item = pendingQueue[myIdx];
+
+                        if (progText) {
+                            progText.textContent = `Buscando: ${item.artist} — ${item.album} (${Math.min(processed + 1, totalPending)}/${totalPending})`;
+                        }
+
+                        let ok = false;
+                        let savedUrl = '';
+                        let srcName = 'Deezer';
+                        try {
+                            const res = await fetch(API + '?route=album_cover&artist=' + encodeURIComponent(item.artist) + '&album=' + encodeURIComponent(item.album));
+                            const data = await res.json();
+                            if (data && data.success && data.cover_url) {
+                                ok = true;
+                                savedUrl = data.cover_url;
+                                srcName = data.source || 'Deezer';
+                                loadedCoversCache[item.album] = savedUrl;
+                                allTracks.forEach(track => {
+                                    const sameArt = (typeof window.isSameArtistName === 'function')
+                                        ? window.isSameArtistName(track.artist, item.artist)
+                                        : String(track.artist || '').trim().toLowerCase() === item.artist.toLowerCase();
+                                    const sameAlb = String(track.album || 'Single').trim().toLowerCase() === item.album.toLowerCase();
+                                    if (sameArt && sameAlb) {
+                                        track.cover_url = savedUrl;
+                                        track.coverUrl = savedUrl;
+                                    }
+                                });
+                            }
+                        } catch (e) {}
+
+                        processed++;
+                        if (ok) updated++;
+                        else notFound++;
+
+                        const remaining = Math.max(0, totalPending - processed);
+                        const pct = Math.round((processed / totalPending) * 100);
+                        if (stUpdated) stUpdated.textContent = String(updated);
+                        if (stNotFound) stNotFound.textContent = String(notFound);
+                        if (stRemaining) stRemaining.textContent = String(remaining);
+                        if (progBar) progBar.style.width = pct + '%';
+                        if (progPct) progPct.textContent = pct + '%';
+                        if (badge) badge.textContent = `Atualizando ${processed} / ${totalPending} álbuns...`;
+                        btn.innerHTML = `<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Atualizando (${processed}/${totalPending})...`;
+
+                        if (logEl) {
+                            const row = document.createElement('div');
+                            row.className = 'flex items-center justify-between gap-2 bg-slate-900/70 border border-slate-800/80 px-2.5 py-1.5 rounded-lg';
+                            if (ok) {
+                                row.innerHTML = `
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <img src="${escapeHtml(savedUrl)}" class="w-7 h-7 rounded object-cover bg-slate-800 border border-slate-700 shrink-0" referrerpolicy="no-referrer">
+                                        <div class="min-w-0 truncate">
+                                            <span class="text-white font-semibold">${escapeHtml(item.artist)}</span>
+                                            <span class="text-slate-500"> — </span>
+                                            <span class="text-violet-300">${escapeHtml(item.album)}</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-black uppercase">${escapeHtml(srcName)}</span>
+                                        <span class="text-[10px] text-emerald-400 hidden sm:inline truncate max-w-[160px]">${escapeHtml(savedUrl)}</span>
+                                    </div>
+                                `;
+                            } else {
+                                row.innerHTML = `
+                                    <div class="min-w-0 truncate text-slate-400">
+                                        <span>${escapeHtml(item.artist)}</span>
+                                        <span class="text-slate-600"> — </span>
+                                        <span>${escapeHtml(item.album)}</span>
+                                    </div>
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px] font-bold uppercase shrink-0">Não encontrada</span>
+                                `;
+                            }
+                            logEl.prepend(row);
+                            while (logEl.children.length > 120) {
+                                logEl.removeChild(logEl.lastChild);
+                            }
+                        }
+                    }
+                }
+
+                const workers = [];
+                for (let w = 0; w < Math.min(concurrency, totalPending); w++) {
+                    workers.push(worker());
+                }
+                await Promise.all(workers);
+
+                if (stopBtn) stopBtn.classList.add('hidden');
+                const wasStopped = Boolean(window._stopAllAlbumCoversSync);
+                if (badge) {
+                    badge.className = wasStopped
+                        ? 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                        : 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                    badge.textContent = wasStopped
+                        ? `Interrompido (${updated} capa(s) atualizada(s))`
+                        : `Concluído (${updated} capa(s) atualizada(s))`;
+                }
+                if (progText) {
+                    progText.textContent = wasStopped
+                        ? `Processo interrompido pelo usuário: ${processed}/${totalPending} álbuns verificados, ${updated} capas atualizadas.`
+                        : `Concluído! ${updated} capa(s) de álbum(ns) baixada(s) e salva(s) no servidor.`;
+                }
+
+                renderAlbumGrid();
+                if (typeof renderLeftSidebar === 'function') renderLeftSidebar();
+                if (typeof renderTracksTable === 'function') renderTracksTable();
+                if (typeof showToast === 'function') {
+                    showToast(`Capas de álbuns: ${updated} atualizada(s) de ${processed} verificada(s).`, updated > 0 ? 'success' : 'info');
                 }
             } catch (err) {
                 console.error(err);
-                alert('Erro de rede ao verificar imagens inexistentes.');
+                if (badge) {
+                    badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
+                    badge.textContent = 'Erro na atualização';
+                }
             } finally {
+                if (stopBtn) stopBtn.classList.add('hidden');
                 btn.disabled = false;
                 btn.innerHTML = origText;
-                if (window.lucide && typeof window.lucide.createIcons === 'function') lucide.createIcons();
+                lucide.createIcons();
             }
         };
  
@@ -5983,52 +7634,20 @@ let currentUser = null;
             btn.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5 animate-spin"></i> Escaneando...';
             lucide.createIcons();
             try {
-                let u = (currentUser && currentUser.username) ? currentUser.username : '';
-                if (!u) {
-                    try {
-                        const savedU = JSON.parse(localStorage.getItem('phplayer_user') || 'null');
-                        if (savedU && savedU.username) u = savedU.username;
-                    } catch (e) {}
-                }
-                if (!u) u = 'admin';
-
-                const formData = new FormData();
-                formData.append('username', u);
-                formData.append('admin_username', u);
-
-                const res = await fetch(`api.php?route=scan&username=${encodeURIComponent(u)}&admin_username=${encodeURIComponent(u)}`, {
-                    method: 'POST',
-                    headers: {
-                        'X-Username': u,
-                        'X-Requested-With': 'XMLHttpRequest'
-                    },
-                    body: formData
-                });
-
-                const rawText = await res.text();
-                let data = null;
-                try {
-                    data = JSON.parse(rawText);
-                } catch (e) {}
-
-                if (res.ok && data && data.success !== false && !data.error) {
-                    const extraCovers = ((data.artist_covers_found || 0) > 0 || (data.album_covers_found || 0) > 0)
-                        ? `\nCapas locais encontradas: ${data.artist_covers_found || 0} de artistas, ${data.album_covers_found || 0} de álbuns`
-                        : '';
-                    alert(`Sincronização de músicas concluída com sucesso!\nNovas faixas adicionadas: ${data.count || 0}\nRemovidas: ${data.removed || 0}\nTotal no banco: ${data.total || 0}${extraCovers}`);
+                const res = await fetch('api.php?route=scan', { method: 'POST' });
+                if (res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    alert(`Sincronização de músicas concluída com sucesso!\nNovas faixas adicionadas: ${data.count || 0}\nÓrfãs removidas: ${data.removed || 0}\nDuplicidades removidas: ${data.duplicates_removed || 0}\nTotal no banco: ${data.total || 0}`);
                     await loadData();
                     if (typeof loadMusicFolders === 'function') {
                         await loadMusicFolders();
                     }
                 } else {
-                    const errDetail = (data && (data.error || data.message))
-                        ? (data.error || data.message)
-                        : (`HTTP ${res.status}` + (rawText ? ': ' + rawText.replace(/<[^>]+>/g, ' ').trim().slice(0, 220) : ''));
-                    alert('Falha na varredura recursiva de músicas.\n' + errDetail);
+                    alert('Falha na varredura recursiva de músicas.');
                 }
             } catch (err) {
                 console.error(err);
-                alert('Erro de rede ao escanear pasta /music: ' + (err && err.message ? err.message : 'Conexão interrompida'));
+                alert('Erro de rede ao escanear pasta /music.');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = origText;
@@ -6036,9 +7655,119 @@ let currentUser = null;
             }
         }
 
+        async function runDeduplicateSongs(btn, specificArtist = '') {
+            const origText = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Verificando...';
+                if (window.lucide) lucide.createIcons();
+            }
+            try {
+                const u = (currentUser && currentUser.username) ? currentUser.username : 'admin';
+                const qs = specificArtist
+                    ? `&artist=${encodeURIComponent(specificArtist)}&username=${encodeURIComponent(u)}&admin_username=${encodeURIComponent(u)}`
+                    : `&username=${encodeURIComponent(u)}&admin_username=${encodeURIComponent(u)}`;
+                const res = await fetch('api.php?route=deduplicate_songs' + qs, {
+                    method: 'POST',
+                    headers: { 'X-Username': u, 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.success) {
+                    const removed = Number(data.duplicates_removed || 0);
+                    const scopeLabel = specificArtist ? ` do artista "${specificArtist}"` : ' no catálogo';
+                    alert(
+                        removed > 0
+                            ? `Limpeza concluída!\n${removed} música(s) duplicada(s) removida(s)${scopeLabel}.\nTotal no banco: ${data.total || 0}`
+                            : `Nenhuma música duplicada encontrada${scopeLabel}.\nTotal no banco: ${data.total || 0}`
+                    );
+                    await loadData();
+                    if (specificArtist && typeof selectArtist === 'function') {
+                        selectArtist(specificArtist);
+                    }
+                } else {
+                    alert(data.error || 'Falha ao verificar músicas duplicadas.');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Erro de rede ao remover músicas duplicadas.');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origText;
+                    if (window.lucide) lucide.createIcons();
+                }
+            }
+        }
+        window.runDeduplicateSongs = runDeduplicateSongs;
+
+        window.activeMediaLogType = 'music';
+
+        function normalizeMediaLogType(type) {
+            const t = String(type || 'music').toLowerCase().trim();
+            if (t === 'videos' || t === 'shows') return 'shows';
+            if (t === 'clipes' || t === 'clips') return 'clips';
+            return 'music';
+        }
+
+        function updateScanLogModalHeaderUI(type) {
+            const norm = normalizeMediaLogType(type);
+            window.activeMediaLogType = norm;
+            const metaMap = {
+                music: {
+                    title: 'Log da Pasta de Músicas',
+                    subtitle: 'Relatório detalhado da varredura de subpastas e faixas da pasta de Músicas.',
+                    file: 'music_scan.log',
+                    activeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+                    iconClass: 'w-5 h-5 text-sky-400 shrink-0'
+                },
+                shows: {
+                    title: 'Log da Pasta de Vídeos / Shows',
+                    subtitle: 'Relatório detalhado da localização de subpastas, artistas e vídeos de Shows.',
+                    file: 'shows_scan.log',
+                    activeClass: 'bg-violet-500/20 text-violet-300 border-violet-500/40',
+                    iconClass: 'w-5 h-5 text-violet-400 shrink-0'
+                },
+                clips: {
+                    title: 'Log da Pasta de Clipes',
+                    subtitle: 'Relatório detalhado da localização de subpastas, artistas e vídeos de Clipes.',
+                    file: 'clips_scan.log',
+                    activeClass: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/40',
+                    iconClass: 'w-5 h-5 text-fuchsia-400 shrink-0'
+                }
+            };
+            const m = metaMap[norm] || metaMap.music;
+            const titleEl = document.getElementById('scan-log-modal-title');
+            const subEl = document.getElementById('scan-log-modal-subtitle');
+            const badgeEl = document.getElementById('scan-log-file-badge');
+            const iconEl = document.getElementById('scan-log-modal-icon');
+            if (titleEl) titleEl.textContent = m.title;
+            if (subEl) subEl.textContent = m.subtitle;
+            if (badgeEl) badgeEl.textContent = m.file;
+            if (iconEl) iconEl.className = m.iconClass;
+
+            const baseTab = 'px-3 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer flex items-center gap-1.5 ';
+            const inactiveTab = 'bg-slate-950 text-slate-400 border-slate-800 hover:text-white';
+            ['music', 'shows', 'clips'].forEach(k => {
+                const btn = document.getElementById('scan-log-tab-' + k);
+                if (!btn) return;
+                btn.className = baseTab + (k === norm ? metaMap[k].activeClass : inactiveTab);
+            });
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                lucide.createIcons();
+            }
+        }
+
+        async function openMediaLog(type = 'music') {
+            const norm = normalizeMediaLogType(type);
+            updateScanLogModalHeaderUI(norm);
+            const modal = document.getElementById('scan-log-modal');
+            if (modal) modal.classList.remove('hidden');
+            await refreshMusicScanLog(norm);
+        }
+        window.openMediaLog = openMediaLog;
+
         async function openMusicScanLog() {
-            document.getElementById('scan-log-modal').classList.remove('hidden');
-            await refreshMusicScanLog();
+            await openMediaLog('music');
         }
         window.openMusicScanLog = openMusicScanLog;
 
@@ -6047,41 +7776,82 @@ let currentUser = null;
         }
         window.closeScanLogModal = closeScanLogModal;
 
-        async function refreshMusicScanLog() {
+        async function refreshMusicScanLog(typeOverride = null) {
+            const activeType = normalizeMediaLogType(typeOverride || window.activeMediaLogType || 'music');
+            updateScanLogModalHeaderUI(activeType);
             const contentDiv = document.getElementById('scan-log-content');
             const timeSpan = document.getElementById('scan-log-time');
-            contentDiv.textContent = "Carregando histórico do log...";
+            const badgeEl = document.getElementById('scan-log-file-badge');
+            if (contentDiv) contentDiv.textContent = "Carregando histórico do log...";
             try {
-                const res = await fetch('api.php?route=scan_log');
+                const res = await fetch('api.php?route=scan_log&type=' + encodeURIComponent(activeType));
                 if (res.ok) {
                     const data = await res.json();
                     if (data.success) {
-                        contentDiv.textContent = data.content;
-                        timeSpan.textContent = data.last_modified ? "Última varredura: " + data.last_modified : "Última varredura: -";
-                        // Scroll to bottom so latest events are visible
-                        contentDiv.scrollTop = contentDiv.scrollHeight;
-                    } else {
+                        if (contentDiv) {
+                            contentDiv.textContent = data.content || 'Log vazio.';
+                            contentDiv.scrollTop = contentDiv.scrollHeight;
+                        }
+                        if (badgeEl && data.file_name) {
+                            badgeEl.textContent = data.file_name;
+                        }
+                        if (timeSpan) {
+                            const sizeKb = (typeof data.size === 'number' && data.size > 0)
+                                ? ' • ' + (data.size >= 1024 ? (data.size / 1024).toFixed(1) + ' KB' : data.size + ' B')
+                                : '';
+                            timeSpan.textContent = (data.last_modified ? ("Última varredura: " + data.last_modified) : "Última varredura: -") + sizeKb;
+                        }
+                    } else if (contentDiv) {
                         contentDiv.textContent = "Erro na resposta do servidor: " + JSON.stringify(data);
                     }
-                } else {
+                } else if (contentDiv) {
                     contentDiv.textContent = "Servidor respondeu com código de status: " + res.status;
                 }
             } catch (err) {
-                contentDiv.textContent = "Falha de rede ao conectar com a API: " + err.message;
+                if (contentDiv) contentDiv.textContent = "Falha de rede ao conectar com a API: " + err.message;
             }
         }
         window.refreshMusicScanLog = refreshMusicScanLog;
 
-        async function clearMusicScanLog() {
-            if (!confirm("Deseja realmente limpar todos os logs de sincronização?")) return;
+        async function copyCurrentMediaLog(btn = null) {
             const contentDiv = document.getElementById('scan-log-content');
-            contentDiv.textContent = "Limpando logs...";
+            const txt = contentDiv ? (contentDiv.textContent || '') : '';
+            if (!txt) return;
             try {
-                const res = await fetch('api.php?route=scan_log', { method: 'DELETE' });
+                await navigator.clipboard.writeText(txt);
+                if (btn) {
+                    const orig = btn.innerHTML;
+                    btn.innerHTML = '<i data-lucide="check" class="w-3 h-3 text-emerald-400"></i> Copiado';
+                    lucide.createIcons();
+                    setTimeout(() => { btn.innerHTML = orig; lucide.createIcons(); }, 1800);
+                }
+            } catch (e) {}
+        }
+        window.copyCurrentMediaLog = copyCurrentMediaLog;
+
+        function downloadCurrentMediaLog() {
+            const activeType = normalizeMediaLogType(window.activeMediaLogType || 'music');
+            const a = document.createElement('a');
+            a.href = 'api.php?route=scan_log&type=' + encodeURIComponent(activeType) + '&download=1';
+            a.download = activeType + '_scan.log';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
+        window.downloadCurrentMediaLog = downloadCurrentMediaLog;
+
+        async function clearMusicScanLog() {
+            const activeType = normalizeMediaLogType(window.activeMediaLogType || 'music');
+            const labelMap = { music: 'Músicas', shows: 'Vídeos / Shows', clips: 'Clipes' };
+            if (!confirm("Deseja realmente limpar o log da pasta de " + (labelMap[activeType] || 'Mídia') + "?")) return;
+            const contentDiv = document.getElementById('scan-log-content');
+            if (contentDiv) contentDiv.textContent = "Limpando log...";
+            try {
+                const res = await fetch('api.php?route=scan_log&type=' + encodeURIComponent(activeType), { method: 'DELETE' });
                 if (res.ok) {
-                    await refreshMusicScanLog();
+                    await refreshMusicScanLog(activeType);
                 } else {
-                    alert("Falha ao limpar logs no servidor.");
+                    alert("Falha ao limpar log no servidor.");
                 }
             } catch (err) {
                 alert("Erro ao enviar solicitação: " + err.message);
@@ -6110,10 +7880,11 @@ let currentUser = null;
                     
                     const updatedCount = (data.artists_updated || 0) + (data.albums_updated || 0);
                     const pendingCount = (data.artists_pending || 0) + (data.albums_pending || 0);
+                    const processedCount = (data.batch_processed !== undefined) ? data.batch_processed : updatedCount;
                     
                     totalProcessed += updatedCount;
                     
-                    if (pendingCount === 0 || updatedCount === 0) {
+                    if (pendingCount === 0 || processedCount === 0) {
                         break;
                     }
                     
@@ -6125,7 +7896,7 @@ let currentUser = null;
                     await new Promise(resolve => setTimeout(resolve, 300));
                 }
                 
-                alert('Sincronização com Last.fm efetuada com sucesso! Catálogo 100% atualizado.');
+                alert('Sincronização com Last.fm efetuada com sucesso! Capas de álbuns e biografias atualizadas (banners de artistas preservados).');
                 await loadData();
             } catch (err) {
                 console.error(err);
@@ -6375,21 +8146,140 @@ let currentUser = null;
         window.artistsPageQuery = '';
         window.artistsPageSort = 'alphabetical';
         window.artistsPageLetter = 'all';
+        window.artistsPageActiveLetter = '';
+        window.rightSidebarActiveLetter = '';
+
+        window.getArtistIndexLetter = function(name) {
+            const clean = String(name || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const firstChar = clean.charAt(0).toUpperCase();
+            return (firstChar >= 'A' && firstChar <= 'Z') ? firstChar : '#';
+        };
 
         window.onArtistsPageSearch = function(val) {
-            window.artistsPageQuery = (val || '').trim().toLowerCase();
+            window.artistsPageQuery = window.normalizeArtistSearchText(val);
+            window.artistsPageActiveLetter = '';
             window.renderArtistsPage();
         };
 
         window.onArtistsPageSort = function(val) {
             window.artistsPageSort = val || 'alphabetical';
+            window.artistsPageActiveLetter = '';
             window.renderArtistsPage();
         };
 
-        window.setArtistsPageLetter = function(letter) {
-            window.artistsPageLetter = letter || 'all';
-            window.renderArtistsPage();
+        function highlightArtistsPageAlphaButton(letter) {
+            const alphaBar = document.getElementById('artists-alphabet-bar');
+            if (!alphaBar) return;
+            window.artistsPageActiveLetter = letter || '';
+            alphaBar.querySelectorAll('[data-alpha-jump]').forEach(btn => {
+                const l = btn.getAttribute('data-alpha-jump');
+                const isAct = Boolean(letter && l === letter);
+                btn.classList.toggle('bg-indigo-600', isAct);
+                btn.classList.toggle('text-white', isAct);
+                btn.classList.toggle('shadow-md', isAct);
+                btn.classList.toggle('shadow-indigo-500/25', isAct);
+                btn.classList.toggle('border-indigo-400/50', isAct);
+                if (!btn.disabled) {
+                    btn.classList.toggle('bg-slate-900/70', !isAct);
+                    btn.classList.toggle('text-slate-300', !isAct);
+                    btn.classList.toggle('border-slate-800/80', !isAct);
+                }
+            });
+        }
+
+        window.jumpArtistsPageToLetter = function(letter) {
+            const mainEl = document.querySelector('main');
+            if (!letter || letter === 'all' || letter === 'top') {
+                highlightArtistsPageAlphaButton('');
+                if (mainEl) mainEl.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+
+            let needsRender = false;
+            if (window.artistsPageSort !== 'alphabetical') {
+                window.artistsPageSort = 'alphabetical';
+                const sortSel = document.getElementById('artists-page-sort');
+                if (sortSel) sortSel.value = 'alphabetical';
+                needsRender = true;
+            }
+
+            const findAnchor = () => {
+                const gridEl = document.getElementById('artists-page-grid');
+                if (!gridEl) return null;
+                return gridEl.querySelector(`[data-artists-page-letter="${CSS.escape(letter)}"]`);
+            };
+
+            if (needsRender) {
+                window.renderArtistsPage();
+            }
+
+            let anchor = findAnchor();
+            if (!anchor && window.artistsPageQuery) {
+                window.artistsPageQuery = '';
+                const searchIn = document.getElementById('artists-page-search');
+                if (searchIn) searchIn.value = '';
+                window.renderArtistsPage();
+                anchor = findAnchor();
+            }
+
+            if (!anchor) return;
+            highlightArtistsPageAlphaButton(letter);
+
+            if (mainEl) {
+                const alphaBar = document.getElementById('artists-alphabet-bar');
+                const barH = alphaBar ? alphaBar.offsetHeight : 0;
+                const mainRect = mainEl.getBoundingClientRect();
+                const anchorRect = anchor.getBoundingClientRect();
+                const targetTop = Math.max(0, mainEl.scrollTop + (anchorRect.top - mainRect.top) - barH - 14);
+                mainEl.scrollTo({ top: targetTop, behavior: 'smooth' });
+            } else {
+                anchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            anchor.classList.add('ring-1', 'ring-indigo-400/60', 'bg-indigo-500/15');
+            setTimeout(() => {
+                anchor.classList.remove('ring-1', 'ring-indigo-400/60', 'bg-indigo-500/15');
+            }, 900);
         };
+
+        window.setArtistsPageLetter = function(letter) {
+            window.jumpArtistsPageToLetter(letter);
+        };
+
+        (function initArtistsPageScrollSpy() {
+            let ticking = false;
+            window.addEventListener('DOMContentLoaded', () => {
+                const mainEl = document.querySelector('main');
+                if (!mainEl) return;
+                mainEl.addEventListener('scroll', () => {
+                    if (ticking) return;
+                    const pane = document.getElementById('pane-artists');
+                    if (!pane || pane.classList.contains('hidden')) return;
+                    if (window.artistsPageSort !== 'alphabetical') return;
+                    ticking = true;
+                    requestAnimationFrame(() => {
+                        ticking = false;
+                        const gridEl = document.getElementById('artists-page-grid');
+                        if (!gridEl) return;
+                        const anchors = gridEl.querySelectorAll('[data-artists-page-letter]');
+                        if (!anchors.length) return;
+                        const alphaBar = document.getElementById('artists-alphabet-bar');
+                        const barBottom = alphaBar ? alphaBar.getBoundingClientRect().bottom + 24 : mainEl.getBoundingClientRect().top + 40;
+                        let currentLetter = '';
+                        for (let i = 0; i < anchors.length; i++) {
+                            if (anchors[i].getBoundingClientRect().top <= barBottom) {
+                                currentLetter = anchors[i].getAttribute('data-artists-page-letter') || '';
+                            } else {
+                                break;
+                            }
+                        }
+                        if (currentLetter !== window.artistsPageActiveLetter) {
+                            highlightArtistsPageAlphaButton(currentLetter);
+                        }
+                    });
+                }, { passive: true });
+            });
+        })();
 
         window.playRandomArtistFromPage = function() {
             const artistTracksMap = {};
@@ -6397,20 +8287,21 @@ let currentUser = null;
                 if (window.isPodcastTrack && window.isPodcastTrack(t)) return;
                 const artName = (t.artist || 'Artista Desconhecido').trim() || 'Artista Desconhecido';
                 if (window.isPodcastArtistName && window.isPodcastArtistName(artName)) return;
-                if (!artistTracksMap[artName]) artistTracksMap[artName] = [];
-                artistTracksMap[artName].push(t);
+                const artKey = window.normalizeArtistKey(artName);
+                if (!artistTracksMap[artKey]) artistTracksMap[artKey] = [];
+                artistTracksMap[artKey].push(t);
             });
-            let allArts = Object.keys(artistTracksMap);
-            if (allArts.length === 0) return;
-            const currentArt = window.phpCurrentTrack
-                ? ((window.phpCurrentTrack.artist || 'Artista Desconhecido').trim() || 'Artista Desconhecido')
+            let allArtKeys = Object.keys(artistTracksMap);
+            if (allArtKeys.length === 0) return;
+            const currentArtKey = window.phpCurrentTrack
+                ? window.normalizeArtistKey((window.phpCurrentTrack.artist || 'Artista Desconhecido').trim() || 'Artista Desconhecido')
                 : null;
-            if (allArts.length > 1 && currentArt) {
-                const others = allArts.filter(a => a !== currentArt);
-                if (others.length > 0) allArts = others;
+            if (allArtKeys.length > 1 && currentArtKey) {
+                const others = allArtKeys.filter(k => k !== currentArtKey);
+                if (others.length > 0) allArtKeys = others;
             }
-            const randomArt = allArts[Math.floor(Math.random() * allArts.length)];
-            playAlbumQueueShuffled(null, artistTracksMap[randomArt]);
+            const randomArtKey = allArtKeys[Math.floor(Math.random() * allArtKeys.length)];
+            playAlbumQueueShuffled(null, artistTracksMap[randomArtKey]);
         };
 
         window.renderArtistsPage = function() {
@@ -6426,15 +8317,18 @@ let currentUser = null;
             nonPodcastTracks.forEach(t => {
                 const artName = (t.artist || 'Artista Desconhecido').trim() || 'Artista Desconhecido';
                 if (window.isPodcastArtistName && window.isPodcastArtistName(artName)) return;
-                if (!artistsMap[artName]) {
-                    artistsMap[artName] = {
+                const artKey = window.normalizeArtistKey(artName);
+                if (!artistsMap[artKey]) {
+                    artistsMap[artKey] = {
                         name: artName,
                         tracks: [],
                         albumsSet: new Set()
                     };
+                } else {
+                    artistsMap[artKey].name = window.pickPreferredArtistDisplayName(artistsMap[artKey].name, artName);
                 }
-                artistsMap[artName].tracks.push(t);
-                artistsMap[artName].albumsSet.add(t.album || 'Single');
+                artistsMap[artKey].tracks.push(t);
+                artistsMap[artKey].albumsSet.add(t.album || 'Single');
             });
 
             const allArtistsList = Object.values(artistsMap).map(item => ({
@@ -6442,6 +8336,7 @@ let currentUser = null;
                 tracks: item.tracks,
                 tracksCount: item.tracks.length,
                 albumsCount: item.albumsSet.size,
+                letter: window.getArtistIndexLetter(item.name),
                 coverUrl: window.getRandomCoverForArtist ? window.getRandomCoverForArtist(item.name, item.tracks) : (item.tracks[0]?.cover_url || '')
             }));
 
@@ -6450,59 +8345,47 @@ let currentUser = null;
                 subEl.textContent = `${allArtistsList.length} ${allArtistsList.length === 1 ? 'artista cadastrado' : 'artistas cadastrados'} • ${nonPodcastTracks.length} ${nonPodcastTracks.length === 1 ? 'música' : 'músicas'} na biblioteca`;
             }
 
-            // Build Alphabet Bar
+            // Build A-Z Quick-Jump Bar
             if (alphaBar) {
                 const availableLetters = new Set();
-                allArtistsList.forEach(a => {
-                    const firstChar = a.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').charAt(0).toUpperCase();
-                    if (firstChar >= 'A' && firstChar <= 'Z') {
-                        availableLetters.add(firstChar);
-                    } else {
-                        availableLetters.add('#');
-                    }
-                });
+                allArtistsList.forEach(a => availableLetters.add(a.letter));
 
-                const letters = ['all', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), '#'];
-                let alphaHtml = '';
+                const letters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), '#'];
+                let alphaHtml = `
+                    <button type="button" onclick="window.jumpArtistsPageToLetter('top')" class="px-2 py-1 rounded-lg text-[10px] font-black uppercase transition cursor-pointer select-none bg-slate-900/80 text-slate-300 hover:bg-indigo-600/30 hover:text-white border border-slate-800/80 mr-1" title="Voltar ao topo da lista">
+                        Início
+                    </button>
+                `;
                 letters.forEach(l => {
-                    const isAll = l === 'all';
-                    const isActive = window.artistsPageLetter === l;
-                    const hasItems = isAll || availableLetters.has(l);
-                    const label = isAll ? 'Todos' : l;
+                    const hasItems = availableLetters.has(l);
+                    const isActive = window.artistsPageActiveLetter === l && hasItems;
                     alphaHtml += `
-                        <button onclick="window.setArtistsPageLetter('${l}')" ${!hasItems && !isActive ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase transition cursor-pointer select-none ${isActive ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20 border border-indigo-400/40' : (hasItems ? 'bg-slate-900/70 text-slate-300 hover:bg-slate-800 hover:text-white border border-slate-800/80' : 'bg-slate-950/30 text-slate-700 border border-transparent opacity-40 cursor-not-allowed')}">
-                            ${label}
+                        <button type="button" data-alpha-jump="${l}" onclick="window.jumpArtistsPageToLetter('${l}')" ${!hasItems ? 'disabled' : ''} title="${hasItems ? 'Pular para letra ' + l : 'Nenhum artista com ' + l}" class="min-w-[26px] px-2 py-1 rounded-lg text-[10px] font-black uppercase transition select-none border ${isActive ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/25 border-indigo-400/50 cursor-pointer' : (hasItems ? 'bg-slate-900/70 text-slate-300 hover:bg-indigo-600/80 hover:text-white border-slate-800/80 cursor-pointer' : 'bg-slate-950/30 text-slate-700 border-transparent opacity-35 cursor-not-allowed')}">
+                            ${l}
                         </button>
                     `;
                 });
                 alphaBar.innerHTML = alphaHtml;
             }
 
-            // Filter by search query and alphabet letter
+            // Filter by search query (ignorando maiúsculas/minúsculas e acentos)
+            const normalizedPageQuery = window.normalizeArtistSearchText(window.artistsPageQuery);
             let filtered = allArtistsList.filter(a => {
-                if (window.artistsPageQuery && !a.name.toLowerCase().includes(window.artistsPageQuery)) {
+                if (normalizedPageQuery && !window.normalizeArtistSearchText(a.name).includes(normalizedPageQuery)) {
                     return false;
-                }
-                if (window.artistsPageLetter && window.artistsPageLetter !== 'all') {
-                    const firstChar = a.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').charAt(0).toUpperCase();
-                    if (window.artistsPageLetter === '#') {
-                        if (firstChar >= 'A' && firstChar <= 'Z') return false;
-                    } else if (firstChar !== window.artistsPageLetter) {
-                        return false;
-                    }
                 }
                 return true;
             });
 
-            // Sort
+            // Sort (case-insensitive)
             if (window.artistsPageSort === 'tracks_desc') {
-                filtered.sort((a, b) => b.tracksCount - a.tracksCount || a.name.localeCompare(b.name, 'pt-BR'));
+                filtered.sort((a, b) => b.tracksCount - a.tracksCount || a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
             } else if (window.artistsPageSort === 'albums_desc') {
-                filtered.sort((a, b) => b.albumsCount - a.albumsCount || a.name.localeCompare(b.name, 'pt-BR'));
+                filtered.sort((a, b) => b.albumsCount - a.albumsCount || a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
             } else if (window.artistsPageSort === 'random') {
                 filtered.sort(() => Math.random() - 0.5);
             } else {
-                filtered.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+                filtered.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
             }
 
             if (filtered.length === 0) {
@@ -6512,8 +8395,31 @@ let currentUser = null;
             }
             if (emptyEl) emptyEl.classList.add('hidden');
 
+            const isAlphaSort = window.artistsPageSort === 'alphabetical';
+            const letterCounts = {};
+            if (isAlphaSort) {
+                filtered.forEach(a => {
+                    letterCounts[a.letter] = (letterCounts[a.letter] || 0) + 1;
+                });
+            }
+
             gridEl.innerHTML = '';
+            let lastLetter = '';
             filtered.forEach(artist => {
+                if (isAlphaSort && artist.letter !== lastLetter) {
+                    lastLetter = artist.letter;
+                    const divider = document.createElement('div');
+                    divider.setAttribute('data-artists-page-letter', lastLetter);
+                    divider.className = 'col-span-full flex items-center gap-3 pt-2 pb-1 px-2 rounded-xl transition-all duration-300 scroll-mt-20';
+                    const lCount = letterCounts[lastLetter] || 0;
+                    divider.innerHTML = `
+                        <span class="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 font-black text-sm flex items-center justify-center shrink-0 shadow-sm">${lastLetter}</span>
+                        <div class="h-px flex-1 bg-gradient-to-r from-slate-800 via-slate-900 to-transparent"></div>
+                        <span class="text-[10px] font-mono font-bold text-slate-500">${lCount} ${lCount === 1 ? 'artista' : 'artistas'}</span>
+                    `;
+                    gridEl.appendChild(divider);
+                }
+
                 const card = document.createElement('div');
                 card.className = "group bg-slate-950/60 border border-slate-900 hover:border-indigo-500/40 rounded-2xl p-3.5 flex flex-col justify-between gap-3 transition-all duration-200 hover:shadow-xl hover:shadow-indigo-500/5 cursor-pointer animate-fade-in";
 
@@ -6521,7 +8427,7 @@ let currentUser = null;
                 const safeJsName = artist.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
                 const coverHtml = artist.coverUrl
-                    ? `<img src="${artist.coverUrl}" alt="${safeHtmlName}" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="if(window.phplayerTryMediaImageFallback&&window.phplayerTryMediaImageFallback(this))return;this.onerror=null;this.parentElement.innerHTML='<div class=\\'w-full h-full bg-slate-900 flex items-center justify-center text-slate-600\\'><i data-lucide=\\'user\\' class=\\'w-12 h-12 text-indigo-400/60\\'></i></div>';">`
+                    ? `<img src="${artist.coverUrl}" alt="${safeHtmlName}" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\\'w-full h-full bg-slate-900 flex items-center justify-center text-slate-600\\'><i data-lucide=\\'user\\' class=\\'w-12 h-12 text-indigo-400/60\\'></i></div>';">`
                     : `<div class="w-full h-full bg-slate-900 flex items-center justify-center text-slate-600"><i data-lucide="user" class="w-12 h-12 text-indigo-400/60"></i></div>`;
 
                 card.innerHTML = `
@@ -6549,12 +8455,17 @@ let currentUser = null;
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2 pt-2 border-t border-slate-900/80" onclick="event.stopPropagation()">
-                        <button onclick="playArtistByName(event, '${safeJsName}')" class="flex-1 py-2 bg-sky-500 hover:bg-sky-600 active:scale-95 text-white rounded-xl text-[11px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 shadow-md shadow-sky-500/15 cursor-pointer" title="Dar Play em todas as músicas de ${safeHtmlName}">
-                            <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i> Play
-                        </button>
-                        <button onclick="playArtistByNameShuffled(event, '${safeJsName}')" class="flex-1 py-2 bg-slate-900 hover:bg-indigo-600 active:scale-95 text-slate-300 hover:text-white border border-slate-800 hover:border-indigo-500 rounded-xl text-[11px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 cursor-pointer" title="Dar Shuffle nas músicas de ${safeHtmlName}">
-                            <i data-lucide="shuffle" class="w-3.5 h-3.5 text-sky-400"></i> Shuffle
+                    <div class="space-y-1.5 pt-2 border-t border-slate-900/80" onclick="event.stopPropagation()">
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="playArtistByName(event, '${safeJsName}')" class="flex-1 py-1.5 bg-sky-500 hover:bg-sky-600 active:scale-95 text-white rounded-xl text-[11px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 shadow-md shadow-sky-500/15 cursor-pointer" title="Dar Play em todas as músicas de ${safeHtmlName}">
+                                <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i> Play
+                            </button>
+                            <button onclick="playArtistByNameShuffled(event, '${safeJsName}')" class="flex-1 py-1.5 bg-slate-900 hover:bg-indigo-600 active:scale-95 text-slate-300 hover:text-white border border-slate-800 hover:border-indigo-500 rounded-xl text-[11px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 cursor-pointer" title="Dar Shuffle nas músicas de ${safeHtmlName}">
+                                <i data-lucide="shuffle" class="w-3.5 h-3.5 text-sky-400"></i> Shuffle
+                            </button>
+                        </div>
+                        <button type="button" onclick="window.openArtistTop10Modal(event, '${safeJsName}')" class="w-full py-1.5 bg-rose-500/10 hover:bg-rose-500 active:scale-95 text-rose-300 hover:text-white border border-rose-500/25 hover:border-rose-400 rounded-xl text-[10px] font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 cursor-pointer" title="Abrir as Top 10 músicas de ${safeHtmlName}">
+                            <i data-lucide="flame" class="w-3.5 h-3.5"></i> Top 10 Músicas
                         </button>
                     </div>
                 `;
@@ -6580,33 +8491,41 @@ let currentUser = null;
             if (document.getElementById('pane-playlists')) document.getElementById('pane-playlists').classList.add('hidden');
             if (document.getElementById('pane-podcast')) document.getElementById('pane-podcast').classList.add('hidden');
             if (document.getElementById('pane-radios')) document.getElementById('pane-radios').classList.add('hidden');
+            if (document.getElementById('pane-shows')) document.getElementById('pane-shows').classList.add('hidden');
+            if (document.getElementById('pane-clipes')) document.getElementById('pane-clipes').classList.add('hidden');
             if (document.getElementById('pane-reprodutor')) document.getElementById('pane-reprodutor').classList.add('hidden');
             
-            // Clear navigation classes
-            const btns = ['dashboard', 'tracks', 'artists', 'favorites', 'config', 'playlists', 'podcast', 'radios', 'reprodutor'];
+            // Clear navigation classes (preservar hidden nos botões de vídeos desabilitados)
+            const btns = ['dashboard', 'tracks', 'artists', 'favorites', 'config', 'playlists', 'podcast', 'radios', 'shows', 'clipes', 'reprodutor'];
             btns.forEach(b => {
                 const el = document.getElementById('tab-btn-' + b);
                 if (el) {
-                    el.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition";
+                    const wasHidden = el.classList.contains('hidden');
+                    el.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition" + (wasHidden ? " hidden" : "");
                 }
             });
 
             const activeBtn = document.getElementById('tab-btn-' + tabName);
             if (activeBtn) {
+                const keepHidden = activeBtn.classList.contains('hidden') ? ' hidden' : '';
                 if (tabName === 'favorites') {
-                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-[#f43f5e] bg-rose-500/10 border border-rose-500/20";
+                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-[#f43f5e] bg-rose-500/10 border border-rose-500/20" + keepHidden;
                 } else if (tabName === 'artists') {
-                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20";
+                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20" + keepHidden;
                 } else if (tabName === 'playlists') {
-                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20";
+                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20" + keepHidden;
                 } else if (tabName === 'podcast') {
-                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-orange-400 bg-orange-500/10 border border-orange-500/20";
+                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-orange-400 bg-orange-500/10 border border-orange-500/20" + keepHidden;
                 } else if (tabName === 'radios') {
-                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20";
+                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20" + keepHidden;
+                } else if (tabName === 'shows') {
+                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-violet-400 bg-violet-500/10 border border-violet-500/20" + keepHidden;
+                } else if (tabName === 'clipes') {
+                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-fuchsia-400 bg-fuchsia-500/10 border border-fuchsia-500/20" + keepHidden;
                 } else if (tabName === 'reprodutor') {
-                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-sky-400 bg-sky-500/10 border border-sky-500/20";
+                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-sky-400 bg-sky-500/10 border border-sky-500/20" + keepHidden;
                 } else {
-                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-sky-400 bg-sky-500/10 border border-sky-500/20";
+                    activeBtn.className = "w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-semibold text-sky-400 bg-sky-500/10 border border-sky-500/20" + keepHidden;
                 }
             }
 
@@ -6660,6 +8579,12 @@ let currentUser = null;
             } else if (tabName === 'radios') {
                 loadRadiosPhp();
                 document.getElementById('pane-radios').classList.remove('hidden');
+            } else if (tabName === 'shows') {
+                document.getElementById('pane-shows').classList.remove('hidden');
+                if (window.loadVideosLibrary) window.loadVideosLibrary('shows');
+            } else if (tabName === 'clipes') {
+                document.getElementById('pane-clipes').classList.remove('hidden');
+                if (window.loadVideosLibrary) window.loadVideosLibrary('clips');
             } else if (tabName === 'reprodutor') {
                 if (typeof updateReprodutorTab === 'function') updateReprodutorTab();
                 document.getElementById('pane-reprodutor').classList.remove('hidden');
@@ -6675,10 +8600,10 @@ let currentUser = null;
             const statAlbums = document.getElementById('stat-albums');
             if (statAlbums) statAlbums.textContent = uniqueAlbs.size;
 
-            const uniqueArts = new Set(allTracks.filter(t => !window.isPodcastTrack || !window.isPodcastTrack(t)).map(t => t.artist || ''));
-            uniqueArts.delete('Artista Desconhecido');
-            uniqueArts.delete('Podcast');
+            const uniqueArts = new Set(allTracks.filter(t => !window.isPodcastTrack || !window.isPodcastTrack(t)).map(t => window.normalizeArtistKey(t.artist)));
+            uniqueArts.delete('artista desconhecido');
             uniqueArts.delete('podcast');
+            uniqueArts.delete('podcasts');
             uniqueArts.delete('');
             const statArtists = document.getElementById('stat-artists');
             if (statArtists) statArtists.textContent = uniqueArts.size;
@@ -6692,14 +8617,92 @@ let currentUser = null;
 
         let artistSidebarFilterQuery = "";
         window.filterArtistSidebarSearch = function(val) {
-            artistSidebarFilterQuery = (val || "").trim().toLowerCase();
+            artistSidebarFilterQuery = window.normalizeArtistSearchText(val);
             renderLeftSidebar();
         };
 
+        function highlightRightSidebarAlphaRail(letter) {
+            const rail = document.getElementById('artist-sidebar-alpha-rail');
+            if (!rail) return;
+            window.rightSidebarActiveLetter = letter || '';
+            rail.querySelectorAll('[data-rail-letter]').forEach(btn => {
+                const l = btn.getAttribute('data-rail-letter');
+                const isAct = Boolean(letter && l === letter);
+                btn.classList.toggle('bg-sky-500/25', isAct);
+                btn.classList.toggle('text-sky-300', isAct);
+                if (!btn.disabled) {
+                    btn.classList.toggle('text-slate-400', !isAct);
+                }
+            });
+        }
+
+        window.jumpRightSidebarToLetter = function(letter) {
+            if (!letter) return;
+            const artEl = document.getElementById('artist-sidebar-list');
+            if (!artEl) return;
+
+            let header = artEl.querySelector(`[data-sidebar-letter="${CSS.escape(letter)}"]`);
+            if (!header && artistSidebarFilterQuery) {
+                artistSidebarFilterQuery = '';
+                const sIn = document.getElementById('artist-sidebar-search-input');
+                if (sIn) sIn.value = '';
+                renderLeftSidebar();
+                header = artEl.querySelector(`[data-sidebar-letter="${CSS.escape(letter)}"]`);
+            }
+            if (!header) return;
+
+            highlightRightSidebarAlphaRail(letter);
+            const listRect = artEl.getBoundingClientRect();
+            const hdrRect = header.getBoundingClientRect();
+            const targetTop = Math.max(0, artEl.scrollTop + (hdrRect.top - listRect.top) - 4);
+            artEl.scrollTo({ top: targetTop, behavior: 'smooth' });
+
+            header.classList.add('bg-sky-500/20', 'text-sky-300', 'border-sky-500/40');
+            setTimeout(() => {
+                header.classList.remove('bg-sky-500/20', 'text-sky-300', 'border-sky-500/40');
+            }, 900);
+        };
+
+        (function initRightSidebarScrollSpy() {
+            let ticking = false;
+            window.addEventListener('DOMContentLoaded', () => {
+                const artEl = document.getElementById('artist-sidebar-list');
+                if (!artEl) return;
+                artEl.addEventListener('scroll', () => {
+                    if (ticking) return;
+                    ticking = true;
+                    requestAnimationFrame(() => {
+                        ticking = false;
+                        const headers = artEl.querySelectorAll('[data-sidebar-letter]');
+                        if (!headers.length) return;
+                        const topEdge = artEl.getBoundingClientRect().top + 18;
+                        let currentLetter = '';
+                        for (let i = 0; i < headers.length; i++) {
+                            if (headers[i].getBoundingClientRect().top <= topEdge) {
+                                currentLetter = headers[i].getAttribute('data-sidebar-letter') || '';
+                            } else {
+                                break;
+                            }
+                        }
+                        if (currentLetter !== window.rightSidebarActiveLetter) {
+                            highlightRightSidebarAlphaRail(currentLetter);
+                        }
+                    });
+                }, { passive: true });
+            });
+        })();
+
         function renderLeftSidebar() {
-            // Sidebar Artists list in Right Sidebar
+            // Sidebar Artists list in Right Sidebar (agrupamento e busca sem diferenciar maiúsculas/minúsculas)
             const nonPodcastTracks = allTracks.filter(t => !window.isPodcastTrack || !window.isPodcastTrack(t));
-            const allArts = Array.from(new Set(nonPodcastTracks.map(t => t.artist))).filter(a => a && (!window.isPodcastArtistName || !window.isPodcastArtistName(a))).sort();
+            const uniqueArtsMap = {};
+            nonPodcastTracks.forEach(t => {
+                const rawName = String(t.artist || '').trim();
+                if (!rawName || (window.isPodcastArtistName && window.isPodcastArtistName(rawName))) return;
+                const k = window.normalizeArtistKey(rawName);
+                uniqueArtsMap[k] = window.pickPreferredArtistDisplayName(uniqueArtsMap[k], rawName);
+            });
+            const allArts = Object.values(uniqueArtsMap).sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
             const rightCountEl = document.getElementById("right-artist-count");
             if (rightCountEl) rightCountEl.textContent = allArts.length;
 
@@ -6712,8 +8715,21 @@ let currentUser = null;
                 }
             }
 
+            // Índice A-Z vertical da lateral direita
+            const alphaRailEl = document.getElementById("artist-sidebar-alpha-rail");
+            if (alphaRailEl) {
+                const availSet = new Set();
+                allArts.forEach(a => availSet.add(window.getArtistIndexLetter(a)));
+                const railLetters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''), '#'];
+                alphaRailEl.innerHTML = railLetters.map(l => {
+                    const has = availSet.has(l);
+                    const isAct = has && window.rightSidebarActiveLetter === l;
+                    return `<button type="button" data-rail-letter="${l}" onclick="window.jumpRightSidebarToLetter('${l}')" ${!has ? 'disabled' : ''} title="${has ? 'Pular para letra ' + l : 'Nenhum artista com ' + l}" class="w-4 h-4 rounded text-[9px] leading-none font-black flex items-center justify-center transition ${isAct ? 'bg-sky-500/25 text-sky-300 cursor-pointer' : (has ? 'text-slate-400 hover:text-sky-300 hover:bg-sky-500/15 cursor-pointer' : 'text-slate-700/50 cursor-default')}">${l}</button>`;
+                }).join('');
+            }
+
             const arts = artistSidebarFilterQuery 
-                ? allArts.filter(a => a.toLowerCase().includes(artistSidebarFilterQuery))
+                ? allArts.filter(a => window.normalizeArtistSearchText(a).includes(artistSidebarFilterQuery))
                 : allArts;
 
             const artEl = document.getElementById("artist-sidebar-list");
@@ -6725,9 +8741,20 @@ let currentUser = null;
                     empty.textContent = artistSidebarFilterQuery ? "Nenhum artista encontrado." : "Nenhum artista disponível.";
                     artEl.appendChild(empty);
                 } else {
+                    let lastSidebarLetter = '';
                     arts.forEach(art => {
-                        const active = selectedArtist === art;
-                        const artistSongs = allTracks.filter(t => t.artist === art);
+                        const artLetter = window.getArtistIndexLetter(art);
+                        if (artLetter !== lastSidebarLetter) {
+                            lastSidebarLetter = artLetter;
+                            const letterHdr = document.createElement('div');
+                            letterHdr.setAttribute('data-sidebar-letter', lastSidebarLetter);
+                            letterHdr.className = 'px-2 py-0.5 mt-1 first:mt-0 text-[10px] font-black uppercase tracking-wider text-sky-400/90 bg-slate-900/70 border border-slate-800/80 rounded-lg transition-colors duration-300 flex items-center justify-between';
+                            letterHdr.innerHTML = `<span>${lastSidebarLetter}</span>`;
+                            artEl.appendChild(letterHdr);
+                        }
+
+                        const active = selectedArtist && window.isSameArtistName(selectedArtist, art);
+                        const artistSongs = allTracks.filter(t => window.isSameArtistName(t.artist, art));
                         const count = artistSongs.length;
                         const coverUrl = window.getRandomCoverForArtist(art, artistSongs);
 
@@ -6737,7 +8764,7 @@ let currentUser = null;
                             : "group flex items-center justify-between px-2.5 py-1.5 text-slate-400 hover:text-white hover:bg-slate-900 rounded-xl text-left text-xs font-medium cursor-pointer border border-transparent transition";
 
                         let coverImg = coverUrl 
-                            ? `<img src="${coverUrl}" alt="${art.replace(/"/g, "&quot;")}" class="w-7 h-7 rounded-lg object-cover shrink-0 border border-slate-800 shadow-sm" referrerpolicy="no-referrer" onerror="if(window.phplayerTryMediaImageFallback&&window.phplayerTryMediaImageFallback(this))return;this.onerror=null;this.parentElement.innerHTML='<div class=\\'w-7 h-7 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 shrink-0 shadow-sm\\'><i data-lucide=\\'user\\' class=\\'w-3.5 h-3.5 text-sky-400\\'></i></div>';">`
+                            ? `<img src="${coverUrl}" alt="${art.replace(/"/g, "&quot;")}" class="w-7 h-7 rounded-lg object-cover shrink-0 border border-slate-800 shadow-sm" referrerpolicy="no-referrer" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\\'w-7 h-7 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 shrink-0 shadow-sm\\'><i data-lucide=\\'user\\' class=\\'w-3.5 h-3.5 text-sky-400\\'></i></div>';">`
                             : `<div class="w-7 h-7 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 shrink-0 shadow-sm"><i data-lucide="user" class="w-3.5 h-3.5 text-sky-400"></i></div>`;
 
                         itemDiv.innerHTML = `
@@ -6832,8 +8859,8 @@ let currentUser = null;
                 arts.forEach(art => {
                     const opt = document.createElement('option');
                     opt.value = art;
-                    opt.textContent = art + ' (' + allTracks.filter(t => t.artist === art).length + ')';
-                    if (selectedArtist === art) {
+                    opt.textContent = art + ' (' + allTracks.filter(t => window.isSameArtistName(t.artist, art)).length + ')';
+                    if (selectedArtist && window.isSameArtistName(selectedArtist, art)) {
                         opt.selected = true;
                     }
                     artistFilterSelect.appendChild(opt);
@@ -8396,7 +10423,7 @@ document.addEventListener('fullscreenchange', (event) => {
             if (activeTab === 'favorites') {
                 sourceList = allTracks.filter(t => allFavorites.includes(String(t.id)));
             } else if (selectedArtist) {
-                sourceList = allTracks.filter(t => t.artist === selectedArtist);
+                sourceList = allTracks.filter(t => window.isSameArtistName(t.artist, selectedArtist));
             } else if (selectedPlaylistId) {
                 const playlist = allPlaylists.find(pl => String(pl.id) === String(selectedPlaylistId));
                 if (playlist) {
@@ -8610,16 +10637,18 @@ document.addEventListener('fullscreenchange', (event) => {
                 Object.keys(albums).forEach(albName => {
                     const trks = albums[albName] || [];
                     const c = loadedCoversCache[albName] || (trks[0] && (trks[0].coverUrl || trks[0].cover_url || trks[0].cover_path || trks[0].cover)) || '';
-                    if (c && typeof c === 'string' && c.trim() && !seenArtistMixCovers.has(c.trim())) {
-                        seenArtistMixCovers.add(c.trim());
-                        artistAlbumCoversList.push({ album: albName, url: c.trim() });
+                    const cleanC = (c && typeof c === 'string') ? c.trim() : '';
+                    if (cleanC && cleanC !== 'no_cover' && cleanC !== 'no_photo' && !seenArtistMixCovers.has(cleanC)) {
+                        seenArtistMixCovers.add(cleanC);
+                        artistAlbumCoversList.push({ album: albName, url: cleanC });
                     }
                 });
                 sourceList.forEach(t => {
                     const c = t.coverUrl || t.cover_url || t.cover_path || t.cover || '';
-                    if (c && typeof c === 'string' && c.trim() && !seenArtistMixCovers.has(c.trim())) {
-                        seenArtistMixCovers.add(c.trim());
-                        artistAlbumCoversList.push({ album: t.album || 'Single', url: c.trim() });
+                    const cleanC = (c && typeof c === 'string') ? c.trim() : '';
+                    if (cleanC && cleanC !== 'no_cover' && cleanC !== 'no_photo' && !seenArtistMixCovers.has(cleanC)) {
+                        seenArtistMixCovers.add(cleanC);
+                        artistAlbumCoversList.push({ album: t.album || 'Single', url: cleanC });
                     }
                 });
                 window.currentArtistAlbumCoversList = artistAlbumCoversList;
@@ -8628,16 +10657,9 @@ document.addEventListener('fullscreenchange', (event) => {
                 const officialArtistPhoto = (window.getOfficialArtistPhoto && window.getOfficialArtistPhoto(selectedArtist)) || (artistPhotoUrl && artistPhotoUrl !== 'no_photo' && artistPhotoUrl !== 'no_cover' && !artistPhotoUrl.startsWith('images/cover_') ? artistPhotoUrl : '');
                 let artistCoverPhoto = officialArtistPhoto || defaultArtistFallback;
 
-                // Priorizar a capa oficial do artista no banner principal; usar mosaico apenas se o artista ainda não tiver capa própria
+                // Manter o banner de fundo sempre com a colagem/mosaico das capas dos álbuns do artista
                 let bannerMixBackdropHtml = '';
-                if (officialArtistPhoto) {
-                    bannerMixBackdropHtml = `
-                        <img src="${officialArtistPhoto}" referrerpolicy="no-referrer" alt="" class="absolute inset-0 w-full h-full object-cover filter blur-xl opacity-30 select-none scale-105 pointer-events-none">
-                        <img src="${officialArtistPhoto}" referrerpolicy="no-referrer" alt="${selectedArtist}" class="absolute inset-0 w-full h-full object-cover object-center filter brightness-[0.45] pointer-events-none">
-                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-transparent pointer-events-none"></div>
-                        <div class="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/40 to-transparent pointer-events-none"></div>
-                    `;
-                } else if (artistAlbumCoversList.length > 0) {
+                if (artistAlbumCoversList.length > 0) {
                     const totalTiles = 12;
                     let tilesHtml = '';
                     for (let i = 0; i < totalTiles; i++) {
@@ -8662,8 +10684,7 @@ document.addEventListener('fullscreenchange', (event) => {
                     `;
                 } else {
                     bannerMixBackdropHtml = `
-                        <img src="${artistCoverPhoto}" referrerpolicy="no-referrer" alt="" class="absolute inset-0 w-full h-full object-cover filter blur-xl opacity-25 select-none scale-105 pointer-events-none">
-                        <img src="${artistCoverPhoto}" referrerpolicy="no-referrer" alt="${selectedArtist}" class="absolute inset-0 w-full h-full object-contain filter brightness-[0.45] pointer-events-none">
+                        <div class="absolute inset-0 bg-gradient-to-br from-slate-900 via-slate-950 to-slate-950 pointer-events-none"></div>
                         <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent pointer-events-none"></div>
                     `;
                 }
@@ -8793,7 +10814,7 @@ document.addEventListener('fullscreenchange', (event) => {
                     `;
                 } else if (matchedTop10.length > 0) {
                     topTracksBlock = `
-                        <div class="bg-slate-950/40 border border-slate-900 rounded-2xl overflow-hidden p-5 shadow-xl space-y-4">
+                        <div id="artist-top10-section" class="bg-slate-950/40 border border-slate-900 rounded-2xl overflow-hidden p-5 shadow-xl space-y-4">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-900/60 pb-3">
                                 <div>
                                     <div class="flex items-center gap-2">
@@ -9269,22 +11290,28 @@ document.addEventListener('fullscreenchange', (event) => {
                 artistView.innerHTML = '';
             }
 
-            // Extract unique artists and albums for left sidebar
+            // Extract unique artists (case-insensitive) and albums for left sidebar
             const artistsMapSidebar = {};
             const albumsMapSidebar = {};
 
             sourceList.forEach(t => {
                 if (window.isPodcastTrack && window.isPodcastTrack(t)) return;
-                const art = t.artist || "Artista Desconhecido";
+                const art = (t.artist || "Artista Desconhecido").trim() || "Artista Desconhecido";
                 const alb = t.album || "Álbum Desconhecido";
                 if (!window.isPodcastArtistName || !window.isPodcastArtistName(art)) {
-                    artistsMapSidebar[art] = (artistsMapSidebar[art] || 0) + 1;
+                    const artKey = window.normalizeArtistKey(art);
+                    if (!artistsMapSidebar[artKey]) {
+                        artistsMapSidebar[artKey] = { name: art, count: 0 };
+                    } else {
+                        artistsMapSidebar[artKey].name = window.pickPreferredArtistDisplayName(artistsMapSidebar[artKey].name, art);
+                    }
+                    artistsMapSidebar[artKey].count++;
                 }
                 albumsMapSidebar[alb] = (albumsMapSidebar[alb] || 0) + 1;
             });
 
-            const uniqueArs = Object.keys(artistsMapSidebar).sort((a, b) => a.localeCompare(b, 'pt-BR'));
-            const uniqueAlbs = Object.keys(albumsMapSidebar).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            const uniqueArs = Object.values(artistsMapSidebar).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
+            const uniqueAlbs = Object.keys(albumsMapSidebar).sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }));
 
             // Render Artists in sidebar
             const sidebarArtistsList = document.getElementById('sidebar-artists-list');
@@ -9294,13 +11321,14 @@ document.addEventListener('fullscreenchange', (event) => {
                         Todos Artistas
                     </button>
                 `;
-                uniqueArs.forEach(art => {
-                    const count = artistsMapSidebar[art];
-                    const active = phpSelectedArtist === art;
+                uniqueArs.forEach(artObj => {
+                    const art = artObj.name;
+                    const count = artObj.count;
+                    const active = phpSelectedArtist && window.isSameArtistName(phpSelectedArtist, art);
                     const escapedArt = art.replace(/'/g, "\\'").replace(/"/g, '&quot;');
                     const coverUrl = window.getRandomCoverForArtist(art);
                     let coverImg = coverUrl 
-                        ? `<img src="${coverUrl}" alt="${escapedArt}" class="w-6 h-6 rounded-md object-cover shrink-0 border border-slate-800 shadow-sm" referrerpolicy="no-referrer" onerror="if(window.phplayerTryMediaImageFallback&&window.phplayerTryMediaImageFallback(this))return;this.onerror=null;this.parentElement.innerHTML='<div class=\\'w-6 h-6 rounded-md bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 shrink-0\\'><i data-lucide=\\'user\\' class=\\'w-3 h-3 text-sky-400\\'></i></div>';">`
+                        ? `<img src="${coverUrl}" alt="${escapedArt}" class="w-6 h-6 rounded-md object-cover shrink-0 border border-slate-800 shadow-sm" referrerpolicy="no-referrer" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\\'w-6 h-6 rounded-md bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 shrink-0\\'><i data-lucide=\\'user\\' class=\\'w-3 h-3 text-sky-400\\'></i></div>';">`
                         : `<div class="w-6 h-6 rounded-md bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 shrink-0"><i data-lucide="user" class="w-3 h-3 text-sky-400"></i></div>`;
 
                     artistsHtml += `
@@ -9354,13 +11382,15 @@ document.addEventListener('fullscreenchange', (event) => {
                 lastSearchQuery = searchVal;
             }
 
+            const normSearchVal = window.normalizeArtistSearchText(searchVal);
             filteredTracks = sourceList.filter(track => {
-                const matchesSearch = track.title.toLowerCase().includes(searchVal) ||
-                                       track.artist.toLowerCase().includes(searchVal) ||
-                                       (track.album && track.album.toLowerCase().includes(searchVal)) ||
-                                       (track.genre && track.genre.toLowerCase().includes(searchVal));
+                const matchesSearch = !normSearchVal ||
+                                       window.normalizeArtistSearchText(track.title).includes(normSearchVal) ||
+                                       window.normalizeArtistSearchText(track.artist).includes(normSearchVal) ||
+                                       window.normalizeArtistSearchText(track.album).includes(normSearchVal) ||
+                                       window.normalizeArtistSearchText(track.genre).includes(normSearchVal);
 
-                const matchesArtist = phpSelectedArtist ? (track.artist === phpSelectedArtist) : true;
+                const matchesArtist = phpSelectedArtist ? window.isSameArtistName(track.artist, phpSelectedArtist) : true;
                 const matchesAlbum = phpSelectedAlbum ? (track.album === phpSelectedAlbum) : true;
 
                 return matchesSearch && matchesArtist && matchesAlbum;
@@ -9532,7 +11562,7 @@ document.addEventListener('fullscreenchange', (event) => {
             if (!allTracks || allTracks.length === 0) return;
             const artistTracks = allTracks.filter(t => {
                 const art = t.artist || "Artista Desconhecido";
-                return art === artistName;
+                return window.isSameArtistName(art, artistName);
             });
             if (artistTracks.length > 0) {
                 activeQueue = artistTracks;
@@ -9607,6 +11637,375 @@ document.addEventListener('fullscreenchange', (event) => {
             if (window.lucide) lucide.createIcons();
         };
 
+        // --- MODAL TOP 10 MÚSICAS DO ARTISTA ---
+        window.artistTopTracksCache = window.artistTopTracksCache || {};
+        window.modalArtistTop10Name = '';
+        window.modalArtistTop10Tracks = [];
+        window.modalArtistTop10Items = [];
+
+        function cleanTrackTitleForTop10Match(str) {
+            if (!str) return '';
+            return String(str)
+                .toLowerCase()
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                .replace(/\((remastered|remaster|live|deluxe|version|edit|mono|stereo|bonus|feat\.|acoustic|radio edit)[^)]*\)/gi, '')
+                .replace(/\[(remastered|remaster|live|deluxe|version|edit|mono|stereo|bonus|feat\.|acoustic|radio edit)[^\]]*\]/gi, '')
+                .replace(/[-–—]\s*(remastered|remaster|live|deluxe|version|edit|mono|stereo|bonus|feat\.|acoustic|radio edit).*/gi, '')
+                .replace(/[^\w\s]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function matchArtistTop10WithLibrary(artistName, lfmTopTracks) {
+            const artistTracks = allTracks.filter(t => {
+                if (window.isPodcastTrack && window.isPodcastTrack(t)) return false;
+                if (typeof window.isSameArtistName === 'function') {
+                    return window.isSameArtistName(t.artist, artistName);
+                }
+                return t.artist && t.artist.trim().toLowerCase() === artistName.trim().toLowerCase();
+            });
+
+            const matched = [];
+            const seenIds = new Set();
+            const seenNormTitles = new Set();
+
+            if (Array.isArray(lfmTopTracks) && lfmTopTracks.length > 0) {
+                for (const item of lfmTopTracks) {
+                    if (matched.length >= 10) break;
+                    const lfmName = typeof item === 'string' ? item : (item.name || '');
+                    const normLfm = cleanTrackTitleForTop10Match(lfmName);
+                    if (!normLfm) continue;
+
+                    let found = null;
+                    for (const t of artistTracks) {
+                        if (seenIds.has(String(t.id))) continue;
+                        if (cleanTrackTitleForTop10Match(t.title) === normLfm) { found = t; break; }
+                    }
+                    if (!found) {
+                        for (const t of artistTracks) {
+                            if (seenIds.has(String(t.id))) continue;
+                            const normLib = cleanTrackTitleForTop10Match(t.title);
+                            if (normLib && (normLib.startsWith(normLfm) || normLfm.startsWith(normLib))) { found = t; break; }
+                        }
+                    }
+                    if (!found && normLfm.length >= 4) {
+                        for (const t of artistTracks) {
+                            if (seenIds.has(String(t.id))) continue;
+                            const normLib = cleanTrackTitleForTop10Match(t.title);
+                            if (normLib && normLib.length >= 4 && (normLib.includes(normLfm) || normLfm.includes(normLib))) { found = t; break; }
+                        }
+                    }
+
+                    if (found) {
+                        const normFound = cleanTrackTitleForTop10Match(found.title);
+                        if (!seenNormTitles.has(normFound)) {
+                            seenIds.add(String(found.id));
+                            seenNormTitles.add(normFound);
+                            matched.push({
+                                track: found,
+                                playcount: typeof item === 'object' ? item.playcount : null,
+                                rank: typeof item === 'object' && item.rank ? item.rank : (matched.length + 1),
+                                source: 'lastfm'
+                            });
+                        }
+                    }
+                }
+            }
+
+            if (matched.length > 0) {
+                return { source: 'lastfm', items: matched, totalArtistTracks: artistTracks.length };
+            }
+
+            // Fallback: Biblioteca Local (favoritas e mais tocadas primeiro, até 10 faixas únicas)
+            const sortedLocal = [...artistTracks].sort((a, b) => {
+                const favA = allFavorites.includes(String(a.id)) ? 1 : 0;
+                const favB = allFavorites.includes(String(b.id)) ? 1 : 0;
+                if (favB !== favA) return favB - favA;
+                const playsA = Number(a.play_count || a.plays || 0);
+                const playsB = Number(b.play_count || b.plays || 0);
+                if (playsB !== playsA) return playsB - playsA;
+                return String(a.title || '').localeCompare(String(b.title || ''), 'pt-BR', { sensitivity: 'base' });
+            });
+
+            const fallbackItems = [];
+            for (const t of sortedLocal) {
+                if (fallbackItems.length >= 10) break;
+                const normTitle = cleanTrackTitleForTop10Match(t.title) || String(t.id);
+                if (seenNormTitles.has(normTitle)) continue;
+                seenNormTitles.add(normTitle);
+                fallbackItems.push({
+                    track: t,
+                    playcount: null,
+                    rank: fallbackItems.length + 1,
+                    source: 'library'
+                });
+            }
+
+            return { source: 'library', items: fallbackItems, totalArtistTracks: artistTracks.length };
+        }
+
+        function renderArtistTop10ModalBody(artistName, result) {
+            const bodyEl = document.getElementById('artist-top10-modal-body');
+            const subEl = document.getElementById('artist-top10-modal-subtitle');
+            const badgeEl = document.getElementById('artist-top10-modal-source-badge');
+            const footerEl = document.getElementById('artist-top10-modal-footer-info');
+            const playBtn = document.getElementById('artist-top10-play-btn');
+            const shuffleBtn = document.getElementById('artist-top10-shuffle-btn');
+            if (!bodyEl) return;
+
+            const items = (result && Array.isArray(result.items)) ? result.items : [];
+            window.modalArtistTop10Items = items;
+            window.modalArtistTop10Tracks = items.map(m => m.track);
+
+            if (playBtn) playBtn.disabled = items.length === 0;
+            if (shuffleBtn) shuffleBtn.disabled = items.length === 0;
+
+            if (badgeEl) {
+                if (result.source === 'lastfm') {
+                    badgeEl.textContent = 'Last.fm';
+                    badgeEl.className = 'text-[9px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/25 shrink-0';
+                } else {
+                    badgeEl.textContent = 'Biblioteca Local';
+                    badgeEl.className = 'text-[9px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 shrink-0';
+                }
+            }
+
+            if (subEl) {
+                if (items.length === 0) {
+                    subEl.textContent = 'Nenhuma música encontrada na biblioteca para este artista';
+                } else if (result.source === 'lastfm') {
+                    subEl.textContent = `As ${items.length} músicas mais populares de ${artistName} presentes na sua biblioteca`;
+                } else {
+                    subEl.textContent = `Seleção de até ${items.length} músicas de ${artistName} na sua biblioteca local`;
+                }
+            }
+
+            if (footerEl) {
+                footerEl.textContent = `${items.length} ${items.length === 1 ? 'faixa' : 'faixas'} no Top 10 • ${result.totalArtistTracks || 0} na biblioteca`;
+            }
+
+            if (items.length === 0) {
+                bodyEl.innerHTML = `
+                    <div class="py-12 text-center text-slate-400 space-y-2">
+                        <i data-lucide="music" class="w-10 h-10 mx-auto text-slate-600"></i>
+                        <p class="text-sm font-bold text-slate-300">Nenhuma música encontrada</p>
+                        <p class="text-xs text-slate-500">Este artista não possui faixas disponíveis na sua biblioteca.</p>
+                    </div>
+                `;
+                if (window.lucide) lucide.createIcons();
+                return;
+            }
+
+            let html = '';
+            items.forEach((item, idx) => {
+                const trk = item.track;
+                const isFav = allFavorites.includes(String(trk.id));
+                const isCurrentPlaying = activeQueue[activeQueueIdx] && String(activeQueue[activeQueueIdx].id) === String(trk.id);
+                const coverImg = trk.coverUrl || trk.cover_url || loadedCoversCache[trk.album] || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=100';
+
+                let rankEl = '';
+                if (idx === 0) {
+                    rankEl = '<span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/35 flex items-center justify-center font-black text-xs shrink-0">1</span>';
+                } else if (idx === 1) {
+                    rankEl = '<span class="w-6 h-6 rounded-lg bg-slate-300/20 text-slate-200 border border-slate-300/35 flex items-center justify-center font-black text-xs shrink-0">2</span>';
+                } else if (idx === 2) {
+                    rankEl = '<span class="w-6 h-6 rounded-lg bg-amber-700/25 text-amber-400 border border-amber-700/35 flex items-center justify-center font-black text-xs shrink-0">3</span>';
+                } else {
+                    rankEl = `<span class="w-6 h-6 rounded-lg bg-slate-900/80 text-slate-400 border border-slate-800/80 flex items-center justify-center font-mono text-xs font-bold shrink-0">${idx + 1}</span>`;
+                }
+
+                let popBadge = '';
+                if (item.playcount) {
+                    const pc = item.playcount;
+                    const pcStr = pc >= 1000000 ? (pc / 1000000).toFixed(1) + 'M' : (pc >= 1000 ? (pc / 1000).toFixed(0) + 'K' : pc);
+                    popBadge = `<span class="hidden sm:inline-block text-[10px] font-mono text-slate-400 bg-slate-900/90 px-2 py-0.5 rounded border border-slate-800 shrink-0" title="${pc.toLocaleString()} reproduções no Last.fm">${pcStr} scrobbles</span>`;
+                }
+
+                const safeTitle = String(trk.title || 'Sem título').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const safeAlbum = String(trk.album || 'Single').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+                html += `
+                    <div onclick="window.playModalTopTrackByIndex(${idx})" class="group/mtop p-2.5 rounded-xl border transition flex items-center justify-between gap-3 cursor-pointer ${isCurrentPlaying ? 'bg-sky-500/15 border-sky-500/40' : 'bg-slate-950/60 border-slate-900 hover:bg-slate-900/80 hover:border-slate-800'}">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                            ${rankEl}
+                            <div class="relative w-10 h-10 rounded-lg overflow-hidden shrink-0 border border-slate-800 bg-slate-900">
+                                <img src="${coverImg}" referrerpolicy="no-referrer" class="w-full h-full object-cover">
+                                <div class="absolute inset-0 bg-black/45 flex items-center justify-center opacity-0 group-hover/mtop:opacity-100 transition">
+                                    <i data-lucide="play" class="w-4 h-4 text-white fill-white"></i>
+                                </div>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="text-xs font-bold truncate ${isCurrentPlaying ? 'text-sky-400' : 'text-white group-hover/mtop:text-sky-400'} transition">${safeTitle}</div>
+                                <div class="text-[10px] text-slate-400 truncate mt-0.5">${safeAlbum}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            ${popBadge}
+                            <span class="text-[11px] font-mono text-slate-400 w-10 text-right">${formatSecs(trk.duration || 0)}</span>
+                            <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                                <button type="button" onclick="toggleFav(event, '${trk.id}'); setTimeout(() => window.refreshArtistTop10ModalIcons && window.refreshArtistTop10ModalIcons(), 250);" class="p-1.5 rounded-lg hover:bg-slate-800 transition ${isFav ? 'text-[#f43f5e]' : 'text-slate-500 hover:text-white'} cursor-pointer" title="${isFav ? 'Remover dos Favoritos' : 'Marcar como Favorito'}">
+                                    <i data-lucide="heart" class="w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}"></i>
+                                </button>
+                                <button type="button" onclick="addToPlaylistDropdown(event, '${trk.id}')" class="p-1.5 text-slate-500 hover:text-sky-400 hover:bg-slate-800 rounded-lg transition cursor-pointer" title="Adicionar à Playlist">
+                                    <i data-lucide="list-plus" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            bodyEl.innerHTML = html;
+            if (window.lucide) lucide.createIcons();
+        }
+
+        window.refreshArtistTop10ModalIcons = function() {
+            const modal = document.getElementById('artist-top10-modal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            if (window.modalArtistTop10Name && window.modalArtistTop10Items) {
+                const source = window.modalArtistTop10Items[0]?.source || 'library';
+                const totalArtistTracks = allTracks.filter(t => typeof window.isSameArtistName === 'function' ? window.isSameArtistName(t.artist, window.modalArtistTop10Name) : (t.artist && t.artist.trim().toLowerCase() === window.modalArtistTop10Name.trim().toLowerCase())).length;
+                renderArtistTop10ModalBody(window.modalArtistTop10Name, {
+                    source,
+                    items: window.modalArtistTop10Items,
+                    totalArtistTracks
+                });
+            }
+        };
+
+        window.openArtistTop10Modal = function(ev, artistName) {
+            if (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+            }
+            if (!artistName) return;
+
+            const modal = document.getElementById('artist-top10-modal');
+            const titleEl = document.getElementById('artist-top10-modal-title');
+            const subEl = document.getElementById('artist-top10-modal-subtitle');
+            const avatarEl = document.getElementById('artist-top10-modal-avatar');
+            const bodyEl = document.getElementById('artist-top10-modal-body');
+            const footerEl = document.getElementById('artist-top10-modal-footer-info');
+            const playBtn = document.getElementById('artist-top10-play-btn');
+            const shuffleBtn = document.getElementById('artist-top10-shuffle-btn');
+            if (!modal || !bodyEl) return;
+
+            window.modalArtistTop10Name = artistName;
+            window.modalArtistTop10Tracks = [];
+            window.modalArtistTop10Items = [];
+
+            if (titleEl) titleEl.textContent = 'Top 10 — ' + artistName;
+            if (subEl) subEl.textContent = 'Buscando músicas mais populares no Last.fm...';
+            if (footerEl) footerEl.textContent = '';
+            if (playBtn) playBtn.disabled = true;
+            if (shuffleBtn) shuffleBtn.disabled = true;
+
+            const artistTracks = allTracks.filter(t => typeof window.isSameArtistName === 'function' ? window.isSameArtistName(t.artist, artistName) : (t.artist && t.artist.trim().toLowerCase() === artistName.trim().toLowerCase()));
+            const artistCover = (typeof window.getRandomCoverForArtist === 'function' ? window.getRandomCoverForArtist(artistName, artistTracks) : '') || (artistTracks[0]?.cover_url || artistTracks[0]?.coverUrl || '');
+            if (avatarEl) {
+                if (artistCover) {
+                    avatarEl.innerHTML = `<img src="${artistCover}" referrerpolicy="no-referrer" class="w-full h-full object-cover">`;
+                } else {
+                    avatarEl.innerHTML = `<i data-lucide="flame" class="w-6 h-6"></i>`;
+                }
+            }
+
+            modal.classList.remove('hidden');
+
+            const cacheKey = typeof window.normalizeArtistKey === 'function' ? window.normalizeArtistKey(artistName) : artistName.trim().toLowerCase();
+            if (window.artistTopTracksCache[cacheKey]) {
+                const cachedResult = matchArtistTop10WithLibrary(artistName, window.artistTopTracksCache[cacheKey]);
+                renderArtistTop10ModalBody(artistName, cachedResult);
+                return;
+            }
+
+            bodyEl.innerHTML = `
+                <div class="py-8 space-y-2.5 animate-pulse">
+                    <div class="flex items-center justify-center gap-2 text-xs text-slate-400 pb-2">
+                        <i data-lucide="loader" class="w-4 h-4 text-rose-400 animate-spin"></i>
+                        Consultando Top 10 de ${String(artistName).replace(/</g, '&lt;')}...
+                    </div>
+                    <div class="h-12 bg-slate-900/70 rounded-xl"></div>
+                    <div class="h-12 bg-slate-900/60 rounded-xl"></div>
+                    <div class="h-12 bg-slate-900/50 rounded-xl"></div>
+                    <div class="h-12 bg-slate-900/40 rounded-xl"></div>
+                </div>
+            `;
+            if (window.lucide) lucide.createIcons();
+
+            fetch(API + '?route=artist_bio&artist=' + encodeURIComponent(artistName))
+                .then(res => res.json())
+                .then(data => {
+                    const lfmTracks = Array.isArray(data && data.top_tracks) ? data.top_tracks : [];
+                    window.artistTopTracksCache[cacheKey] = lfmTracks;
+                    if (window.modalArtistTop10Name !== artistName) return;
+                    if (data && data.artist_photo && avatarEl && !artistCover) {
+                        avatarEl.innerHTML = `<img src="${data.artist_photo}" referrerpolicy="no-referrer" class="w-full h-full object-cover">`;
+                    }
+                    const result = matchArtistTop10WithLibrary(artistName, lfmTracks);
+                    renderArtistTop10ModalBody(artistName, result);
+                })
+                .catch(() => {
+                    if (window.modalArtistTop10Name !== artistName) return;
+                    const result = matchArtistTop10WithLibrary(artistName, []);
+                    renderArtistTop10ModalBody(artistName, result);
+                });
+        };
+
+        window.closeArtistTop10Modal = function() {
+            const modal = document.getElementById('artist-top10-modal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        window.openArtistFromTop10Modal = function() {
+            const art = window.modalArtistTop10Name;
+            window.closeArtistTop10Modal();
+            if (art && typeof selectArtist === 'function') {
+                selectArtist(art);
+            }
+        };
+
+        window.playModalTopTrackByIndex = function(index) {
+            if (!window.modalArtistTop10Tracks || !window.modalArtistTop10Tracks[index]) return;
+            activeQueue = [...window.modalArtistTop10Tracks];
+            activeQueueIdx = index;
+            loadTrack(activeQueue[index]);
+            if (audio.paused) audio.play();
+            isPlaying = true;
+            const playBtn = document.getElementById('player-play-btn');
+            if (playBtn) playBtn.innerHTML = '<i data-lucide="pause" class="w-4 h-4 fill-current"></i>';
+            renderPlayerMiniQueue();
+            window.refreshArtistTop10ModalIcons();
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.playModalTop10Tracks = function(isShuffle) {
+            if (!window.modalArtistTop10Tracks || window.modalArtistTop10Tracks.length === 0) return;
+            const list = [...window.modalArtistTop10Tracks];
+            if (isShuffle) {
+                list.sort(() => Math.random() - 0.5);
+            }
+            activeQueue = list;
+            activeQueueIdx = 0;
+            loadTrack(activeQueue[0]);
+            if (audio.paused) audio.play();
+            isPlaying = true;
+            const playBtn = document.getElementById('player-play-btn');
+            if (playBtn) playBtn.innerHTML = '<i data-lucide="pause" class="w-4 h-4 fill-current"></i>';
+            renderPlayerMiniQueue();
+            window.refreshArtistTop10ModalIcons();
+            if (window.lucide) lucide.createIcons();
+        };
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const top10Modal = document.getElementById('artist-top10-modal');
+                if (top10Modal && !top10Modal.classList.contains('hidden')) {
+                    window.closeArtistTop10Modal();
+                }
+            }
+        });
+
         function playImmediateFromAlbum(trackId) {
             const track = allTracks.find(t => String(t.id) === String(trackId));
             if (!track) return;
@@ -9662,14 +12061,14 @@ document.addEventListener('fullscreenchange', (event) => {
         window.playArtistByName = function(e, artistName) {
             if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
             const target = String(artistName || '').trim();
-            const tracks = allTracks.filter(t => (!window.isPodcastTrack || !window.isPodcastTrack(t)) && ((t.artist || 'Artista Desconhecido').trim() || 'Artista Desconhecido') === target);
+            const tracks = allTracks.filter(t => (!window.isPodcastTrack || !window.isPodcastTrack(t)) && window.isSameArtistName((t.artist || 'Artista Desconhecido').trim() || 'Artista Desconhecido', target));
             playAlbumQueue(e, tracks);
         };
 
         window.playArtistRandomAlbum = function(e, artistName) {
             if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
             const target = String(artistName || '').trim();
-            const tracks = allTracks.filter(t => (!window.isPodcastTrack || !window.isPodcastTrack(t)) && ((t.artist || 'Artista Desconhecido').trim() || 'Artista Desconhecido') === target);
+            const tracks = allTracks.filter(t => (!window.isPodcastTrack || !window.isPodcastTrack(t)) && window.isSameArtistName((t.artist || 'Artista Desconhecido').trim() || 'Artista Desconhecido', target));
             if (tracks.length === 0) return;
             const albsMap = {};
             tracks.forEach(t => {
@@ -9686,7 +12085,7 @@ document.addEventListener('fullscreenchange', (event) => {
         window.playArtistByNameShuffled = function(e, artistName) {
             if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
             const target = String(artistName || '').trim();
-            const tracks = allTracks.filter(t => (!window.isPodcastTrack || !window.isPodcastTrack(t)) && ((t.artist || 'Artista Desconhecido').trim() || 'Artista Desconhecido') === target);
+            const tracks = allTracks.filter(t => (!window.isPodcastTrack || !window.isPodcastTrack(t)) && window.isSameArtistName((t.artist || 'Artista Desconhecido').trim() || 'Artista Desconhecido', target));
             playAlbumQueueShuffled(e, tracks);
         };
 
@@ -10568,36 +12967,11 @@ document.addEventListener('fullscreenchange', (event) => {
             btn.innerHTML = '<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Sincronizando...';
             lucide.createIcons();
             try {
-                let u = (currentUser && currentUser.username) ? currentUser.username : '';
-                if (!u) {
-                    try {
-                        const savedU = JSON.parse(localStorage.getItem('phplayer_user') || 'null');
-                        if (savedU && savedU.username) u = savedU.username;
-                    } catch (e) {}
-                }
-                if (!u) u = 'admin';
-                const formData = new FormData();
-                formData.append('username', u);
-                formData.append('admin_username', u);
-
-                const res = await fetch(API + `?route=scan&username=${encodeURIComponent(u)}&admin_username=${encodeURIComponent(u)}`, {
-                    method: 'POST',
-                    headers: { 'X-Username': u },
-                    body: formData
-                });
-                const rawText = await res.text();
-                let d = null;
-                try { d = JSON.parse(rawText); } catch (e) {}
-                if (res.ok && d && d.success !== false && !d.error) {
-                    alert("Scan terminado! " + (d.count || 0) + " novas faixas agregadas e " + (d.removed || 0) + " faixas de música órfãs removidas sob /music.");
-                    await loadData();
-                    renderDashboard();
-                } else {
-                    const errDetail = (d && (d.error || d.message))
-                        ? (d.error || d.message)
-                        : (`HTTP ${res.status}` + (rawText ? ': ' + rawText.replace(/<[^>]+>/g, ' ').trim().slice(0, 220) : ''));
-                    alert("Falha na varredura recursiva de músicas.\n" + errDetail);
-                }
+                const res = await fetch(API + '?route=scan');
+                const d = await res.json();
+                alert(`Scan terminado!\nNovas faixas adicionadas: ${d.count || 0}\nÓrfãs removidas: ${d.removed || 0}\nDuplicidades removidas: ${d.duplicates_removed || 0}\nTotal no banco: ${d.total || 0}`);
+                await loadData();
+                renderDashboard();
             } catch (error) {
                 alert("Falha operacional ao ler disco.");
             } finally {
@@ -12291,6 +14665,265 @@ async function deleteUser(username) {
         }
 
         // =====================================================
+        // BACKUP E RESTAURAÇÃO DO SISTEMA (PASTA backup/)
+        // =====================================================
+        let systemBackupsCache = [];
+        let pendingSystemBackupAction = null;
+        let isSystemBackupBusy = false;
+
+        function formatSystemBackupSize(bytes) {
+            const b = Number(bytes) || 0;
+            if (b < 1024) return b + ' B';
+            if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+            return (b / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        function setSystemBackupsStatus(message, kind) {
+            const box = document.getElementById('system-backups-status');
+            if (!box) return;
+            if (!message) {
+                box.classList.add('hidden');
+                box.textContent = '';
+                return;
+            }
+            const styles = {
+                info: 'bg-sky-500/10 border-sky-500/30 text-sky-300',
+                success: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300',
+                error: 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+            };
+            box.className = 'px-3.5 py-2.5 rounded-xl border text-xs font-semibold ' + (styles[kind] || styles.info);
+            box.textContent = message;
+        }
+
+        function renderSystemBackupsList(backups, maxBackups) {
+            const listEl = document.getElementById('system-backups-list');
+            const badgeEl = document.getElementById('system-backups-count-badge');
+            const items = Array.isArray(backups) ? backups : [];
+            const maxKeep = Number(maxBackups) || 5;
+            systemBackupsCache = items;
+
+            if (badgeEl) {
+                badgeEl.textContent = `${items.length} / ${maxKeep}`;
+            }
+            if (!listEl) return;
+
+            if (!items.length) {
+                listEl.innerHTML = `
+                    <div class="py-6 px-4 text-center rounded-xl bg-slate-900/40 border border-dashed border-slate-800 space-y-1.5">
+                        <p class="text-xs font-bold text-slate-300">Nenhum backup gerado ainda</p>
+                        <p class="text-[11px] text-slate-500">Clique em <strong>Gerar Backup</strong> acima para criar um ponto de restauração dentro da pasta <code class="text-slate-400">backup/</code>.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = items.map((bk, idx) => {
+                const safeName = escapeHtml(bk.filename || '');
+                const safeVer = escapeHtml(String(bk.version || '').replace(/^v/i, '') || '--');
+                const safeDate = escapeHtml(bk.created_at || '');
+                const safeSize = escapeHtml(formatSystemBackupSize(bk.size_bytes));
+                const imgCount = Number(bk.images_count) || 0;
+                const tblCount = Number(bk.tables_count) || 0;
+                const hasSql = Boolean(bk.has_sql);
+                const fmtLabel = bk.format === 'dir' ? 'PASTA' : 'ZIP';
+                const latestBadge = idx === 0
+                    ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[9px] font-black uppercase">Mais recente</span>'
+                    : '';
+                const detailsParts = [safeDate, `<span class="font-mono">${safeSize}</span>`];
+                if (imgCount > 0 || tblCount > 0 || hasSql) {
+                    detailsParts.push(`${imgCount} imagem(ns)`);
+                    detailsParts.push(tblCount > 0 ? `${tblCount} tabela(s) SQL` : (hasSql ? 'SQL incluso' : 'Sem SQL'));
+                }
+                const dlBtn = bk.format !== 'dir'
+                    ? `<button type="button" onclick="downloadSystemBackup(${idx})" class="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 hover:text-sky-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition" title="Baixar backup (.zip)">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Baixar
+                       </button>`
+                    : '';
+                return `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 hover:border-slate-700 transition">
+                        <div class="flex items-start gap-3 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+                                <i data-lucide="database-backup" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-xs font-bold text-white font-mono truncate">${safeName}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[10px] font-mono font-bold">v${safeVer}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400 text-[9px] font-mono font-bold">${fmtLabel}</span>
+                                    ${latestBadge}
+                                </div>
+                                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-[11px] text-slate-400">
+                                    ${detailsParts.join('<span>•</span>')}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                            ${dlBtn}
+                            <button type="button" onclick="promptSystemBackupAction('restore', ${idx})" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 hover:text-amber-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition">
+                                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Restaurar
+                            </button>
+                            <button type="button" onclick="promptSystemBackupAction('delete', ${idx})" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-rose-500/20 border border-slate-700 hover:border-rose-500/40 text-slate-400 hover:text-rose-300 cursor-pointer transition" title="Excluir backup">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        window.downloadSystemBackup = function(idx) {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const bk = systemBackupsCache[idx];
+            if (!bk || !bk.filename || bk.format === 'dir') return;
+            const url = API + '?route=system_backup_download&filename=' + encodeURIComponent(bk.filename)
+                + '&admin_username=' + encodeURIComponent(currentUser.username);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = bk.filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        };
+
+        window.loadSystemBackups = async function() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const listEl = document.getElementById('system-backups-list');
+            try {
+                const res = await fetch(API + '?route=system_backups_list&admin_username=' + encodeURIComponent(currentUser.username));
+                const data = await res.json();
+                if (!res.ok || !data || !data.success) {
+                    if (listEl) listEl.innerHTML = `<div class="py-4 text-center text-xs text-rose-400">${escapeHtml((data && data.error) || 'Não foi possível listar os backups.')}</div>`;
+                    return;
+                }
+                renderSystemBackupsList(data.backups || [], data.max_backups || 5);
+            } catch (e) {
+                if (listEl) listEl.innerHTML = '<div class="py-4 text-center text-xs text-rose-400">Erro de comunicação ao listar backups.</div>';
+            }
+        };
+
+        window.createSystemBackup = async function() {
+            if (!currentUser || currentUser.role !== 'admin' || isSystemBackupBusy) return;
+            const btn = document.getElementById('btn-create-system-backup');
+            const origHtml = btn ? btn.innerHTML : '';
+            isSystemBackupBusy = true;
+            cancelSystemBackupAction();
+            setSystemBackupsStatus('Gerando backup de /images/* e banco de dados SQL em backup/...', 'info');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Gerando...';
+                if (window.lucide) lucide.createIcons();
+            }
+            try {
+                const res = await fetch(API + '?route=system_backup_create&admin_username=' + encodeURIComponent(currentUser.username), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ note: 'Backup (/images + SQL)' })
+                });
+                const data = await res.json();
+                if (!res.ok || !data || !data.success) {
+                    setSystemBackupsStatus((data && data.error) || 'Falha ao gerar backup.', 'error');
+                    return;
+                }
+                renderSystemBackupsList(data.backups || [], data.max_backups || 5);
+                const prunedNote = data.pruned_count > 0 ? ` (${data.pruned_count} antigo(s) removido(s) — limite de 5)` : '';
+                setSystemBackupsStatus(`Backup ${data.filename} criado: ${data.images_count || 0} imagem(ns) e ${data.tables_count || 0} tabela(s) SQL (${data.rows_count || 0} registro(s))!${prunedNote}`, 'success');
+                if (typeof showToast === 'function') {
+                    showToast(`Backup criado em backup/${data.filename}`, 'success');
+                }
+            } catch (e) {
+                setSystemBackupsStatus('Erro de comunicação ao gerar backup.', 'error');
+            } finally {
+                isSystemBackupBusy = false;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                    if (window.lucide) lucide.createIcons();
+                }
+            }
+        };
+
+        window.promptSystemBackupAction = function(action, idx) {
+            if (isSystemBackupBusy) return;
+            const bk = systemBackupsCache[idx];
+            if (!bk) return;
+            pendingSystemBackupAction = { action, filename: bk.filename, version: bk.version };
+            const box = document.getElementById('system-backups-confirm-box');
+            const titleEl = document.getElementById('system-backups-confirm-title');
+            const descEl = document.getElementById('system-backups-confirm-desc');
+            const execBtn = document.getElementById('system-backups-confirm-exec-btn');
+            if (!box || !titleEl || !descEl || !execBtn) return;
+
+            if (action === 'restore') {
+                titleEl.textContent = `Restaurar backup ${bk.filename}?`;
+                descEl.textContent = 'As imagens da pasta /images/* e todas as tabelas do banco de dados SQL serão restauradas a partir deste backup. Os arquivos PHP, config.php e suas pastas de músicas e vídeos não serão alterados.';
+                execBtn.textContent = 'Sim, Restaurar Agora';
+                execBtn.className = 'px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-black cursor-pointer transition';
+            } else {
+                titleEl.textContent = `Excluir backup ${bk.filename}?`;
+                descEl.textContent = 'O arquivo será removido permanentemente da pasta backup/.';
+                execBtn.textContent = 'Sim, Excluir';
+                execBtn.className = 'px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black cursor-pointer transition';
+            }
+            box.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.cancelSystemBackupAction = function() {
+            pendingSystemBackupAction = null;
+            const box = document.getElementById('system-backups-confirm-box');
+            if (box) box.classList.add('hidden');
+        };
+
+        window.executePendingSystemBackupAction = async function() {
+            if (!currentUser || currentUser.role !== 'admin' || !pendingSystemBackupAction || isSystemBackupBusy) return;
+            const { action, filename } = pendingSystemBackupAction;
+            const execBtn = document.getElementById('system-backups-confirm-exec-btn');
+            const origText = execBtn ? execBtn.textContent : 'Confirmar';
+            isSystemBackupBusy = true;
+            if (execBtn) {
+                execBtn.disabled = true;
+                execBtn.textContent = action === 'restore' ? 'Restaurando...' : 'Excluindo...';
+            }
+            setSystemBackupsStatus(action === 'restore' ? `Restaurando /images/* e banco SQL de ${filename}...` : `Excluindo ${filename}...`, 'info');
+
+            try {
+                const routeName = action === 'restore' ? 'system_backup_restore' : 'system_backup_delete';
+                const res = await fetch(API + '?route=' + routeName + '&admin_username=' + encodeURIComponent(currentUser.username), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename })
+                });
+                const data = await res.json();
+                if (!res.ok || !data || !data.success) {
+                    setSystemBackupsStatus((data && data.error) || 'Não foi possível concluir a operação.', 'error');
+                    return;
+                }
+                cancelSystemBackupAction();
+                if (action === 'restore') {
+                    const sqlPart = data.has_sql ? ` e ${data.restored_statements || 0} comando(s) SQL executados` : '';
+                    setSystemBackupsStatus(`Backup restaurado: ${data.restored_images || 0} imagem(ns)${sqlPart}. Recarregando...`, 'success');
+                    if (typeof showToast === 'function') {
+                        showToast('Imagens e banco SQL restaurados! Recarregando...', 'success');
+                    }
+                    setTimeout(() => window.location.reload(), 1600);
+                } else {
+                    renderSystemBackupsList(data.backups || [], data.max_backups || 5);
+                    setSystemBackupsStatus(`Backup ${filename} excluído da pasta backup/.`, 'success');
+                }
+            } catch (e) {
+                setSystemBackupsStatus('Erro de comunicação ao executar a ação no servidor.', 'error');
+            } finally {
+                isSystemBackupBusy = false;
+                if (execBtn) {
+                    execBtn.disabled = false;
+                    execBtn.textContent = origText;
+                }
+            }
+        };
+
+        // =====================================================
     
 
         // TOAST NOTIFICATIONS
@@ -12437,6 +15070,10 @@ async function deleteUser(username) {
             const baseUrl = window.location.href.split('?')[0].replace(/\/(index|mobile|api)\.php$/i, '').replace(/\/$/, '');
             const urlInput = document.getElementById('android-server-url-input');
             if (urlInput) urlInput.value = baseUrl;
+            const mobileApkLink = document.getElementById('apk-mobile-download-link');
+            const tvApkLink = document.getElementById('apk-tv-download-link');
+            if (mobileApkLink) mobileApkLink.href = baseUrl + '/phplayer.apk';
+            if (tvApkLink) tvApkLink.href = baseUrl + '/phplayertv.apk';
             modal.classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
             window.testAndroidApiPing();
@@ -12459,6 +15096,19 @@ async function deleteUser(username) {
             });
         };
 
+        function updateApkBadgeStatus(badgeId, apkInfo, fileName, accentClass) {
+            const el = document.getElementById(badgeId);
+            if (!el) return;
+            if (apkInfo && apkInfo.exists) {
+                const mb = apkInfo.size > 0 ? (apkInfo.size / (1024 * 1024)).toFixed(1) + ' MB' : '';
+                el.textContent = mb ? `${fileName} • ${mb}` : `${fileName} • Disponível`;
+                el.className = `px-2 py-0.5 rounded-md text-[10px] font-bold font-mono border ${accentClass}`;
+            } else {
+                el.textContent = `${fileName} (colocar na raiz)`;
+                el.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30';
+            }
+        }
+
         window.testAndroidApiPing = async function() {
             const badge = document.getElementById('android-api-ping-badge');
             const statsEl = document.getElementById('android-api-stats-text');
@@ -12476,6 +15126,20 @@ async function deleteUser(username) {
                     }
                     if (statsEl && data.stats) {
                         statsEl.textContent = `Endpoint ativo: ${data.api_url} • ${data.stats.tracks} músicas • ${data.stats.artists} artistas • ${data.stats.albums} álbuns`;
+                    }
+                    if (data.apks) {
+                        updateApkBadgeStatus(
+                            'apk-mobile-status-badge',
+                            data.apks.mobile,
+                            'phplayer.apk',
+                            'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                        );
+                        updateApkBadgeStatus(
+                            'apk-tv-status-badge',
+                            data.apks.tv,
+                            'phplayertv.apk',
+                            'bg-violet-500/15 text-violet-300 border-violet-500/30'
+                        );
                     }
                 } else {
                     if (badge) {
@@ -12496,6 +15160,4280 @@ async function deleteUser(username) {
             const serverUrl = urlInput ? urlInput.value.trim() : '';
             window.location.href = API + '?route=download_android_app&server_url=' + encodeURIComponent(serverUrl);
         };
+
+        window.downloadAndroidTvZip = function() {
+            const urlInput = document.getElementById('android-server-url-input');
+            const serverUrl = urlInput ? urlInput.value.trim() : '';
+            window.location.href = API + '?route=download_android_tv_app&server_url=' + encodeURIComponent(serverUrl);
+        };
+
+        // ============================================================
+        // MÓDULO VÍDEOS (SHOWS & CLIPES) - CONFIGURAÇÃO, SELETOR E PLAYER
+        // ============================================================
+        window.videosModuleState = {
+            config: {
+                shows_enabled: false,
+                clips_enabled: false,
+                shows_dir: 'shows',
+                clips_dir: 'clipes'
+            },
+            shows: { loaded: false, dirExists: true, artists: [], videos: [], selectedArtist: '', letter: 'ALL', mode: 'artists', renderedVideos: [] },
+            clips: { loaded: false, dirExists: true, artists: [], videos: [], selectedArtist: '', letter: 'ALL', mode: 'artists', renderedVideos: [] },
+            picker: { targetType: 'shows', currentPath: '', parentPath: '', recommendedValue: '', subdirs: [] },
+            player: { type: 'shows', playlist: [], currentIndex: -1 }
+        };
+
+        function formatVideoFileSize(bytes) {
+            const b = Number(bytes || 0);
+            if (!b || b <= 0) return '';
+            if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' GB';
+            if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
+            if (b >= 1024) return (b / 1024).toFixed(0) + ' KB';
+            return b + ' B';
+        }
+
+        function safeVideoMediaUrl(url) {
+            if (!url || typeof url !== 'string') return '';
+            const trimmed = url.trim();
+            if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('images/') || trimmed.startsWith('api.php?route=video_')) {
+                return trimmed;
+            }
+            return '';
+        }
+
+        function getVideoDomPrefix(type) {
+            return type === 'clips' ? 'clipes' : 'shows';
+        }
+
+        window.applyVideosSidebarVisibility = function(showsEnabled, clipsEnabled) {
+            const btnShows = document.getElementById('tab-btn-shows');
+            const btnClipes = document.getElementById('tab-btn-clipes');
+            if (btnShows) {
+                if (showsEnabled) btnShows.classList.remove('hidden');
+                else btnShows.classList.add('hidden');
+            }
+            if (btnClipes) {
+                if (clipsEnabled) btnClipes.classList.remove('hidden');
+                else btnClipes.classList.add('hidden');
+            }
+            if (!showsEnabled && activeTab === 'shows') {
+                setTab('dashboard');
+            }
+            if (!clipsEnabled && activeTab === 'clipes') {
+                setTab('dashboard');
+            }
+        };
+
+        window.loadVideosPublicConfig = async function() {
+            try {
+                const res = await fetch(API + '?route=videos_config');
+                if (!res.ok) return;
+                const data = await res.json();
+                if (data && data.success) {
+                    window.videosModuleState.config.shows_enabled = !!data.shows_enabled;
+                    window.videosModuleState.config.clips_enabled = !!data.clips_enabled;
+                    if (typeof data.shows_dir === 'string') window.videosModuleState.config.shows_dir = data.shows_dir;
+                    if (typeof data.clips_dir === 'string') window.videosModuleState.config.clips_dir = data.clips_dir;
+                    window.applyVideosSidebarVisibility(!!data.shows_enabled, !!data.clips_enabled);
+                }
+            } catch (e) {
+                console.warn('Falha ao carregar configuração do módulo Vídeos:', e);
+            }
+        };
+
+        function renderMediaDirStatusCards(data) {
+            if (!data) return;
+            const setBadge = (elId, exists) => {
+                const el = document.getElementById(elId);
+                if (!el) return;
+                if (exists) {
+                    el.className = 'text-[9px] font-bold text-emerald-400';
+                    el.textContent = '● Localizada';
+                } else {
+                    el.className = 'text-[9px] font-bold text-amber-400';
+                    el.textContent = '● Não encontrada';
+                }
+            };
+            const musicExists = !!data.music_exists;
+            const videosExists = !!(data.videos_exists || data.shows_dir_exists);
+            const clipsExists = !!(data.clips_exists || data.clips_dir_exists);
+
+            setBadge('cfg-media-music-badge', musicExists);
+            setBadge('cfg-media-videos-badge', videosExists);
+            setBadge('cfg-media-clips-badge', clipsExists);
+
+            const musicSt = document.getElementById('cfg-media-music-status');
+            const btnCreateMusic = document.getElementById('btn-create-media-music-dir');
+            if (musicSt) {
+                if (musicExists) {
+                    const foldersTxt = (typeof data.music_folders_count === 'number') ? `${data.music_folders_count} subpasta(s)` : 'Pronta para sincronizar';
+                    const realHint = data.music_real ? escapeHtml(data.music_real) : '';
+                    musicSt.innerHTML = `<span class="text-emerald-400 font-semibold">${escapeHtml(foldersTxt)}</span>` + (realHint ? `<span class="text-slate-500 font-mono truncate block" title="${realHint}">${realHint}</span>` : '');
+                    if (btnCreateMusic) btnCreateMusic.classList.add('hidden');
+                } else {
+                    musicSt.innerHTML = `<span class="text-amber-400 font-semibold">Pasta não localizada no servidor (${escapeHtml(data.music_dir || 'music')})</span>`;
+                    if (btnCreateMusic) btnCreateMusic.classList.remove('hidden');
+                }
+            }
+
+            const videosSt = document.getElementById('cfg-media-videos-status');
+            const btnCreateVideos = document.getElementById('btn-create-media-videos-dir');
+            if (videosSt) {
+                if (videosExists) {
+                    const sCnt = Number(data.shows_subdirs_count || 0);
+                    const aCnt = Number(data.shows_artists_count || 0);
+                    const vCnt = Number(data.shows_count || 0);
+                    const realHint = data.videos_real ? escapeHtml(data.videos_real) : '';
+                    videosSt.innerHTML = `<span class="text-emerald-400 font-semibold">${sCnt} subpasta(s) • ${aCnt} artista(s) • ${vCnt} show(s)</span>` + (realHint ? `<span class="text-slate-500 font-mono truncate block" title="${realHint}">${realHint}</span>` : '');
+                    if (btnCreateVideos) btnCreateVideos.classList.add('hidden');
+                } else {
+                    videosSt.innerHTML = `<span class="text-amber-400 font-semibold">Pasta não encontrada (${escapeHtml(data.videos_dir || data.shows_dir || 'shows')})</span>`;
+                    if (btnCreateVideos) btnCreateVideos.classList.remove('hidden');
+                }
+            }
+
+            const clipsSt = document.getElementById('cfg-media-clips-status');
+            const btnCreateClips = document.getElementById('btn-create-media-clips-dir');
+            if (clipsSt) {
+                if (clipsExists) {
+                    const sCnt = Number(data.clips_subdirs_count || 0);
+                    const aCnt = Number(data.clips_artists_count || 0);
+                    const cCnt = Number(data.clips_count || 0);
+                    const realHint = data.clips_real ? escapeHtml(data.clips_real) : '';
+                    clipsSt.innerHTML = `<span class="text-emerald-400 font-semibold">${sCnt} subpasta(s) • ${aCnt} artista(s) • ${cCnt} clipe(s)</span>` + (realHint ? `<span class="text-slate-500 font-mono truncate block" title="${realHint}">${realHint}</span>` : '');
+                    if (btnCreateClips) btnCreateClips.classList.add('hidden');
+                } else {
+                    clipsSt.innerHTML = `<span class="text-amber-400 font-semibold">Pasta não encontrada (${escapeHtml(data.clips_dir || 'clipes')})</span>`;
+                    if (btnCreateClips) btnCreateClips.classList.remove('hidden');
+                }
+            }
+            lucide.createIcons();
+        }
+
+        function showMediaDirsFeedback(sourceTab, ok, message) {
+            const fb = document.getElementById(sourceTab === 'files' ? 'fm-dirs-feedback' : 'cfg-media-dirs-feedback');
+            if (!fb) return;
+            fb.className = ok
+                ? 'p-3 rounded-xl text-xs font-semibold border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 flex items-center gap-2'
+                : 'p-3 rounded-xl text-xs font-semibold border border-rose-500/30 bg-rose-500/10 text-rose-300 flex items-center gap-2';
+            fb.innerHTML = `<i data-lucide="${ok ? 'check-circle-2' : 'alert-circle'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            fb.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        window.loadVideosConfigUI = async function() {
+            await window.loadMediaDirectoriesUI();
+        };
+
+        window.openVideosSettingsFromTab = function() {
+            setTab('config');
+            setConfigSubTab('media');
+        };
+
+        // --- SELETOR INTERATIVO DE PASTAS DO SERVIDOR (MUSIC, VÍDEOS/SHOWS E CLIPES) ---
+        function applyPickedFolderToInputs(targetType, selectedVal) {
+            const val = (selectedVal || '').trim();
+            if (targetType === 'music') {
+                ['cfg-media-music-dir', 'fm-music-dir-input'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = val;
+                });
+            } else if (targetType === 'clips') {
+                ['cfg-media-clips-dir', 'fm-clips-dir-input'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = val;
+                });
+            } else {
+                ['cfg-media-videos-dir', 'fm-videos-dir-input'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = val;
+                });
+            }
+        }
+
+        function getInitialFolderValueForType(targetType) {
+            const candidates = targetType === 'music'
+                ? ['cfg-media-music-dir', 'fm-music-dir-input']
+                : (targetType === 'clips'
+                    ? ['cfg-media-clips-dir', 'fm-clips-dir-input']
+                    : ['cfg-media-videos-dir', 'fm-videos-dir-input']);
+            for (const id of candidates) {
+                const el = document.getElementById(id);
+                if (el && el.value.trim()) return el.value.trim();
+            }
+            return '';
+        }
+
+        window.openVideoFolderPicker = async function(targetType, autoSaveAfterPick = true) {
+            const normTarget = targetType === 'music' ? 'music' : (targetType === 'clips' ? 'clips' : 'shows');
+            window.videosModuleState.picker.targetType = normTarget;
+            window.videosModuleState.picker.autoSaveAfterPick = (autoSaveAfterPick !== false);
+            const titleEl = document.getElementById('video-picker-title');
+            if (titleEl) {
+                if (normTarget === 'music') titleEl.textContent = 'Selecionar Pasta de Músicas (music)';
+                else if (normTarget === 'clips') titleEl.textContent = 'Selecionar Pasta de Clipes (PASTADECLIPS)';
+                else titleEl.textContent = 'Selecionar Pasta de Vídeos / Shows (PASTADESHOWS)';
+            }
+            const modal = document.getElementById('video-folder-picker-modal');
+            if (modal) modal.classList.remove('hidden');
+            const initialPath = getInitialFolderValueForType(normTarget);
+            await window.browseVideoPickerPath(initialPath);
+        };
+
+        window.openQuickDirSelectorFromFiles = async function(targetType) {
+            await window.loadMediaDirectoriesUI();
+            await window.openVideoFolderPicker(targetType, true);
+        };
+
+        window.toggleFileManagerDirsPanel = function() {
+            const panel = document.getElementById('file-manager-dirs-panel');
+            if (!panel) return;
+            const willOpen = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden');
+            if (willOpen) {
+                window.loadMediaDirectoriesUI();
+            }
+            lucide.createIcons();
+        };
+
+        function renderMediaFfmpegStatusUI(data) {
+            if (!data) return;
+            const inp = document.getElementById('cfg-media-ffmpeg-path');
+            const badge = document.getElementById('cfg-media-ffmpeg-badge');
+            const st = document.getElementById('cfg-media-ffmpeg-status');
+            if (inp && typeof data.ffmpeg_path === 'string') {
+                inp.value = data.ffmpeg_path;
+            }
+            if (badge && st) {
+                if (data.ffmpeg_available) {
+                    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35';
+                    badge.textContent = data.ffprobe_available ? 'FFmpeg + FFprobe ativos' : 'FFmpeg ativo';
+                    const resolved = data.ffmpeg_resolved ? ` (${data.ffmpeg_resolved})` : '';
+                    st.className = 'text-[10px] text-emerald-300/90 leading-relaxed';
+                    st.textContent = `Conversão automática AC-3 / E-AC-3 / DTS → AAC pronta no servidor${resolved}.`;
+                } else {
+                    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35';
+                    badge.textContent = 'FFmpeg indisponível';
+                    st.className = 'text-[10px] text-amber-300/90 leading-relaxed';
+                    st.textContent = data.ffmpeg_reason || 'FFmpeg não encontrado no servidor PHP. Instale o FFmpeg ou informe o caminho do executável ao lado.';
+                }
+            }
+        }
+
+        window.loadMediaDirectoriesUI = async function() {
+            try {
+                const res = await fetch(API + '?route=media_dirs_config');
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!data || !data.success) return;
+
+                applyPickedFolderToInputs('music', data.music_dir || 'music');
+                applyPickedFolderToInputs('shows', data.videos_dir || 'shows');
+                applyPickedFolderToInputs('clips', data.clips_dir || 'clipes');
+
+                const chkShows = document.getElementById('cfg-videos-shows-enabled');
+                const chkClips = document.getElementById('cfg-videos-clips-enabled');
+                if (chkShows) chkShows.checked = !!data.shows_enabled;
+                if (chkClips) chkClips.checked = !!data.clips_enabled;
+
+                window.videosModuleState.config = {
+                    shows_enabled: !!data.shows_enabled,
+                    clips_enabled: !!data.clips_enabled,
+                    shows_dir: data.videos_dir || 'shows',
+                    clips_dir: data.clips_dir || 'clipes'
+                };
+                window.applyVideosSidebarVisibility(!!data.shows_enabled, !!data.clips_enabled);
+                renderMediaDirStatusCards(data);
+                renderMediaFfmpegStatusUI(data);
+            } catch (e) {
+                console.warn('Falha ao carregar diretórios de mídia:', e);
+            }
+        };
+
+        window.toggleVideoTabEnabled = async function(type, isChecked) {
+            const payload = type === 'clips'
+                ? { clips_enabled: !!isChecked }
+                : { shows_enabled: !!isChecked };
+            await window.saveMediaDirectoriesConfig('media', {}, payload);
+        };
+
+        window.saveMediaDirectoriesConfig = async function(sourceTab = 'media', extraFlags = {}, partialOverride = null) {
+            const effectiveTab = sourceTab || (configActiveSubTab === 'files' ? 'files' : 'media');
+            let payload = {};
+            if (partialOverride && typeof partialOverride === 'object') {
+                payload = Object.assign({}, partialOverride, extraFlags);
+            } else {
+                const musicDir = (
+                    (effectiveTab === 'files' ? document.getElementById('fm-music-dir-input')?.value : document.getElementById('cfg-media-music-dir')?.value)
+                    || document.getElementById('cfg-media-music-dir')?.value
+                    || document.getElementById('fm-music-dir-input')?.value
+                    || 'music'
+                ).trim() || 'music';
+                const videosDir = (
+                    (effectiveTab === 'files' ? document.getElementById('fm-videos-dir-input')?.value : document.getElementById('cfg-media-videos-dir')?.value)
+                    || document.getElementById('cfg-media-videos-dir')?.value
+                    || document.getElementById('fm-videos-dir-input')?.value
+                    || 'shows'
+                ).trim() || 'shows';
+                const clipsDir = (
+                    (effectiveTab === 'files' ? document.getElementById('fm-clips-dir-input')?.value : document.getElementById('cfg-media-clips-dir')?.value)
+                    || document.getElementById('cfg-media-clips-dir')?.value
+                    || document.getElementById('fm-clips-dir-input')?.value
+                    || 'clipes'
+                ).trim() || 'clipes';
+
+                payload = Object.assign({
+                    music_dir: musicDir,
+                    videos_dir: videosDir,
+                    clips_dir: clipsDir
+                }, extraFlags);
+
+                const ffmpegInp = document.getElementById('cfg-media-ffmpeg-path');
+                if (ffmpegInp) payload.ffmpeg_path = ffmpegInp.value.trim();
+
+                const chkShows = document.getElementById('cfg-videos-shows-enabled');
+                const chkClips = document.getElementById('cfg-videos-clips-enabled');
+                if (chkShows) payload.shows_enabled = !!chkShows.checked;
+                if (chkClips) payload.clips_enabled = !!chkClips.checked;
+            }
+
+            try {
+                const res = await fetch(API + '?route=media_dirs_config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data && data.success) {
+                    applyPickedFolderToInputs('music', data.music_dir);
+                    applyPickedFolderToInputs('shows', data.videos_dir);
+                    applyPickedFolderToInputs('clips', data.clips_dir);
+
+                    const chkShows = document.getElementById('cfg-videos-shows-enabled');
+                    const chkClips = document.getElementById('cfg-videos-clips-enabled');
+                    if (chkShows) chkShows.checked = !!data.shows_enabled;
+                    if (chkClips) chkClips.checked = !!data.clips_enabled;
+
+                    window.videosModuleState.config = {
+                        shows_enabled: !!data.shows_enabled,
+                        clips_enabled: !!data.clips_enabled,
+                        shows_dir: data.videos_dir || 'shows',
+                        clips_dir: data.clips_dir || 'clipes'
+                    };
+                    window.videosModuleState.shows.loaded = false;
+                    window.videosModuleState.clips.loaded = false;
+                    window.applyVideosSidebarVisibility(!!data.shows_enabled, !!data.clips_enabled);
+                    renderMediaDirStatusCards(data);
+                    renderMediaFfmpegStatusUI(data);
+
+                    if (typeof loadMusicFolders === 'function') loadMusicFolders();
+                    if (configActiveSubTab === 'files' || effectiveTab === 'files') {
+                        loadFileManager('');
+                    }
+                    showMediaDirsFeedback(effectiveTab, true, data.message || 'Configurações e diretórios salvos com sucesso!');
+                    return data;
+                } else {
+                    showMediaDirsFeedback(effectiveTab, false, (data && data.error) || 'Erro ao salvar diretórios.');
+                }
+            } catch (e) {
+                showMediaDirsFeedback(effectiveTab, false, 'Erro de conexão ao salvar diretórios.');
+            }
+            return null;
+        };
+
+        window.scanMediaFolder = async function(targetType = 'all', btn = null) {
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i> Escaneando...';
+                lucide.createIcons();
+            }
+            try {
+                // Garantir que os caminhos digitados sejam salvos antes de escanear
+                const saved = await window.saveMediaDirectoriesConfig('media');
+                const messages = [];
+
+                if (targetType === 'music' || targetType === 'all') {
+                    const scanRes = await fetch(API + '?route=scan', { method: 'POST' });
+                    const scanData = await scanRes.json();
+                    if (scanData && scanData.success) {
+                        const dupTxt = Number(scanData.duplicates_removed || 0) > 0 ? `, ${Number(scanData.duplicates_removed || 0)} duplicidade(s) removida(s)` : '';
+                        messages.push(`Músicas: ${Number(scanData.count || 0)} nova(s)${dupTxt}, ${Number(scanData.total || 0)} no catálogo`);
+                        if (typeof loadData === 'function') await loadData();
+                        if (typeof loadMusicFolders === 'function') await loadMusicFolders();
+                    } else {
+                        messages.push('Músicas: falha ao sincronizar');
+                    }
+                }
+
+                if (targetType === 'shows' || targetType === 'clips' || targetType === 'all') {
+                    const vType = targetType === 'all' ? 'all' : targetType;
+                    const vRes = await fetch(API + '?route=videos_scan&type=' + encodeURIComponent(vType), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            type: vType,
+                            videos_dir: (document.getElementById('cfg-media-videos-dir')?.value || '').trim(),
+                            clips_dir: (document.getElementById('cfg-media-clips-dir')?.value || '').trim()
+                        })
+                    });
+                    const vData = await vRes.json();
+                    if (vData && vData.success) {
+                        if (vType === 'all' || vType === 'shows') {
+                            window.videosModuleState.shows.loaded = false;
+                            if (vData.shows_dir_exists) {
+                                messages.push(`Shows: ${Number(vData.shows_subdirs_count || 0)} subpasta(s), ${Number(vData.shows_artists_count || 0)} artista(s), ${Number(vData.shows_count || 0)} vídeo(s)`);
+                            } else {
+                                messages.push(`Shows: pasta não encontrada (${vData.videos_dir || ''})`);
+                            }
+                        }
+                        if (vType === 'all' || vType === 'clips') {
+                            window.videosModuleState.clips.loaded = false;
+                            if (vData.clips_dir_exists) {
+                                messages.push(`Clipes: ${Number(vData.clips_subdirs_count || 0)} subpasta(s), ${Number(vData.clips_artists_count || 0)} artista(s), ${Number(vData.clips_count || 0)} vídeo(s)`);
+                            } else {
+                                messages.push(`Clipes: pasta não encontrada (${vData.clips_dir || ''})`);
+                            }
+                        }
+                    }
+                }
+
+                await window.loadMediaDirectoriesUI();
+                const allOk = !messages.some(m => m.includes('não encontrada') || m.includes('falha'));
+                showMediaDirsFeedback('media', allOk, 'Escaneamento concluído — ' + (messages.join(' | ') || (saved && saved.message) || 'OK'));
+            } catch (e) {
+                showMediaDirsFeedback('media', false, 'Erro de rede durante o escaneamento das pastas.');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                    lucide.createIcons();
+                }
+            }
+        };
+
+        window.createMediaDirectoryQuick = async function(rootKey) {
+            const flags = {};
+            if (rootKey === 'music') flags.create_music_dir = true;
+            else if (rootKey === 'videos' || rootKey === 'shows') flags.create_videos_dir = true;
+            else if (rootKey === 'clipes' || rootKey === 'clips') flags.create_clips_dir = true;
+            const srcTab = (configActiveSubTab === 'files') ? 'files' : 'media';
+            await window.saveMediaDirectoriesConfig(srcTab, flags);
+        };
+
+        window.closeVideoFolderPicker = function() {
+            const modal = document.getElementById('video-folder-picker-modal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        window.browseVideoPickerPath = async function(pathStr) {
+            const listEl = document.getElementById('video-picker-list');
+            const shortcutsEl = document.getElementById('video-picker-shortcuts');
+            const curInput = document.getElementById('video-picker-current-path');
+            const selLabel = document.getElementById('video-picker-selected-label');
+            const upBtn = document.getElementById('video-picker-up-btn');
+            if (listEl) {
+                listEl.innerHTML = '<div class="py-12 text-center text-xs text-slate-500 flex flex-col items-center gap-2"><i data-lucide="loader" class="w-5 h-5 animate-spin text-violet-400"></i>Listando pastas do servidor...</div>';
+                lucide.createIcons();
+            }
+            try {
+                const res = await fetch(API + '?route=videos_browse_dirs&path=' + encodeURIComponent(pathStr || ''));
+                const data = await res.json();
+                if (!data || !data.success) {
+                    if (listEl) listEl.innerHTML = `<div class="py-10 text-center text-xs text-rose-400">${escapeHtml((data && data.error) || 'Sem permissão para listar pastas.')}</div>`;
+                    return;
+                }
+                window.videosModuleState.picker.currentPath = data.current_path || '';
+                window.videosModuleState.picker.parentPath = data.parent_path || '';
+                window.videosModuleState.picker.recommendedValue = data.recommended_value || data.current_path || '';
+                window.videosModuleState.picker.subdirs = Array.isArray(data.subdirs) ? data.subdirs : [];
+                window.videosModuleState.picker.shortcuts = Array.isArray(data.shortcuts) ? data.shortcuts : [];
+
+                if (curInput) curInput.value = data.current_path || '';
+                if (selLabel) selLabel.textContent = window.videosModuleState.picker.recommendedValue;
+                if (upBtn) upBtn.disabled = !data.parent_path;
+
+                if (shortcutsEl) {
+                    shortcutsEl.innerHTML = window.videosModuleState.picker.shortcuts.map((sc, idx) =>
+                        `<button type="button" onclick="openVideoPickerShortcut(${idx})" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[10px] font-bold text-slate-300 hover:text-white cursor-pointer transition">${escapeHtml(sc.label)}</button>`
+                    ).join('');
+                }
+
+                if (listEl) {
+                    const subdirs = window.videosModuleState.picker.subdirs;
+                    if (subdirs.length === 0) {
+                        listEl.innerHTML = '<div class="py-10 text-center text-xs text-slate-500 italic">Nenhuma subpasta neste diretório. Você pode selecionar esta pasta ou criar uma nova subpasta acima.</div>';
+                    } else {
+                        listEl.innerHTML = subdirs.map((d, idx) => `
+                            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl hover:bg-slate-900/90 border border-transparent hover:border-slate-800 transition group">
+                                <button type="button" onclick="enterVideoPickerDir(${idx})" class="flex-1 flex items-center gap-2.5 text-left min-w-0 cursor-pointer">
+                                    <i data-lucide="folder" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                                    <span class="text-xs font-semibold text-slate-200 group-hover:text-white truncate">${escapeHtml(d.name)}</span>
+                                </button>
+                                <button type="button" onclick="selectVideoPickerDirDirectly(${idx})" class="px-2.5 py-1 rounded-lg bg-violet-500/15 hover:bg-violet-500/30 text-violet-300 border border-violet-500/25 text-[10px] font-bold cursor-pointer transition shrink-0">
+                                    Selecionar
+                                </button>
+                            </div>
+                        `).join('');
+                    }
+                }
+                lucide.createIcons();
+            } catch (e) {
+                if (listEl) listEl.innerHTML = '<div class="py-10 text-center text-xs text-rose-400">Erro de rede ao explorar diretórios.</div>';
+            }
+        };
+
+        window.openVideoPickerShortcut = function(idx) {
+            const sc = (window.videosModuleState.picker.shortcuts || [])[idx];
+            if (sc && sc.path) window.browseVideoPickerPath(sc.path);
+        };
+
+        window.enterVideoPickerDir = function(idx) {
+            const d = (window.videosModuleState.picker.subdirs || [])[idx];
+            if (d && d.path) window.browseVideoPickerPath(d.path);
+        };
+
+        async function commitPickedDirectory(targetType, chosenPath) {
+            const val = (chosenPath || '').trim();
+            if (!val) return;
+            applyPickedFolderToInputs(targetType, val);
+            window.closeVideoFolderPicker();
+            const partial = {};
+            if (targetType === 'music') partial.music_dir = val;
+            else if (targetType === 'clips') partial.clips_dir = val;
+            else partial.videos_dir = val;
+            const srcTab = (configActiveSubTab === 'files') ? 'files' : 'media';
+            await window.saveMediaDirectoriesConfig(srcTab, {}, partial);
+        }
+
+        window.selectVideoPickerDirDirectly = async function(idx) {
+            const d = (window.videosModuleState.picker.subdirs || [])[idx];
+            if (!d) return;
+            const targetType = window.videosModuleState.picker.targetType;
+            await commitPickedDirectory(targetType, d.relative_path || d.path);
+        };
+
+        window.goUpVideoPickerDir = function() {
+            const parent = window.videosModuleState.picker.parentPath;
+            if (parent) window.browseVideoPickerPath(parent);
+        };
+
+        window.createFolderInVideoPicker = async function() {
+            const inp = document.getElementById('video-picker-new-folder-name');
+            const name = (inp ? inp.value : '').trim();
+            if (!name) return;
+            try {
+                const res = await fetch(API + '?route=videos_create_dir', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        parent_path: window.videosModuleState.picker.currentPath,
+                        folder_name: name
+                    })
+                });
+                const data = await res.json();
+                if (data && data.success) {
+                    if (inp) inp.value = '';
+                    await window.browseVideoPickerPath(data.path || window.videosModuleState.picker.currentPath);
+                } else {
+                    alert((data && data.error) || 'Não foi possível criar a pasta.');
+                }
+            } catch (e) {
+                alert('Erro ao criar pasta no servidor.');
+            }
+        };
+
+        window.confirmVideoFolderPicker = async function() {
+            const targetType = window.videosModuleState.picker.targetType;
+            const curInputVal = (document.getElementById('video-picker-current-path')?.value || '').trim();
+            const currentPath = (window.videosModuleState.picker.currentPath || '').trim();
+            let chosen = window.videosModuleState.picker.recommendedValue || currentPath;
+            if (curInputVal && curInputVal !== currentPath) {
+                chosen = curInputVal;
+            }
+            await commitPickedDirectory(targetType, chosen);
+        };
+
+        // --- BIBLIOTECA DE SHOWS E CLIPES ---
+        window.loadVideosLibrary = async function(type, forceRefresh = false) {
+            const normType = type === 'clips' ? 'clips' : 'shows';
+            const prefix = getVideoDomPrefix(normType);
+            const state = window.videosModuleState[normType];
+            if (state.loaded && !forceRefresh) {
+                window.renderVideosView(normType);
+                return;
+            }
+            const loadingEl = document.getElementById(prefix + '-loading');
+            const emptyEl = document.getElementById(prefix + '-empty');
+            const gridEl = document.getElementById(prefix + '-grid');
+            if (loadingEl) loadingEl.classList.remove('hidden');
+            if (emptyEl) emptyEl.classList.add('hidden');
+            if (gridEl) gridEl.innerHTML = '';
+            lucide.createIcons();
+
+            try {
+                const res = await fetch(API + '?route=videos_list&type=' + encodeURIComponent(normType));
+                const data = await res.json();
+                if (data && data.success) {
+                    state.loaded = true;
+                    state.dirExists = !!data.dir_exists;
+                    state.artists = Array.isArray(data.artists) ? data.artists : [];
+                    state.videos = Array.isArray(data.videos) ? data.videos : [];
+                    if (state.selectedArtist && !state.artists.some(a => a.name === state.selectedArtist)) {
+                        state.selectedArtist = '';
+                    }
+                } else {
+                    state.loaded = false;
+                    state.dirExists = false;
+                    state.artists = [];
+                    state.videos = [];
+                }
+            } catch (e) {
+                state.loaded = false;
+                state.artists = [];
+                state.videos = [];
+            } finally {
+                if (loadingEl) loadingEl.classList.add('hidden');
+                window.renderVideosView(normType);
+            }
+        };
+
+        window.setVideosViewMode = function(type, mode) {
+            const normType = type === 'clips' ? 'clips' : 'shows';
+            const state = window.videosModuleState[normType];
+            state.mode = mode === 'all' ? 'all' : 'artists';
+            if (state.mode === 'all') state.selectedArtist = '';
+            const prefix = getVideoDomPrefix(normType);
+            const accent = normType === 'clips' ? 'bg-fuchsia-600' : 'bg-violet-600';
+            const btnArtists = document.getElementById(prefix + '-mode-artists');
+            const btnAll = document.getElementById(prefix + '-mode-all');
+            if (btnArtists && btnAll) {
+                if (state.mode === 'artists') {
+                    btnArtists.className = `px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${accent} text-white cursor-pointer transition`;
+                    btnAll.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer transition';
+                } else {
+                    btnAll.className = `px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${accent} text-white cursor-pointer transition`;
+                    btnArtists.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white cursor-pointer transition';
+                }
+            }
+            window.renderVideosView(normType);
+        };
+
+        window.setVideosLetterFilter = function(type, letter) {
+            const normType = type === 'clips' ? 'clips' : 'shows';
+            window.videosModuleState[normType].letter = letter || 'ALL';
+            window.videosModuleState[normType].selectedArtist = '';
+            window.renderVideosView(normType);
+        };
+
+        window.filterVideosView = function(type) {
+            window.renderVideosView(type === 'clips' ? 'clips' : 'shows');
+        };
+
+        window.openVideoArtistByIndex = function(type, artistIdx) {
+            const normType = type === 'clips' ? 'clips' : 'shows';
+            const state = window.videosModuleState[normType];
+            const artistObj = (state.filteredArtists || [])[artistIdx];
+            if (!artistObj) return;
+            state.selectedArtist = artistObj.name;
+            window.renderVideosView(normType);
+        };
+
+        window.clearVideoSelectedArtist = function(type) {
+            const normType = type === 'clips' ? 'clips' : 'shows';
+            window.videosModuleState[normType].selectedArtist = '';
+            window.renderVideosView(normType);
+        };
+
+        window.renderVideosView = function(type) {
+            const normType = type === 'clips' ? 'clips' : 'shows';
+            const prefix = getVideoDomPrefix(normType);
+            const state = window.videosModuleState[normType];
+            const isClips = normType === 'clips';
+            const unitLabel = isClips ? 'clipe' : 'show';
+            const pluralLabel = isClips ? 'clipes' : 'shows';
+            const accentText = isClips ? 'text-fuchsia-400' : 'text-violet-400';
+            const accentBg = isClips ? 'bg-fuchsia-600' : 'bg-violet-600';
+            const accentBorder = isClips ? 'hover:border-fuchsia-500/40' : 'hover:border-violet-500/40';
+
+            const statsBadge = document.getElementById(prefix + '-stats-badge');
+            if (statsBadge) {
+                statsBadge.textContent = `${state.artists.length} artista(s) • ${state.videos.length} ${pluralLabel}`;
+            }
+
+            const query = window.normalizeArtistSearchText(document.getElementById(prefix + '-search-input')?.value || '');
+            const alphaBar = document.getElementById(prefix + '-alphabet-bar');
+            const breadcrumb = document.getElementById(prefix + '-artist-breadcrumb');
+            const emptyEl = document.getElementById(prefix + '-empty');
+            const emptyTitle = document.getElementById(prefix + '-empty-title');
+            const emptyDesc = document.getElementById(prefix + '-empty-desc');
+            const gridEl = document.getElementById(prefix + '-grid');
+
+            // Renderizar barra alfabética
+            if (alphaBar) {
+                if (state.mode === 'artists' && !state.selectedArtist) {
+                    alphaBar.classList.remove('hidden');
+                    const letters = ['ALL', '#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')];
+                    alphaBar.innerHTML = letters.map(l => {
+                        const active = state.letter === l;
+                        const label = l === 'ALL' ? 'TODOS' : l;
+                        return `<button type="button" onclick="setVideosLetterFilter('${normType}', '${l}')" class="px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer transition ${active ? `${accentBg} text-white` : 'text-slate-400 hover:text-white hover:bg-slate-800'}">${label}</button>`;
+                    }).join('');
+                } else {
+                    alphaBar.classList.add('hidden');
+                }
+            }
+
+            if (!gridEl) return;
+
+            const isAdminUser = !!(typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin');
+
+            // Modo 1: Lista de Vídeos (Artista selecionado OU Modo "Todos")
+            if (state.selectedArtist || state.mode === 'all') {
+                let videosToRender = state.videos;
+                if (state.selectedArtist) {
+                    const artObj = state.artists.find(a => window.isSameArtistName(a.name, state.selectedArtist));
+                    videosToRender = artObj ? artObj.videos : [];
+                    if (breadcrumb) {
+                        breadcrumb.classList.remove('hidden');
+                        const tEl = document.getElementById(prefix + '-selected-artist-title');
+                        const cEl = document.getElementById(prefix + '-selected-artist-count');
+                        if (tEl) tEl.textContent = state.selectedArtist;
+                        if (cEl) cEl.textContent = `${videosToRender.length} ${videosToRender.length === 1 ? unitLabel : pluralLabel}`;
+                    }
+                } else if (breadcrumb) {
+                    breadcrumb.classList.add('hidden');
+                }
+
+                if (query) {
+                    videosToRender = videosToRender.filter(v =>
+                        window.normalizeArtistSearchText(v.title).includes(query) ||
+                        window.normalizeArtistSearchText(v.artist).includes(query) ||
+                        window.normalizeArtistSearchText(v.file_name).includes(query)
+                    );
+                }
+
+                state.renderedVideos = videosToRender;
+                if (videosToRender.length === 0) {
+                    gridEl.innerHTML = '';
+                    if (emptyEl) emptyEl.classList.remove('hidden');
+                    if (emptyTitle) emptyTitle.textContent = !state.dirExists ? 'Pasta não localizada no servidor' : `Nenhum ${unitLabel} encontrado`;
+                    if (emptyDesc) {
+                        emptyDesc.innerHTML = !state.dirExists
+                            ? `A pasta configurada para ${pluralLabel} ainda não existe no servidor. Configure ou crie a pasta em <strong>Configurações → Sincronização e Mídia</strong>.`
+                            : `Organize seus vídeos seguindo o esquema <span class="font-mono text-slate-300">${isClips ? 'PASTADECLIPS/ARTISTAS/CLIPES.EXT' : 'PASTADESHOWS/ARTISTAS/SHOW.EXT'}</span>.`;
+                    }
+                } else {
+                    if (emptyEl) emptyEl.classList.add('hidden');
+                    gridEl.className = isClips
+                        ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 pb-12'
+                        : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5 pb-12';
+                    const uNameForThumb = (currentUser && currentUser.username) ? currentUser.username : '';
+                    const pendingAutoFrames = [];
+                    gridEl.innerHTML = videosToRender.map((v, idx) => {
+                        let posterUrl = safeVideoMediaUrl(v.poster);
+                        if (posterUrl && posterUrl.startsWith('api.php?route=video_') && uNameForThumb && !posterUrl.includes('admin_username=')) {
+                            posterUrl += '&admin_username=' + encodeURIComponent(uNameForThumb);
+                        }
+                        const fallbackPoster = safeVideoMediaUrl(v.fallback_poster || '');
+                        const sizeStr = formatVideoFileSize(v.size);
+                        const isShowDvd = !isClips;
+                        const mediaAspectCls = isShowDvd ? 'aspect-[5/7]' : 'aspect-video';
+                        const playOverlayCls = isShowDvd
+                            ? 'absolute inset-0 bg-black/0 group-hover:bg-black/35 transition flex items-center justify-center'
+                            : 'absolute inset-0 bg-black/35 group-hover:bg-black/20 transition flex items-center justify-center';
+                        const playBtnVisibility = isShowDvd
+                            ? 'opacity-90 sm:opacity-0 sm:group-hover:opacity-100'
+                            : '';
+                        const frameBoxId = `vid-poster-box-${normType}-${idx}`;
+                        if (!posterUrl && v.needs_auto_frame) {
+                            pendingAutoFrames.push({ type: normType, idx, boxId: frameBoxId });
+                        }
+                        const initialDisplayUrl = posterUrl || fallbackPoster;
+                        return `
+                            <div onclick="openVideoPlayerByIndex('${normType}', ${idx})" class="group bg-slate-950/60 border border-slate-900 ${accentBorder} ${isShowDvd ? 'rounded-xl' : 'rounded-2xl'} overflow-hidden cursor-pointer transition flex flex-col shadow-lg hover:-translate-y-0.5">
+                                <div id="${frameBoxId}" class="relative ${mediaAspectCls} bg-slate-900 overflow-hidden flex items-center justify-center">
+                                    ${initialDisplayUrl
+                                        ? `<img src="${escapeHtml(initialDisplayUrl)}" alt="${escapeHtml(v.title)}" class="w-full h-full object-cover object-center group-hover:scale-105 transition duration-500" loading="lazy" onerror="handleAutoVideoFrameImgError(this, '${normType}', ${idx}, '${frameBoxId}')">`
+                                        : `<div class="w-full h-full bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900 flex flex-col items-center justify-center gap-2"><i data-lucide="${isClips ? 'clapperboard' : 'disc-3'}" class="w-10 h-10 ${accentText} opacity-40"></i>${isShowDvd ? '<span class="text-[9px] font-black uppercase tracking-[0.2em] text-slate-600">DVD</span>' : ''}</div>`
+                                    }
+                                    ${isShowDvd ? `<div class="pointer-events-none absolute inset-y-0 left-0 w-2.5 bg-gradient-to-r from-black/55 via-white/15 to-transparent border-r border-white/10"></div><div class="pointer-events-none absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-white/10 to-transparent"></div>` : ''}
+                                    <div class="${playOverlayCls}">
+                                        <div class="w-12 h-12 rounded-full ${accentBg} text-white flex items-center justify-center shadow-xl transform group-hover:scale-110 transition ${playBtnVisibility}">
+                                            <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>
+                                        </div>
+                                    </div>
+                                    ${isAdminUser ? `<div class="absolute top-2.5 left-2.5 z-10 flex flex-wrap items-center gap-1 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition"><button type="button" onclick="event.stopPropagation(); openVideoCoverPickerByVideoIdx('${normType}', ${idx})" class="px-2 py-1 rounded-lg bg-black/80 hover:bg-sky-500 text-white hover:text-slate-950 border border-white/15 text-[10px] font-bold flex items-center gap-1 cursor-pointer shadow-lg" title="Selecionar capa do ${unitLabel}"><i data-lucide="image" class="w-3 h-3"></i> Capa</button>${isShowDvd ? `<button type="button" onclick="event.stopPropagation(); openVideoPlayerByIndex('shows', ${idx}, { openChapters: true })" class="px-2 py-1 rounded-lg bg-black/80 hover:bg-violet-500 text-violet-200 hover:text-white border border-violet-400/25 text-[10px] font-bold flex items-center gap-1 cursor-pointer shadow-lg" title="Gerenciar capítulos do show"><i data-lucide="list-video" class="w-3 h-3"></i> Cap.</button>` : ''}<button type="button" onclick="event.stopPropagation(); openVideoMp4ConverterByVideoIdx('${normType}', ${idx})" class="px-2 py-1 rounded-lg bg-black/80 hover:bg-emerald-500 ${String(v.ext || '').toUpperCase() === 'MP4' ? 'text-slate-200 border-white/15' : 'text-emerald-300 border-emerald-400/35'} hover:text-slate-950 border text-[10px] font-bold flex items-center gap-1 cursor-pointer shadow-lg" title="Converter este vídeo para MP4 (FFmpeg)"><i data-lucide="film" class="w-3 h-3"></i> MP4</button></div>` : ''}
+                                    <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/75 border border-white/10 text-[9px] font-mono font-bold text-white">${escapeHtml(v.ext || 'MP4')}</span>
+                                    ${isShowDvd && Number(v.chapters_count) > 0 ? `<span data-show-chapters-badge="${idx}" class="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-violet-600/85 border border-violet-300/25 text-[9px] font-bold text-white inline-flex items-center gap-1 shadow"><i data-lucide="list-video" class="w-2.5 h-2.5"></i> ${Number(v.chapters_count)} cap.</span>` : ''}
+                                    ${sizeStr ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/75 text-[9px] font-mono text-slate-300">${escapeHtml(sizeStr)}</span>` : ''}
+                                </div>
+                                <div class="p-3 space-y-1 flex-1 flex flex-col justify-between">
+                                    <h4 class="text-xs font-extrabold text-white line-clamp-2 leading-snug group-hover:text-sky-300 transition">${escapeHtml(v.title)}</h4>
+                                    <div class="flex items-center justify-between gap-2 pt-1">
+                                        <span class="text-[11px] font-semibold ${accentText} truncate">${escapeHtml(v.artist)}</span>
+                                        ${v.subfolder ? `<span class="text-[9px] text-slate-500 font-mono truncate max-w-[45%]">${escapeHtml(v.subfolder)}</span>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                    if (pendingAutoFrames.length > 0 && typeof window.enqueueAutoVideoFrames === 'function') {
+                        window.enqueueAutoVideoFrames(pendingAutoFrames);
+                    }
+                }
+                lucide.createIcons();
+                return;
+            }
+
+            // Modo 2: Grade de Artistas (nível PASTADESHOWS/ARTISTAS ou PASTADECLIPS/ARTISTAS)
+            if (breadcrumb) breadcrumb.classList.add('hidden');
+            let filteredArtists = state.artists.slice();
+            if (state.letter && state.letter !== 'ALL') {
+                filteredArtists = filteredArtists.filter(a => {
+                    const ch = (a.name || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').charAt(0).toUpperCase();
+                    if (state.letter === '#') return !/^[A-Z]/.test(ch);
+                    return ch === state.letter;
+                });
+            }
+            if (query) {
+                filteredArtists = filteredArtists.filter(a =>
+                    window.normalizeArtistSearchText(a.name).includes(query) ||
+                    (a.videos || []).some(v => window.normalizeArtistSearchText(v.title).includes(query))
+                );
+            }
+            state.filteredArtists = filteredArtists;
+
+            if (filteredArtists.length === 0) {
+                gridEl.innerHTML = '';
+                if (emptyEl) emptyEl.classList.remove('hidden');
+                if (emptyTitle) emptyTitle.textContent = !state.dirExists ? 'Pasta não localizada no servidor' : `Nenhum artista encontrado em ${isClips ? 'Clipes' : 'Shows'}`;
+                if (emptyDesc) {
+                    emptyDesc.innerHTML = !state.dirExists
+                        ? `A pasta configurada para ${pluralLabel} ainda não existe no servidor. Configure ou crie a pasta em <strong>Configurações → Sincronização e Mídia</strong>.`
+                        : `Adicione pastas de artistas com arquivos de vídeo seguindo <span class="font-mono text-slate-300">${isClips ? 'PASTADECLIPS/ARTISTAS/CLIPES.EXT' : 'PASTADESHOWS/ARTISTAS/SHOW.EXT'}</span>.`;
+                }
+            } else {
+                if (emptyEl) emptyEl.classList.add('hidden');
+                gridEl.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5 pb-12';
+                const uNameArtThumb = (currentUser && currentUser.username) ? currentUser.username : '';
+                gridEl.innerHTML = filteredArtists.map((a, idx) => {
+                    let photoUrl = safeVideoMediaUrl(a.photo);
+                    if (photoUrl && photoUrl.startsWith('api.php?route=video_') && uNameArtThumb && !photoUrl.includes('admin_username=')) {
+                        photoUrl += '&admin_username=' + encodeURIComponent(uNameArtThumb);
+                    }
+                    return `
+                        <div onclick="openVideoArtistByIndex('${normType}', ${idx})" class="group bg-slate-950/60 border border-slate-900 ${accentBorder} rounded-2xl p-3.5 cursor-pointer transition hover:-translate-y-1 flex flex-col items-center text-center space-y-3 shadow-lg">
+                            <div class="relative w-full aspect-square rounded-2xl bg-slate-900 overflow-hidden flex items-center justify-center border border-slate-800/80">
+                                ${photoUrl
+                                    ? `<img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(a.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" loading="lazy">`
+                                    : `<i data-lucide="${isClips ? 'clapperboard' : 'tv'}" class="w-10 h-10 ${accentText} opacity-45"></i>`
+                                }
+                                ${isAdminUser ? `<button type="button" onclick="event.stopPropagation(); openVideoCoverPickerByArtistIdx('${normType}', ${idx})" class="absolute top-2 left-2 z-10 px-2 py-1 rounded-lg bg-black/80 hover:bg-sky-500 text-white hover:text-slate-950 border border-white/15 text-[10px] font-bold flex items-center gap-1 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition cursor-pointer shadow-lg" title="Selecionar capa do artista"><i data-lucide="image" class="w-3 h-3"></i> Capa</button>` : ''}
+                                <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg bg-black/80 border border-white/10 text-[10px] font-bold text-white">
+                                    ${Number(a.count || 0)} ${Number(a.count) === 1 ? unitLabel : pluralLabel}
+                                </span>
+                            </div>
+                            <div class="w-full min-w-0">
+                                <h4 class="text-xs font-extrabold text-white truncate group-hover:text-sky-300 transition">${escapeHtml(a.name)}</h4>
+                                <p class="text-[10px] text-slate-500 mt-0.5">${isClips ? 'Clipes do Artista' : 'Shows do Artista'}</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            lucide.createIcons();
+        };
+
+        // --- CAPTURA AUTOMÁTICA DE QUADRO DO VÍDEO (FALLBACK NO NAVEGADOR QUANDO NÃO HÁ FFMPEG) ---
+        window._autoVideoFrameState = {
+            queue: [],
+            running: false,
+            attemptedKeys: new Set()
+        };
+
+        window.handleAutoVideoFrameImgError = function(imgEl, type, idx, boxId) {
+            if (!imgEl || imgEl.dataset.fbHandled === '1') return;
+            imgEl.dataset.fbHandled = '1';
+            const norm = type === 'clips' ? 'clips' : 'shows';
+            const st = window.videosModuleState && window.videosModuleState[norm];
+            const v = st && Array.isArray(st.renderedVideos) ? st.renderedVideos[idx] : null;
+            const fb = v ? safeVideoMediaUrl(v.fallback_poster || '') : '';
+            if (fb && imgEl.src !== fb) {
+                imgEl.src = fb;
+            } else {
+                imgEl.style.display = 'none';
+            }
+            if (v && v.is_auto_frame) {
+                window.enqueueAutoVideoFrames([{ type: norm, idx, boxId }]);
+            }
+        };
+
+        function applyCapturedFrameToVideoCard(norm, item, boxId, imgUrl) {
+            if (item) {
+                item.poster = imgUrl;
+                item.needs_auto_frame = false;
+            }
+            const box = document.getElementById(boxId);
+            if (!box) return;
+            let img = box.querySelector('img');
+            if (img) {
+                img.style.display = '';
+                img.src = imgUrl;
+            } else {
+                img = document.createElement('img');
+                img.src = imgUrl;
+                img.alt = (item && item.title) ? item.title : '';
+                img.className = 'w-full h-full object-cover object-center group-hover:scale-105 transition duration-500';
+                const placeholder = box.querySelector('div.bg-gradient-to-br');
+                if (placeholder) placeholder.replaceWith(img);
+                else box.prepend(img);
+            }
+        }
+
+        function captureBrowserVideoFrame(streamUrl) {
+            return new Promise((resolve) => {
+                const vid = document.createElement('video');
+                vid.muted = true;
+                vid.playsInline = true;
+                vid.preload = 'metadata';
+                vid.crossOrigin = 'anonymous';
+                let finished = false;
+                let retriedBright = false;
+
+                const cleanup = (result) => {
+                    if (finished) return;
+                    finished = true;
+                    clearTimeout(timer);
+                    try {
+                        vid.onloadedmetadata = null;
+                        vid.onseeked = null;
+                        vid.onerror = null;
+                        vid.pause();
+                        vid.removeAttribute('src');
+                        vid.load();
+                    } catch (e) {}
+                    resolve(result);
+                };
+
+                const timer = setTimeout(() => cleanup(null), 11000);
+
+                vid.onerror = () => cleanup(null);
+                vid.onloadedmetadata = () => {
+                    const dur = Number(vid.duration);
+                    let targetSec = 5;
+                    if (isFinite(dur) && dur > 0) {
+                        targetSec = dur >= 20 ? Math.min(Math.max(dur * 0.18, 8), 90) : (dur > 2 ? dur * 0.35 : 0.3);
+                        targetSec = Math.min(targetSec, Math.max(0.2, dur - 0.5));
+                    }
+                    try {
+                        vid.currentTime = targetSec;
+                    } catch (e) {
+                        cleanup(null);
+                    }
+                };
+                vid.onseeked = () => {
+                    try {
+                        const vw = vid.videoWidth || 0;
+                        const vh = vid.videoHeight || 0;
+                        if (vw < 32 || vh < 32) {
+                            cleanup(null);
+                            return;
+                        }
+                        const maxW = 640;
+                        const scale = vw > maxW ? (maxW / vw) : 1;
+                        const cw = Math.max(64, Math.round(vw * scale));
+                        const ch = Math.max(64, Math.round(vh * scale));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = cw;
+                        canvas.height = ch;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(vid, 0, 0, cw, ch);
+
+                        // Evitar quadro totalmente preto: se estiver escuro, tentar avançar para 38% do vídeo
+                        if (!retriedBright && isFinite(vid.duration) && vid.duration > 20) {
+                            try {
+                                const sample = ctx.getImageData(0, 0, Math.min(cw, 64), Math.min(ch, 36)).data;
+                                let sum = 0;
+                                for (let i = 0; i < sample.length; i += 16) {
+                                    sum += (sample[i] + sample[i + 1] + sample[i + 2]) / 3;
+                                }
+                                const avg = sum / Math.max(1, sample.length / 16);
+                                if (avg < 12) {
+                                    retriedBright = true;
+                                    vid.currentTime = Math.min(vid.duration * 0.38, Math.max(15, vid.duration - 2));
+                                    return;
+                                }
+                            } catch (eSample) {}
+                        }
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                        cleanup(dataUrl && dataUrl.startsWith('data:image/') ? dataUrl : null);
+                    } catch (e) {
+                        cleanup(null);
+                    }
+                };
+                vid.src = streamUrl;
+            });
+        }
+
+        window.enqueueAutoVideoFrames = function(tasks) {
+            const mgr = window._autoVideoFrameState;
+            if (!Array.isArray(tasks) || tasks.length === 0) return;
+            tasks.forEach(t => {
+                const st = window.videosModuleState && window.videosModuleState[t.type];
+                const v = st && Array.isArray(st.renderedVideos) ? st.renderedVideos[t.idx] : null;
+                if (!v || !v.file) return;
+                const key = t.type + '|' + v.file;
+                if (mgr.attemptedKeys.has(key)) return;
+                mgr.attemptedKeys.add(key);
+                mgr.queue.push({ type: t.type, item: v, boxId: t.boxId });
+            });
+            if (mgr.running) return;
+            mgr.running = true;
+
+            (async function processAutoFrameQueue() {
+                const uName = (currentUser && currentUser.username) ? currentUser.username : '';
+                while (mgr.queue.length > 0) {
+                    const job = mgr.queue.shift();
+                    if (!job || !job.item || !job.item.stream_url) continue;
+                    const boxEl = document.getElementById(job.boxId);
+                    if (!boxEl) continue;
+
+                    let sUrl = safeVideoMediaUrl(job.item.stream_url);
+                    if (!sUrl) continue;
+                    if (uName && !sUrl.includes('admin_username=')) {
+                        sUrl += '&admin_username=' + encodeURIComponent(uName);
+                    }
+                    const dataUrl = await captureBrowserVideoFrame(sUrl);
+                    if (!dataUrl) continue;
+
+                    applyCapturedFrameToVideoCard(job.type, job.item, job.boxId, dataUrl);
+                    try {
+                        const saveUrl = API + '?route=video_auto_frame_save' + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+                        const res = await fetch(saveUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ type: job.type, file: job.item.file, image_data: dataUrl })
+                        });
+                        const saved = await res.json();
+                        if (saved && saved.success && saved.cover_url) {
+                            job.item.poster = saved.cover_url;
+                        }
+                    } catch (eSave) {}
+                }
+                mgr.running = false;
+            })();
+        };
+
+        // --- PLAYER DE VÍDEO EMBUTIDO ---
+        window.openVideoPlayerByIndex = function(type, idx, opts) {
+            const normType = type === 'clips' ? 'clips' : 'shows';
+            const state = window.videosModuleState[normType];
+            const list = Array.isArray(state.renderedVideos) && state.renderedVideos.length ? state.renderedVideos : state.videos;
+            if (!list || idx < 0 || idx >= list.length) return;
+
+            // Pausar reprodutor de áudio/música se estiver tocando
+            const musicAudio = document.getElementById('real-audio');
+            if (musicAudio && !musicAudio.paused) {
+                try { musicAudio.pause(); } catch (e) {}
+            }
+
+            window.videosModuleState.player = {
+                type: normType,
+                playlist: list,
+                currentIndex: idx,
+                sessionId: (window.videosModuleState.player.sessionId || 0) + 1,
+                info: null,
+                transcodeMode: 'direct', // 'direct' | 'audio' | 'full'
+                audioTrack: 0,
+                seekOffset: 0,
+                isScrubbing: false,
+                fallbackTried: false,
+                chapters: [],
+                chaptersLoaded: false,
+                chaptersOpen: Boolean(normType === 'shows' && opts && opts.openChapters),
+                openChaptersRequested: Boolean(normType === 'shows' && opts && opts.openChapters),
+                editingChapterIdx: -1,
+                activeChapterIdx: -1
+            };
+            renderCurrentVideoInModal();
+        };
+
+        function formatVideoClockTime(sec) {
+            const total = Math.max(0, Math.floor(Number(sec) || 0));
+            const h = Math.floor(total / 3600);
+            const m = Math.floor((total % 3600) / 60);
+            const s = total % 60;
+            const pad = n => String(n).padStart(2, '0');
+            return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+        }
+
+        function browserSupportsAc3Native() {
+            if (typeof window._phplayerAc3Native === 'boolean') return window._phplayerAc3Native;
+            try {
+                const v = document.createElement('video');
+                const a1 = v.canPlayType('audio/mp4; codecs="ac-3"');
+                const a2 = v.canPlayType('video/mp4; codecs="avc1.42E01E, ac-3"');
+                const e1 = v.canPlayType('audio/mp4; codecs="ec-3"');
+                window._phplayerAc3Native = Boolean((a1 && a1 !== '') || (a2 && a2 !== '') || (e1 && e1 !== ''));
+            } catch (e) {
+                window._phplayerAc3Native = false;
+            }
+            return window._phplayerAc3Native;
+        }
+
+        function buildVideoStreamUrlWithOptions(item, mode, audioTrack, startSec) {
+            const streamUrl = safeVideoMediaUrl(item.stream_url);
+            if (!streamUrl) return '';
+            const params = [];
+            const uName = (currentUser && currentUser.username) ? currentUser.username : '';
+            if (uName) params.push('admin_username=' + encodeURIComponent(uName));
+            if (mode === 'audio' || mode === 'full') {
+                params.push('transcode=' + encodeURIComponent(mode));
+                if (audioTrack > 0) params.push('audio_track=' + encodeURIComponent(String(audioTrack)));
+                if (startSec > 0.5) params.push('t=' + encodeURIComponent(String(Math.floor(startSec))));
+            }
+            return params.length ? (streamUrl + '&' + params.join('&')) : streamUrl;
+        }
+
+        function updateVideoPlayerAudioUi() {
+            const pState = window.videosModuleState.player;
+            const info = pState.info || null;
+            const badge = document.getElementById('video-player-audio-badge');
+            const trackSel = document.getElementById('video-player-audio-track');
+            const toggleBtn = document.getElementById('video-player-ac3-toggle');
+            const toggleLbl = document.getElementById('video-player-ac3-toggle-label');
+            const seekWrap = document.getElementById('video-player-transcode-seek-wrap');
+            const seekRange = document.getElementById('video-player-seek-range');
+            const seekCur = document.getElementById('video-player-seek-cur');
+            const seekDur = document.getElementById('video-player-seek-dur');
+            const warnWrap = document.getElementById('video-player-ac3-warning');
+            const warnTxt = document.getElementById('video-player-ac3-warning-text');
+
+            const isTranscoding = pState.transcodeMode === 'audio' || pState.transcodeMode === 'full';
+            const tracks = (info && Array.isArray(info.audio_tracks)) ? info.audio_tracks : [];
+            const curTrack = tracks[pState.audioTrack] || tracks[0] || null;
+            const codecLabel = curTrack && curTrack.codec ? String(curTrack.codec).toUpperCase().replace('AC3', 'AC-3').replace('EAC3', 'E-AC-3') : '';
+
+            const isDefaultAc3 = Boolean(info && (info.default_audio_is_ac3 || (curTrack && curTrack.is_strict_ac3)));
+
+            if (warnWrap && warnTxt) {
+                if (!isTranscoding && info && isDefaultAc3 && !info.ffmpeg_available) {
+                    warnWrap.classList.remove('hidden');
+                    warnTxt.textContent = info.ffmpeg_reason || 'Áudio AC-3 detectado e sem suporte nativo neste navegador. Instale o FFmpeg no servidor PHP (ou informe o caminho em Configurações → Sincronização e Mídia) para converter AC-3 → AAC automaticamente.';
+                } else {
+                    warnWrap.classList.add('hidden');
+                }
+            }
+
+            if (badge) {
+                if (isTranscoding) {
+                    badge.classList.remove('hidden');
+                    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold border bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+                    badge.textContent = (codecLabel ? `${codecLabel} → AAC` : 'AC-3 → AAC') + (pState.transcodeMode === 'full' ? ' (Vídeo+Áudio)' : ' (FFmpeg)');
+                } else if (info && isDefaultAc3 && !info.ffmpeg_available) {
+                    badge.classList.remove('hidden');
+                    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold border bg-amber-500/15 text-amber-300 border-amber-500/35';
+                    badge.textContent = `${codecLabel || 'AC-3'} • FFmpeg não encontrado no servidor`;
+                } else if (codecLabel) {
+                    badge.classList.remove('hidden');
+                    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold border bg-slate-800/80 text-slate-300 border-slate-700';
+                    badge.textContent = `Áudio ${codecLabel} (Direto)`;
+                } else if (info) {
+                    badge.classList.remove('hidden');
+                    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold border bg-slate-800/80 text-slate-300 border-slate-700';
+                    badge.textContent = 'Stream Direto';
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+
+            if (trackSel) {
+                if (tracks.length > 1 && info && info.ffmpeg_available) {
+                    trackSel.innerHTML = tracks.map((tr, i) => {
+                        const c = String(tr.codec || 'Áudio').toUpperCase().replace('AC3', 'AC-3').replace('EAC3', 'E-AC-3');
+                        const ch = tr.channel_layout ? tr.channel_layout : (tr.channels ? `${tr.channels}ch` : '');
+                        const lg = tr.language ? tr.language.toUpperCase() : '';
+                        const tl = tr.title ? tr.title : '';
+                        const lbl = [`Faixa ${i + 1}`, c, ch, lg, tl].filter(Boolean).join(' • ');
+                        return `<option value="${i}" ${i === pState.audioTrack ? 'selected' : ''}>${escapeHtml(lbl)}</option>`;
+                    }).join('');
+                    trackSel.classList.remove('hidden');
+                } else {
+                    trackSel.classList.add('hidden');
+                }
+            }
+
+            if (toggleBtn && toggleLbl) {
+                if (info && info.ffmpeg_available) {
+                    toggleBtn.classList.remove('hidden');
+                    toggleLbl.textContent = isTranscoding ? 'Usar Stream Direto' : 'Converter Áudio (AC-3→AAC)';
+                } else {
+                    toggleBtn.classList.add('hidden');
+                }
+            }
+
+            const dur = (info && Number(info.duration) > 0) ? Number(info.duration) : 0;
+            if (seekWrap && seekRange && seekCur && seekDur) {
+                if (isTranscoding && dur > 0) {
+                    seekWrap.classList.remove('hidden');
+                    seekRange.max = String(Math.floor(dur));
+                    seekRange.value = String(Math.min(Math.floor(dur), Math.floor(pState.seekOffset || 0)));
+                    seekCur.textContent = formatVideoClockTime(pState.seekOffset || 0);
+                    seekDur.textContent = formatVideoClockTime(dur);
+                } else {
+                    seekWrap.classList.add('hidden');
+                }
+            }
+        }
+
+        function attachVideoElementStream(item, mode, audioTrack, startSec) {
+            const videoEl = document.getElementById('phplayer-video-el');
+            const pState = window.videosModuleState.player;
+            if (!videoEl || !item) return;
+
+            pState.transcodeMode = mode;
+            pState.audioTrack = audioTrack;
+            pState.seekOffset = startSec;
+
+            videoEl.querySelectorAll('track').forEach(tr => tr.remove());
+            const posterUrl = safeVideoMediaUrl(item.poster);
+            if (posterUrl) videoEl.poster = posterUrl;
+            else videoEl.removeAttribute('poster');
+
+            const fullStream = buildVideoStreamUrlWithOptions(item, mode, audioTrack, startSec);
+            if (!fullStream) return;
+
+            const uName = (currentUser && currentUser.username) ? currentUser.username : '';
+            videoEl.src = fullStream;
+
+            const subUrl = safeVideoMediaUrl(item.subtitle);
+            if (subUrl && pState.type !== 'shows') {
+                const trackEl = document.createElement('track');
+                trackEl.kind = 'subtitles';
+                trackEl.label = 'Legenda';
+                trackEl.srclang = 'pt';
+                trackEl.src = uName ? (subUrl + '&admin_username=' + encodeURIComponent(uName)) : subUrl;
+                trackEl.default = true;
+                videoEl.appendChild(trackEl);
+            }
+
+            videoEl.ontimeupdate = function() {
+                // Detector em tempo real de vídeo mudo apenas quando houver áudio AC-3 detectado
+                const hasAc3Track = Boolean(pState.info && (pState.info.default_audio_is_ac3 || pState.info.has_ac3));
+                if (pState.transcodeMode === 'direct' && hasAc3Track && !pState.silentAutoSwitched && !pState.manualDirect && !videoEl.paused && !videoEl.muted && videoEl.currentTime >= 1.2) {
+                    const noFirefoxAudio = (typeof videoEl.mozHasAudio === 'boolean' && videoEl.mozHasAudio === false);
+                    const noWebkitAudio = (typeof videoEl.webkitAudioDecodedByteCount === 'number' && videoEl.webkitAudioDecodedByteCount === 0);
+                    if (noFirefoxAudio || noWebkitAudio) {
+                        pState.silentAutoSwitched = true;
+                        pState.silentDetected = true;
+                        if (pState.info && pState.info.ffmpeg_available) {
+                            const nextMode = pState.info.needs_video_transcode ? 'full' : 'audio';
+                            attachVideoElementStream(item, nextMode, pState.audioTrack || 0, videoEl.currentTime || 0);
+                            return;
+                        } else {
+                            updateVideoPlayerAudioUi();
+                            lucide.createIcons();
+                        }
+                    }
+                }
+                if (pState.type === 'shows') {
+                    updateActiveVideoChapterHighlight();
+                    updateActiveVideoChapterSubtitleOverlay();
+                } else if (pState.type === 'clips') {
+                    const clipCur = (pState.transcodeMode === 'direct')
+                        ? (videoEl.currentTime || 0)
+                        : ((pState.seekOffset || 0) + (videoEl.currentTime || 0));
+                    const clipDur = (pState.info && Number(pState.info.duration) > 0)
+                        ? Number(pState.info.duration)
+                        : ((Number.isFinite(videoEl.duration) && videoEl.duration > 0) ? videoEl.duration : 0);
+                    if (!pState.clipMtvIntroShown && clipCur >= 0.15 && clipCur < 15) {
+                        pState.clipMtvIntroShown = true;
+                        showVideoMtvClipCard(item, false);
+                    } else if (!pState.clipMtvOutroShown && clipDur >= 30 && (clipDur - clipCur) <= 12 && (clipDur - clipCur) >= 3) {
+                        pState.clipMtvOutroShown = true;
+                        showVideoMtvClipCard(item, true);
+                    }
+                }
+                if (pState.transcodeMode === 'direct' || pState.isScrubbing) return;
+                const dur = (pState.info && Number(pState.info.duration) > 0) ? Number(pState.info.duration) : 0;
+                if (dur <= 0) return;
+                const absTime = Math.min(dur, (pState.seekOffset || 0) + (videoEl.currentTime || 0));
+                const seekRange = document.getElementById('video-player-seek-range');
+                const seekCur = document.getElementById('video-player-seek-cur');
+                if (seekRange) seekRange.value = String(Math.floor(absTime));
+                if (seekCur) seekCur.textContent = formatVideoClockTime(absTime);
+            };
+
+            videoEl.onseeked = function() {
+                if (pState.type === 'shows') {
+                    updateActiveVideoChapterHighlight();
+                    updateActiveVideoChapterSubtitleOverlay();
+                }
+            };
+
+            videoEl.onerror = function() {
+                const isAc3OrTranscoding = pState.transcodeMode === 'audio' || Boolean(pState.info && (pState.info.default_audio_is_ac3 || pState.info.has_ac3));
+                if (!pState.fallbackTried && pState.info && pState.info.ffmpeg_available && pState.transcodeMode !== 'full' && isAc3OrTranscoding) {
+                    pState.fallbackTried = true;
+                    attachVideoElementStream(item, 'full', pState.audioTrack, pState.seekOffset || 0);
+                }
+            };
+
+            videoEl.onended = function() {
+                const autoNext = document.getElementById('video-player-autoplay-next')?.checked;
+                if (autoNext && window.videosModuleState.player.currentIndex < window.videosModuleState.player.playlist.length - 1) {
+                    window.playAdjacentVideo(1);
+                }
+            };
+
+            updateVideoPlayerAudioUi();
+            videoEl.load();
+            videoEl.play().catch(() => {});
+
+            if (pState.type === 'clips' && (!startSec || startSec < 1) && !pState.clipMtvIntroShown) {
+                const clipSession = pState.sessionId;
+                clearTimeout(window._videoMtvClipIntroTimer);
+                window._videoMtvClipIntroTimer = setTimeout(() => {
+                    const curP = window.videosModuleState && window.videosModuleState.player;
+                    if (!curP || curP.sessionId !== clipSession || curP.type !== 'clips' || curP.clipMtvIntroShown) return;
+                    curP.clipMtvIntroShown = true;
+                    showVideoMtvClipCard(item, false);
+                }, 550);
+            }
+        }
+
+        window.previewTranscodedVideoSeek = function(val) {
+            const pState = window.videosModuleState.player;
+            pState.isScrubbing = true;
+            const seekCur = document.getElementById('video-player-seek-cur');
+            if (seekCur) seekCur.textContent = formatVideoClockTime(Number(val) || 0);
+        };
+
+        window.seekTranscodedVideoTo = function(val) {
+            const pState = window.videosModuleState.player;
+            pState.isScrubbing = false;
+            const item = pState.playlist[pState.currentIndex];
+            if (!item) return;
+            const targetSec = Math.max(0, Number(val) || 0);
+            attachVideoElementStream(item, pState.transcodeMode === 'direct' ? 'audio' : pState.transcodeMode, pState.audioTrack || 0, targetSec);
+        };
+
+        window.changeVideoPlayerAudioTrack = function(trackIdx) {
+            const pState = window.videosModuleState.player;
+            const item = pState.playlist[pState.currentIndex];
+            const videoEl = document.getElementById('phplayer-video-el');
+            if (!item) return;
+            const currentAbs = (pState.transcodeMode === 'direct')
+                ? (videoEl ? (videoEl.currentTime || 0) : 0)
+                : ((pState.seekOffset || 0) + (videoEl ? (videoEl.currentTime || 0) : 0));
+            const nextTrack = Math.max(0, parseInt(trackIdx, 10) || 0);
+            const tracks = (pState.info && Array.isArray(pState.info.audio_tracks)) ? pState.info.audio_tracks : [];
+            const selTrack = tracks[nextTrack] || null;
+            const selIsAc3 = Boolean(selTrack && selTrack.is_strict_ac3);
+            if (nextTrack === 0 && !selIsAc3) {
+                attachVideoElementStream(item, 'direct', 0, 0);
+                if (videoEl && currentAbs > 1) {
+                    videoEl.addEventListener('loadedmetadata', function onSeekTrackDirect() {
+                        videoEl.removeEventListener('loadedmetadata', onSeekTrackDirect);
+                        try { videoEl.currentTime = currentAbs; } catch (e) {}
+                    });
+                }
+                return;
+            }
+            const nextMode = (pState.info && pState.info.needs_video_transcode) ? 'full' : 'audio';
+            attachVideoElementStream(item, nextMode, nextTrack, currentAbs);
+        };
+
+        window.toggleVideoPlayerTranscodeMode = function() {
+            const pState = window.videosModuleState.player;
+            const item = pState.playlist[pState.currentIndex];
+            const videoEl = document.getElementById('phplayer-video-el');
+            if (!item) return;
+            const isTranscoding = pState.transcodeMode === 'audio' || pState.transcodeMode === 'full';
+            const currentAbs = isTranscoding
+                ? ((pState.seekOffset || 0) + (videoEl ? (videoEl.currentTime || 0) : 0))
+                : (videoEl ? (videoEl.currentTime || 0) : 0);
+            if (isTranscoding) {
+                pState.manualDirect = true;
+                attachVideoElementStream(item, 'direct', 0, 0);
+                if (videoEl && currentAbs > 1) {
+                    videoEl.addEventListener('loadedmetadata', function onSeekBack() {
+                        videoEl.removeEventListener('loadedmetadata', onSeekBack);
+                        try { videoEl.currentTime = currentAbs; } catch (e) {}
+                    });
+                }
+            } else {
+                pState.manualDirect = false;
+                const nextMode = (pState.info && pState.info.needs_video_transcode) ? 'full' : 'audio';
+                attachVideoElementStream(item, nextMode, pState.audioTrack || 0, currentAbs);
+            }
+        };
+
+        async function renderCurrentVideoInModal() {
+            const pState = window.videosModuleState.player;
+            const item = pState.playlist[pState.currentIndex];
+            if (!item) return;
+            const mySession = (pState.sessionId || 0) + 1;
+            pState.sessionId = mySession;
+            pState.info = null;
+            pState.transcodeMode = 'direct';
+            pState.audioTrack = 0;
+            pState.seekOffset = 0;
+            pState.fallbackTried = false;
+            pState.silentAutoSwitched = false;
+            pState.silentDetected = false;
+            pState.manualDirect = false;
+            pState.chapters = [];
+            pState.chaptersLoaded = false;
+            pState.editingChapterIdx = -1;
+            pState.activeChapterIdx = -1;
+            pState.parsedChapterCues = [];
+            pState.hasChapterSubtitles = false;
+            pState.showSubtitle = '';
+            pState.showSubtitleFile = '';
+            pState.showSubtitleTargetFile = '';
+            pState.showSubtitleDir = '';
+            pState.parsedShowCues = [];
+            pState.hasShowSubtitle = false;
+            pState.hasAnySubtitles = false;
+            if (typeof pState.chapterSubtitlesEnabled !== 'boolean') {
+                pState.chapterSubtitlesEnabled = true;
+            }
+            pState.lastSubtitleRendered = '';
+            pState.lastMtvChapterKey = '';
+            pState.clipMtvIntroShown = false;
+            pState.clipMtvOutroShown = false;
+            if (typeof hideVideoMtvChapterCard === 'function') hideVideoMtvChapterCard();
+            if (typeof window.toggleShowSubtitleForm === 'function') window.toggleShowSubtitleForm(false);
+            updateVideoChapterSubtitlesUi();
+            updateActiveVideoChapterSubtitleOverlay();
+
+            const modal = document.getElementById('video-player-modal');
+            const videoEl = document.getElementById('phplayer-video-el');
+            const titleEl = document.getElementById('video-player-title');
+            const subEl = document.getElementById('video-player-subtitle');
+            const badgeEl = document.getElementById('video-player-type-badge');
+            const metaEl = document.getElementById('video-player-meta');
+            const prevBtn = document.getElementById('video-player-prev-btn');
+            const nextBtn = document.getElementById('video-player-next-btn');
+            const chBtn = document.getElementById('video-player-chapters-btn');
+            const activeChBadge = document.getElementById('video-player-active-chapter');
+
+            const isClips = pState.type === 'clips';
+            if (badgeEl) {
+                badgeEl.textContent = isClips ? 'CLIPE' : 'SHOW';
+                badgeEl.className = isClips
+                    ? 'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30 shrink-0'
+                    : 'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-violet-500/20 text-violet-300 border border-violet-500/30 shrink-0';
+            }
+            if (chBtn) {
+                if (isClips) chBtn.classList.add('hidden');
+                else chBtn.classList.remove('hidden');
+            }
+            if (activeChBadge) {
+                activeChBadge.classList.add('hidden');
+                activeChBadge.textContent = '';
+            }
+            closeVideoChapterForm();
+            toggleVideoChapterBulkBox(false);
+            setVideoChaptersStatus('', 'info');
+            if (isClips) {
+                setVideoChaptersPanelOpen(false);
+            } else {
+                setVideoChaptersPanelOpen(Boolean(pState.openChaptersRequested));
+                renderVideoChaptersPanel();
+                loadShowChaptersForPlayer(item, mySession);
+            }
+            if (titleEl) titleEl.textContent = item.title || item.file_name || 'Vídeo';
+            if (subEl) subEl.textContent = item.artist || '';
+            if (metaEl) {
+                const sz = formatVideoFileSize(item.size);
+                metaEl.textContent = `${item.ext || ''} ${sz ? '• ' + sz : ''} • ${pState.currentIndex + 1} / ${pState.playlist.length}`;
+            }
+            if (prevBtn) prevBtn.disabled = pState.currentIndex <= 0;
+            if (nextBtn) nextBtn.disabled = pState.currentIndex >= pState.playlist.length - 1;
+
+            if (modal) modal.classList.remove('hidden');
+            if (videoEl) {
+                try { videoEl.pause(); videoEl.removeAttribute('src'); videoEl.load(); } catch (e) {}
+            }
+            updateVideoPlayerAudioUi();
+            lucide.createIcons();
+
+            // Verificar faixa de áudio (AC-3 / E-AC-3 / DTS) e compatibilidade antes de iniciar
+            let info = null;
+            try {
+                const uName = (currentUser && currentUser.username) ? currentUser.username : '';
+                const infoUrl = API + '?route=video_info&type=' + encodeURIComponent(pState.type)
+                    + '&file=' + encodeURIComponent(item.file || '')
+                    + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+                const res = await fetch(infoUrl);
+                const data = await res.json();
+                if (data && data.success) info = data;
+            } catch (e) {}
+
+            if (window.videosModuleState.player.sessionId !== mySession) return;
+            pState.info = info;
+            if (!isClips) {
+                renderVideoChaptersPanel();
+            }
+
+            // Por padrão usar sempre stream de áudio direto; só mudar para conversão FFmpeg se o áudio padrão for AC-3 / E-AC-3
+            let initialMode = 'direct';
+            if (info && info.ffmpeg_available && Boolean(info.default_audio_is_ac3)) {
+                initialMode = info.needs_video_transcode ? 'full' : 'audio';
+            }
+
+            window.videosModuleState.player.windowFull = Boolean(window.videosModuleState.player.windowFull);
+            window.videosModuleState.player.aspectMode = window.videosModuleState.player.aspectMode || 'contain';
+            applyVideoWindowFullUi();
+            applyVideoAspectModeUi(false);
+
+            attachVideoElementStream(item, initialMode, 0, 0);
+            lucide.createIcons();
+        }
+
+        window.playAdjacentVideo = function(delta) {
+            const pState = window.videosModuleState.player;
+            const nextIdx = pState.currentIndex + delta;
+            if (nextIdx < 0 || nextIdx >= pState.playlist.length) return;
+            pState.currentIndex = nextIdx;
+            pState.openChaptersRequested = false;
+            renderCurrentVideoInModal();
+        };
+
+        window.closeVideoPlayerModal = function() {
+            const modal = document.getElementById('video-player-modal');
+            const videoEl = document.getElementById('phplayer-video-el');
+            if (document.fullscreenElement || document.webkitFullscreenElement) {
+                try {
+                    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+                    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                } catch (e) {}
+            }
+            if (window.videosModuleState && window.videosModuleState.player) {
+                window.videosModuleState.player.sessionId = (window.videosModuleState.player.sessionId || 0) + 1;
+                window.videosModuleState.player.windowFull = false;
+            }
+            if (modal) modal.classList.remove('phplayer-window-full');
+            if (typeof hideVideoMtvChapterCard === 'function') hideVideoMtvChapterCard();
+            if (typeof window.closeVideoStageContextMenu === 'function') window.closeVideoStageContextMenu();
+            if (videoEl) {
+                try {
+                    videoEl.ontimeupdate = null;
+                    videoEl.onseeked = null;
+                    videoEl.onerror = null;
+                    videoEl.pause();
+                    videoEl.removeAttribute('src');
+                    videoEl.load();
+                } catch (e) {}
+            }
+            const subOverlay = document.getElementById('video-chapter-subtitle-overlay');
+            const subTextEl = document.getElementById('video-chapter-subtitle-text');
+            if (subOverlay) subOverlay.classList.add('hidden');
+            if (subTextEl) subTextEl.textContent = '';
+            if (modal) modal.classList.add('hidden');
+        };
+
+        // --- TELA COMPLETA (JANELA INTEIRA COM CAPÍTULOS) E FULLSCREEN COM MODO STRETCH ---
+        function applyVideoWindowFullUi() {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            const isFull = Boolean(pState && pState.windowFull);
+            const modal = document.getElementById('video-player-modal');
+            const btn = document.getElementById('video-player-window-full-btn');
+            const iconWrap = document.getElementById('video-player-window-full-icon-wrap');
+            const label = document.getElementById('video-player-window-full-label');
+            if (modal) modal.classList.toggle('phplayer-window-full', isFull);
+            if (btn) {
+                btn.className = isFull
+                    ? 'px-2.5 py-1.5 bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 hover:text-white border border-sky-500/40 rounded-lg text-xs font-bold items-center gap-1.5 cursor-pointer transition inline-flex'
+                    : 'px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 rounded-lg text-xs font-bold items-center gap-1.5 cursor-pointer transition inline-flex';
+            }
+            if (iconWrap) iconWrap.innerHTML = `<i data-lucide="${isFull ? 'minimize-2' : 'maximize-2'}" class="w-3.5 h-3.5"></i>`;
+            if (label) label.textContent = isFull ? 'Janela Normal' : 'Tela Completa';
+            lucide.createIcons();
+        }
+
+        window.toggleVideoWindowFull = function(forceVal) {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            if (!pState) return;
+            pState.windowFull = typeof forceVal === 'boolean' ? forceVal : !pState.windowFull;
+            applyVideoWindowFullUi();
+        };
+
+        function showVideoStageModeToast(text) {
+            const toast = document.getElementById('video-stage-mode-toast');
+            if (!toast) return;
+            toast.textContent = text;
+            toast.classList.remove('hidden');
+            clearTimeout(window._phVideoModeToastTimer);
+            window._phVideoModeToastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 1700);
+        }
+
+        function applyVideoAspectModeUi(showToast) {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            const mode = (pState && pState.aspectMode) ? pState.aspectMode : 'contain';
+            const videoEl = document.getElementById('phplayer-video-el');
+            const btn = document.getElementById('video-player-stretch-btn');
+            const lbl = document.getElementById('video-player-stretch-label');
+            const fsBtn = document.getElementById('video-fs-stretch-btn');
+            const fsLbl = document.getElementById('video-fs-stretch-label');
+
+            if (videoEl) {
+                videoEl.classList.remove('phplayer-video-contain', 'phplayer-video-stretch', 'phplayer-video-cover');
+                if (mode === 'fill') videoEl.classList.add('phplayer-video-stretch');
+                else if (mode === 'cover') videoEl.classList.add('phplayer-video-cover');
+                else videoEl.classList.add('phplayer-video-contain');
+            }
+
+            const shortLabel = mode === 'fill' ? 'Stretch' : (mode === 'cover' ? 'Zoom' : 'Original');
+            const fullLabel = mode === 'fill'
+                ? 'Modo: Stretch (Esticado)'
+                : (mode === 'cover' ? 'Modo: Zoom (Preencher)' : 'Proporção: Original');
+
+            if (lbl) lbl.textContent = shortLabel;
+            if (btn) {
+                btn.className = (mode !== 'contain')
+                    ? 'px-2.5 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 hover:text-white border border-emerald-500/40 rounded-lg text-xs font-bold items-center gap-1.5 cursor-pointer transition inline-flex'
+                    : 'px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 rounded-lg text-xs font-bold items-center gap-1.5 cursor-pointer transition inline-flex';
+            }
+            if (fsLbl) fsLbl.textContent = fullLabel;
+            if (fsBtn) {
+                fsBtn.className = (mode !== 'contain')
+                    ? 'px-3 py-1.5 rounded-xl bg-emerald-600/85 hover:bg-emerald-500 text-white border border-emerald-300/40 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xl backdrop-blur-md transition'
+                    : 'px-3 py-1.5 rounded-xl bg-black/75 hover:bg-black/90 text-white border border-white/20 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xl backdrop-blur-md transition';
+            }
+            if (showToast) {
+                showVideoStageModeToast(fullLabel);
+            }
+        }
+
+        window.cycleVideoAspectMode = function() {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            if (!pState) return;
+            const order = ['contain', 'fill', 'cover'];
+            const cur = pState.aspectMode || 'contain';
+            const next = order[(order.indexOf(cur) + 1) % order.length];
+            pState.aspectMode = next;
+            applyVideoAspectModeUi(true);
+            wakeVideoFsOverlay();
+        };
+
+        window.wakeVideoFsOverlay = function() {
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            const stage = document.getElementById('video-player-stage');
+            const overlay = document.getElementById('video-fs-overlay');
+            if (!overlay || !stage || fsEl !== stage) return;
+            overlay.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+            clearTimeout(window._phVideoFsHudTimer);
+            window._phVideoFsHudTimer = setTimeout(() => {
+                const curFs = document.fullscreenElement || document.webkitFullscreenElement;
+                if (curFs === stage) {
+                    overlay.classList.add('opacity-0', 'pointer-events-none');
+                }
+            }, 3000);
+        };
+
+        function syncVideoFullscreenUi() {
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            const stage = document.getElementById('video-player-stage');
+            const overlay = document.getElementById('video-fs-overlay');
+            const fsIconWrap = document.getElementById('video-player-fullscreen-icon-wrap');
+            const isStageFs = Boolean(stage && fsEl === stage);
+            if (overlay) {
+                if (isStageFs) {
+                    overlay.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+                    wakeVideoFsOverlay();
+                } else {
+                    clearTimeout(window._phVideoFsHudTimer);
+                    overlay.classList.add('hidden');
+                    overlay.classList.remove('opacity-0', 'pointer-events-none');
+                }
+            }
+            if (fsIconWrap) {
+                fsIconWrap.innerHTML = `<i data-lucide="${isStageFs ? 'minimize' : 'maximize'}" class="w-3.5 h-3.5"></i>`;
+                lucide.createIcons();
+            }
+            closeVideoStageContextMenu();
+            updateFullscreenChaptersNavUi();
+            applyVideoAspectModeUi(false);
+        }
+
+        window.toggleVideoFullscreen = function() {
+            const stage = document.getElementById('video-player-stage');
+            const videoEl = document.getElementById('phplayer-video-el');
+            if (!stage) return;
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            if (fsEl) {
+                try {
+                    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+                    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                } catch (e) {}
+                return;
+            }
+            try {
+                if (stage.requestFullscreen) {
+                    stage.requestFullscreen().catch(() => {
+                        if (videoEl && videoEl.requestFullscreen) videoEl.requestFullscreen().catch(() => {});
+                    });
+                } else if (stage.webkitRequestFullscreen) {
+                    stage.webkitRequestFullscreen();
+                } else if (videoEl && videoEl.webkitEnterFullscreen) {
+                    videoEl.webkitEnterFullscreen();
+                }
+            } catch (e) {}
+        };
+
+        document.addEventListener('fullscreenchange', syncVideoFullscreenUi);
+        document.addEventListener('webkitfullscreenchange', syncVideoFullscreenUi);
+
+        // --- CAPÍTULOS DE SHOWS ---
+        function parseChapterTimeToSeconds(raw) {
+            const cleaned = String(raw || '').trim().replace(/^[\[\(\s]+|[\]\)\s]+$/g, '');
+            if (!cleaned) return null;
+            if (/^\d+(?:[.,]\d+)?$/.test(cleaned)) {
+                const sec = parseFloat(cleaned.replace(',', '.'));
+                return (Number.isFinite(sec) && sec >= 0 && sec <= 86400) ? Math.round(sec * 100) / 100 : null;
+            }
+            const parts = cleaned.split(':').map(p => p.trim());
+            if (parts.length < 2 || parts.length > 3) return null;
+            if (!parts.every((p, idx) => idx === parts.length - 1 ? /^\d+(?:[.,]\d+)?$/.test(p) : /^\d+$/.test(p))) {
+                return null;
+            }
+            let total = 0;
+            if (parts.length === 2) {
+                const m = parseInt(parts[0], 10);
+                const s = parseFloat(parts[1].replace(',', '.'));
+                if (s >= 60 && m > 0) return null;
+                total = (m * 60) + s;
+            } else {
+                const h = parseInt(parts[0], 10);
+                const m = parseInt(parts[1], 10);
+                const s = parseFloat(parts[2].replace(',', '.'));
+                if (m >= 60 || s >= 60) return null;
+                total = (h * 3600) + (m * 60) + s;
+            }
+            return (Number.isFinite(total) && total >= 0 && total <= 86400) ? Math.round(total * 100) / 100 : null;
+        }
+
+        function getCurrentVideoPlaybackSeconds() {
+            const pState = window.videosModuleState.player;
+            const videoEl = document.getElementById('phplayer-video-el');
+            if (!videoEl || !pState) return 0;
+            if (pState.transcodeMode === 'audio' || pState.transcodeMode === 'full') {
+                return Math.max(0, (pState.seekOffset || 0) + (videoEl.currentTime || 0));
+            }
+            return Math.max(0, videoEl.currentTime || 0);
+        }
+
+        function setVideoChaptersStatus(message, kind) {
+            const box = document.getElementById('video-chapters-status');
+            if (!box) return;
+            if (!message) {
+                box.classList.add('hidden');
+                box.textContent = '';
+                return;
+            }
+            box.classList.remove('hidden');
+            const palette = {
+                info: 'bg-sky-500/10 text-sky-300 border-sky-500/30',
+                success: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
+                error: 'bg-rose-500/10 text-rose-300 border-rose-500/30'
+            };
+            box.className = 'mx-3 mt-2 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border shrink-0 ' + (palette[kind] || palette.info);
+            box.textContent = message;
+        }
+
+        function setVideoChaptersPanelOpen(open) {
+            const pState = window.videosModuleState.player;
+            const panel = document.getElementById('video-player-chapters-panel');
+            const modalBox = document.getElementById('video-player-modal-box');
+            const isOpen = Boolean(open && pState && pState.type === 'shows');
+            if (pState) pState.chaptersOpen = isOpen;
+            if (panel) {
+                if (isOpen) panel.classList.remove('hidden');
+                else panel.classList.add('hidden');
+            }
+            if (modalBox) {
+                modalBox.classList.toggle('max-w-6xl', isOpen);
+                modalBox.classList.toggle('max-w-5xl', !isOpen);
+            }
+        }
+
+        window.toggleVideoChaptersPanel = function() {
+            const pState = window.videosModuleState.player;
+            if (!pState || pState.type !== 'shows') return;
+            setVideoChaptersPanelOpen(!pState.chaptersOpen);
+            renderVideoChaptersPanel();
+        };
+
+        async function loadShowChaptersForPlayer(item, mySession) {
+            const pState = window.videosModuleState.player;
+            if (!item || !pState || pState.type !== 'shows') return;
+            try {
+                const uName = (currentUser && currentUser.username) ? currentUser.username : '';
+                const url = API + '?route=video_chapters&type=shows&file=' + encodeURIComponent(item.file || '')
+                    + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+                const res = await fetch(url);
+                const data = await res.json();
+                if (window.videosModuleState.player.sessionId !== mySession) return;
+                pState.chapters = (data && data.success && Array.isArray(data.chapters)) ? data.chapters : [];
+                pState.chaptersLoaded = true;
+                pState.showSubtitle = (data && typeof data.show_subtitle === 'string') ? data.show_subtitle : '';
+                pState.showSubtitleFile = (data && typeof data.show_subtitle_file === 'string') ? data.show_subtitle_file : '';
+                pState.showSubtitleTargetFile = (data && typeof data.show_subtitle_target_file === 'string') ? data.show_subtitle_target_file : '';
+                pState.showSubtitleDir = (data && typeof data.show_subtitle_dir === 'string') ? data.show_subtitle_dir : '';
+                pState.hasShowSubtitle = Boolean(pState.showSubtitle.trim());
+                item.chapters_count = pState.chapters.length;
+                if (pState.chapters.length > 0 || pState.openChaptersRequested) {
+                    setVideoChaptersPanelOpen(true);
+                }
+                renderVideoChaptersPanel();
+                if (data && data.source === 'txt' && pState.chapters.length > 0) {
+                    const txtLabel = data.txt_file ? ` (${data.txt_file})` : '';
+                    setVideoChaptersStatus(`Capítulos carregados do arquivo .txt${txtLabel}.`, 'info');
+                    setTimeout(() => setVideoChaptersStatus('', 'info'), 4000);
+                    const showState = window.videosModuleState.shows;
+                    if (showState && Array.isArray(showState.videos)) {
+                        const match = showState.videos.find(v => v.file === item.file);
+                        if (match) match.chapters_count = pState.chapters.length;
+                    }
+                }
+                if (pState.openChaptersRequested && currentUser && currentUser.role === 'admin' && pState.chapters.length === 0) {
+                    openVideoChapterForm(-1);
+                }
+            } catch (e) {
+                if (window.videosModuleState.player.sessionId !== mySession) return;
+                pState.chapters = [];
+                pState.chaptersLoaded = true;
+                pState.showSubtitle = '';
+                pState.hasShowSubtitle = false;
+                renderVideoChaptersPanel();
+            }
+        }
+
+        function hideVideoMtvChapterCard() {
+            clearTimeout(window._videoMtvClipIntroTimer);
+            clearTimeout(window._videoMtvCardHoldTimer);
+            clearTimeout(window._videoMtvCardHideTimer);
+            const card = document.getElementById('video-mtv-chapter-card');
+            if (!card) return;
+            card.classList.remove('mtv-enter', 'mtv-exit');
+            card.classList.add('hidden');
+        }
+
+        function triggerVideoMtvLowerThird(opts) {
+            const card = document.getElementById('video-mtv-chapter-card');
+            if (!card || !opts) return;
+
+            const tagEl = document.getElementById('video-mtv-ch-tag');
+            const timeEl = document.getElementById('video-mtv-ch-time');
+            const artistEl = document.getElementById('video-mtv-ch-artist');
+            const titleEl = document.getElementById('video-mtv-ch-title');
+            const showEl = document.getElementById('video-mtv-ch-show');
+
+            const tagText = String(opts.tag || '').trim();
+            const timeText = String(opts.time || '').trim();
+            const artistText = String(opts.artist || '').trim();
+            const titleText = String(opts.title || '').trim();
+            const subText = String(opts.sub || '').trim();
+
+            if (tagEl) tagEl.textContent = tagText;
+            if (timeEl) {
+                timeEl.textContent = timeText;
+                timeEl.classList.toggle('hidden', !timeText);
+            }
+            if (artistEl) {
+                artistEl.textContent = artistText;
+                artistEl.classList.toggle('hidden', !artistText);
+            }
+            if (titleEl) titleEl.textContent = titleText ? `"${titleText}"` : '';
+            if (showEl) {
+                showEl.textContent = subText;
+                showEl.classList.toggle('hidden', !subText || subText.toLowerCase() === titleText.toLowerCase() || subText.toLowerCase() === artistText.toLowerCase());
+            }
+
+            clearTimeout(window._videoMtvCardHoldTimer);
+            clearTimeout(window._videoMtvCardHideTimer);
+            card.classList.remove('hidden', 'mtv-enter', 'mtv-exit');
+            void card.offsetWidth;
+            card.classList.add('mtv-enter');
+
+            window._videoMtvCardHoldTimer = setTimeout(() => {
+                card.classList.remove('mtv-enter');
+                card.classList.add('mtv-exit');
+                window._videoMtvCardHideTimer = setTimeout(() => {
+                    card.classList.remove('mtv-exit');
+                    card.classList.add('hidden');
+                }, 460);
+            }, 6400);
+        }
+
+        function showVideoMtvChapterCard(ch, idx, forceReplay) {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            if (!ch || !pState || pState.type !== 'shows') return;
+            const item = (pState.playlist || [])[pState.currentIndex] || {};
+            const cardKey = `${pState.sessionId || 0}:${idx}:${ch.title || ''}`;
+            const nowMs = Date.now();
+            if (!forceReplay && pState.lastMtvChapterKey === cardKey && (nowMs - (pState.lastMtvChapterAt || 0)) < 3500) {
+                return;
+            }
+            pState.lastMtvChapterKey = cardKey;
+            pState.lastMtvChapterAt = nowMs;
+
+            const num = String(Math.max(0, Number(idx) || 0) + 1).padStart(2, '0');
+            triggerVideoMtvLowerThird({
+                tag: `CAP. ${num}`,
+                time: formatVideoClockTime(Number(ch.time_seconds) || 0),
+                artist: String(item.artist || '').trim(),
+                title: String(ch.title || `Capítulo ${num}`).trim(),
+                sub: String(item.title || item.file_name || '').trim()
+            });
+        }
+
+        function showVideoMtvClipCard(item, forceReplay) {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            if (!item || !pState || pState.type !== 'clips') return;
+            const clipTitle = String(item.title || item.file_name || 'Clipe').trim();
+            const cardKey = `clip:${pState.sessionId || 0}:${item.file || clipTitle}`;
+            const nowMs = Date.now();
+            if (!forceReplay && pState.lastMtvChapterKey === cardKey && (nowMs - (pState.lastMtvChapterAt || 0)) < 3500) {
+                return;
+            }
+            pState.lastMtvChapterKey = cardKey;
+            pState.lastMtvChapterAt = nowMs;
+
+            const videoEl = document.getElementById('phplayer-video-el');
+            const dur = (pState.info && Number(pState.info.duration) > 0)
+                ? Number(pState.info.duration)
+                : ((videoEl && Number.isFinite(videoEl.duration) && videoEl.duration > 0) ? videoEl.duration : 0);
+            const timeLabel = dur > 0 ? formatVideoClockTime(dur) : String(item.ext || '').toUpperCase();
+
+            triggerVideoMtvLowerThird({
+                tag: 'CLIPE',
+                time: timeLabel,
+                artist: String(item.artist || '').trim(),
+                title: clipTitle,
+                sub: String(item.subfolder || '').trim()
+            });
+        }
+
+        function updateActiveVideoChapterHighlight() {
+            const pState = window.videosModuleState.player;
+            if (!pState || pState.type !== 'shows') return;
+            const chapters = Array.isArray(pState.chapters) ? pState.chapters : [];
+            const activeBadge = document.getElementById('video-player-active-chapter');
+            if (!chapters.length) {
+                if (activeBadge) {
+                    activeBadge.classList.add('hidden');
+                    activeBadge.textContent = '';
+                }
+                pState.activeChapterIdx = -1;
+                return;
+            }
+            const curSec = getCurrentVideoPlaybackSeconds();
+            let activeIdx = -1;
+            for (let i = 0; i < chapters.length; i++) {
+                if (Number(chapters[i].time_seconds) <= curSec + 0.5) {
+                    activeIdx = i;
+                } else {
+                    break;
+                }
+            }
+            if (activeIdx === pState.activeChapterIdx) return;
+            pState.activeChapterIdx = activeIdx;
+
+            const listEl = document.getElementById('video-chapters-list');
+            if (listEl) {
+                listEl.querySelectorAll('[data-chapter-row-idx]').forEach(row => {
+                    const rIdx = parseInt(row.getAttribute('data-chapter-row-idx') || '-1', 10);
+                    const isAct = rIdx === activeIdx;
+                    row.classList.toggle('bg-violet-500/20', isAct);
+                    row.classList.toggle('border-violet-500/50', isAct);
+                    row.classList.toggle('bg-slate-900/60', !isAct);
+                    row.classList.toggle('border-slate-800/70', !isAct);
+                });
+            }
+            if (activeBadge) {
+                if (activeIdx >= 0 && chapters[activeIdx]) {
+                    const ch = chapters[activeIdx];
+                    activeBadge.textContent = `${formatVideoClockTime(ch.time_seconds)} • ${ch.title}`;
+                    activeBadge.classList.remove('hidden');
+                } else {
+                    activeBadge.classList.add('hidden');
+                    activeBadge.textContent = '';
+                }
+            }
+            if (activeIdx >= 0 && chapters[activeIdx]) {
+                showVideoMtvChapterCard(chapters[activeIdx], activeIdx, false);
+            }
+        }
+
+        function renderVideoChaptersPanel() {
+            const pState = window.videosModuleState.player;
+            const listEl = document.getElementById('video-chapters-list');
+            const countEl = document.getElementById('video-player-chapters-count');
+            const embBtn = document.getElementById('video-chapters-import-embedded-btn');
+            const addBtn = document.getElementById('video-chapters-add-btn');
+            const bulkBtn = document.getElementById('video-chapters-bulk-btn');
+            if (!pState || pState.type !== 'shows') return;
+
+            const isAdmin = Boolean(currentUser && currentUser.role === 'admin');
+            const chapters = Array.isArray(pState.chapters) ? pState.chapters : [];
+            if (countEl) countEl.textContent = String(chapters.length);
+
+            if (addBtn) addBtn.classList.toggle('hidden', !isAdmin);
+            if (bulkBtn) bulkBtn.classList.toggle('hidden', !isAdmin);
+            if (embBtn) {
+                const hasEmbedded = Boolean(isAdmin && pState.info && Array.isArray(pState.info.embedded_chapters) && pState.info.embedded_chapters.length > 0);
+                embBtn.classList.toggle('hidden', !hasEmbedded);
+            }
+
+            if (!listEl) return;
+            if (!pState.chaptersLoaded) {
+                listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">Carregando capítulos...</div>`;
+                return;
+            }
+            if (!chapters.length) {
+                listEl.innerHTML = `
+                    <div class="py-8 px-4 text-center space-y-2.5">
+                        <div class="w-10 h-10 rounded-xl bg-violet-500/10 border border-violet-500/20 text-violet-400 flex items-center justify-center mx-auto">
+                            <i data-lucide="list-video" class="w-5 h-5"></i>
+                        </div>
+                        <p class="text-xs font-bold text-slate-300">Nenhum capítulo cadastrado</p>
+                        <p class="text-[11px] text-slate-500 leading-relaxed">${isAdmin ? 'Clique em <strong>+ Novo</strong> ou <strong>Lista</strong> acima para marcar músicas e momentos do show e pular direto para cada tempo.' : 'Este show ainda não possui capítulos cadastrados.'}</p>
+                    </div>
+                `;
+                rebuildVideoChapterSubtitleCache();
+                updateShowSubtitleBarUi();
+                lucide.createIcons();
+                updateFullscreenChaptersNavUi();
+                updateActiveVideoChapterHighlight();
+                updateActiveVideoChapterSubtitleOverlay();
+                return;
+            }
+
+            pState.activeChapterIdx = -1;
+            rebuildVideoChapterSubtitleCache();
+            updateShowSubtitleBarUi();
+            listEl.innerHTML = chapters.map((ch, idx) => {
+                const numStr = String(idx + 1).padStart(2, '0');
+                const timeStr = formatVideoClockTime(ch.time_seconds);
+                const rawSub = String(ch.subtitle || '').trim();
+                const hasSub = rawSub.length > 0;
+                const subMeta = hasSub ? analyzeChapterSubtitle(rawSub, Number(ch.time_seconds) || 0, null) : null;
+                const subPreview = hasSub
+                    ? (subMeta && subMeta.kind === 'plain' ? subMeta.preview : `Legenda sincronizada (${subMeta ? subMeta.count : 0} falas)`)
+                    : '';
+                return `
+                    <div data-chapter-row-idx="${idx}" onclick="jumpToVideoChapter(${idx})" class="group flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border bg-slate-900/60 border-slate-800/70 hover:border-violet-500/50 hover:bg-violet-500/10 cursor-pointer transition">
+                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                            <span class="text-[10px] font-mono font-bold text-slate-500 w-5 shrink-0">${numStr}</span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-bold text-slate-100 group-hover:text-white truncate">${escapeHtml(ch.title)}</p>
+                                <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
+                                    <span class="text-[10px] font-mono font-semibold text-violet-300 shrink-0">${escapeHtml(timeStr)}</span>
+                                    ${hasSub ? `<span class="px-1 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[9px] font-black leading-none shrink-0" title="Capítulo possui legenda">CC</span>` : ''}
+                                </div>
+                                ${hasSub ? `<p class="text-[10px] text-slate-400 italic truncate mt-0.5" title="${escapeHtml(subPreview)}">${escapeHtml(subPreview)}</p>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 ${isAdmin ? 'opacity-80 sm:opacity-0 sm:group-hover:opacity-100' : (hasSub ? 'opacity-80 sm:opacity-60 sm:group-hover:opacity-100' : 'opacity-0 group-hover:opacity-100')} transition shrink-0">
+                            ${hasSub ? `
+                                <button type="button" onclick="event.stopPropagation(); downloadChapterSubtitleSrt(${idx})" class="p-1 rounded-md bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 cursor-pointer transition" title="Baixar legenda .SRT deste capítulo">
+                                    <i data-lucide="download" class="w-3 h-3"></i>
+                                </button>
+                            ` : ''}
+                            ${isAdmin ? `
+                                <button type="button" onclick="event.stopPropagation(); openVideoChapterForm(${idx}, true)" class="p-1 rounded-md ${hasSub ? 'bg-sky-500/20 text-sky-300 hover:bg-sky-500/35' : 'bg-slate-800 text-slate-300 hover:bg-sky-500/25 hover:text-sky-300'} cursor-pointer transition" title="${hasSub ? 'Editar legenda do capítulo' : 'Adicionar legenda ao capítulo'}">
+                                    <i data-lucide="subtitles" class="w-3 h-3"></i>
+                                </button>
+                                <button type="button" onclick="event.stopPropagation(); openVideoChapterForm(${idx})" class="p-1 rounded-md bg-slate-800 hover:bg-sky-500/25 text-slate-300 hover:text-sky-300 cursor-pointer transition" title="Editar capítulo">
+                                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                                </button>
+                                <button type="button" onclick="event.stopPropagation(); deleteVideoChapter(${idx})" class="p-1 rounded-md bg-slate-800 hover:bg-rose-500/25 text-slate-300 hover:text-rose-300 cursor-pointer transition" title="Excluir capítulo">
+                                    <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                </button>
+                            ` : `<i data-lucide="play" class="w-3 h-3 text-violet-400 shrink-0"></i>`}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+            updateFullscreenChaptersNavUi();
+            updateActiveVideoChapterHighlight();
+            updateActiveVideoChapterSubtitleOverlay();
+        }
+
+        // --- LEGENDAS EM CAPÍTULOS DE SHOWS (TEXTO, SRT, VTT E LRC) ---
+        function parseSubtitleTimestampToSeconds(raw) {
+            const clean = String(raw || '').trim().replace(',', '.');
+            const m = clean.match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?$/);
+            if (!m) return null;
+            const h = m[1] ? parseInt(m[1], 10) : 0;
+            const min = parseInt(m[2], 10);
+            const sec = parseInt(m[3], 10);
+            const ms = m[4] ? parseInt(m[4].padEnd(3, '0'), 10) : 0;
+            return h * 3600 + min * 60 + sec + (ms / 1000);
+        }
+
+        function cleanSubtitleCueText(text) {
+            return String(text || '')
+                .replace(/<[^>]+>/g, '')
+                .replace(/\r\n?/g, '\n')
+                .split('\n')
+                .map(l => l.trim())
+                .filter(Boolean)
+                .join('\n')
+                .trim();
+        }
+
+        function analyzeChapterSubtitle(rawText, chapterStartSec, nextChapterStartSec) {
+            const raw = String(rawText || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+            if (!raw) return { kind: 'none', cues: [], preview: '', count: 0, offsetApplied: false };
+            const chStart = Math.max(0, Number(chapterStartSec) || 0);
+            const chEnd = (typeof nextChapterStartSec === 'number' && nextChapterStartSec > chStart) ? nextChapterStartSec : (chStart + 36000);
+
+            // 1. Formato SRT / WebVTT (blocos com "-->")
+            if (raw.includes('-->')) {
+                const cues = [];
+                const lines = raw.split('\n');
+                let i = 0;
+                while (i < lines.length) {
+                    const ln = lines[i].trim();
+                    if (ln.includes('-->')) {
+                        const m = ln.match(/((?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?)\s*-->\s*((?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?)/);
+                        if (m) {
+                            const s = parseSubtitleTimestampToSeconds(m[1]);
+                            const e = parseSubtitleTimestampToSeconds(m[2]);
+                            const textLines = [];
+                            i++;
+                            while (i < lines.length && lines[i].trim() !== '') {
+                                textLines.push(lines[i]);
+                                i++;
+                            }
+                            const txt = cleanSubtitleCueText(textLines.join('\n'));
+                            if (s !== null && e !== null && e > s && txt) {
+                                cues.push({ start: s, end: e, text: txt });
+                            }
+                            continue;
+                        }
+                    }
+                    i++;
+                }
+                if (cues.length > 0) {
+                    cues.sort((a, b) => a.start - b.start);
+                    const needsOffset = chStart > 5 && cues[0].start < Math.max(0, chStart - 2);
+                    const finalCues = needsOffset
+                        ? cues.map(c => ({ start: c.start + chStart, end: c.end + chStart, text: c.text }))
+                        : cues;
+                    return {
+                        kind: 'srt',
+                        cues: finalCues,
+                        preview: finalCues[0].text.replace(/\n/g, ' '),
+                        count: finalCues.length,
+                        offsetApplied: needsOffset
+                    };
+                }
+            }
+
+            // 2. Formato LRC ([mm:ss.xx] Texto)
+            const lrcEntries = [];
+            const rawLines = raw.split('\n');
+            for (const line of rawLines) {
+                const tags = [...line.matchAll(/\[(\d{1,2}:\d{2}(?:[.,]\d{1,3})?)\]/g)];
+                if (!tags.length) continue;
+                const lyricText = cleanSubtitleCueText(line.replace(/\[[^\]]+\]/g, ''));
+                if (!lyricText) continue;
+                for (const tg of tags) {
+                    const tSec = parseSubtitleTimestampToSeconds(tg[1]);
+                    if (tSec !== null) {
+                        lrcEntries.push({ start: tSec, text: lyricText });
+                    }
+                }
+            }
+            if (lrcEntries.length > 0) {
+                lrcEntries.sort((a, b) => a.start - b.start);
+                const needsOffset = chStart > 5 && lrcEntries[0].start < Math.max(0, chStart - 2);
+                const cues = lrcEntries.map((entry, idx) => {
+                    const baseStart = entry.start + (needsOffset ? chStart : 0);
+                    const nextStart = (idx + 1 < lrcEntries.length)
+                        ? (lrcEntries[idx + 1].start + (needsOffset ? chStart : 0))
+                        : Math.min(chEnd, baseStart + 6);
+                    return {
+                        start: baseStart,
+                        end: Math.max(baseStart + 1.5, Math.min(nextStart, baseStart + 12)),
+                        text: entry.text
+                    };
+                });
+                return {
+                    kind: 'lrc',
+                    cues,
+                    preview: cues[0].text.replace(/\n/g, ' '),
+                    count: cues.length,
+                    offsetApplied: needsOffset
+                };
+            }
+
+            // 3. Texto livre (legenda / nota do capítulo exibida enquanto o capítulo toca)
+            const plainText = cleanSubtitleCueText(raw);
+            if (!plainText) return { kind: 'none', cues: [], preview: '', count: 0, offsetApplied: false };
+            return {
+                kind: 'plain',
+                cues: [{ start: chStart, end: chEnd, text: plainText }],
+                preview: plainText.replace(/\n/g, ' '),
+                count: 1,
+                offsetApplied: false
+            };
+        }
+
+        function rebuildVideoChapterSubtitleCache() {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            if (!pState) return;
+            const chapters = (pState.type === 'shows' && Array.isArray(pState.chapters)) ? pState.chapters : [];
+            const allCues = [];
+            let anySub = false;
+            for (let i = 0; i < chapters.length; i++) {
+                const ch = chapters[i];
+                const rawSub = String(ch.subtitle || '').trim();
+                if (!rawSub) continue;
+                anySub = true;
+                const nextStart = (i + 1 < chapters.length) ? Number(chapters[i + 1].time_seconds) : null;
+                const parsed = analyzeChapterSubtitle(rawSub, Number(ch.time_seconds) || 0, nextStart);
+                for (const cue of parsed.cues) {
+                    allCues.push({
+                        chapterIdx: i,
+                        start: cue.start,
+                        end: cue.end,
+                        text: cue.text
+                    });
+                }
+            }
+            const rawShowSub = (pState.type === 'shows' && typeof pState.showSubtitle === 'string') ? pState.showSubtitle.trim() : '';
+            const showCues = [];
+            if (rawShowSub) {
+                const parsedShow = analyzeChapterSubtitle(rawShowSub, 0, null);
+                for (const cue of parsedShow.cues) {
+                    showCues.push({
+                        start: cue.start,
+                        end: cue.end,
+                        text: cue.text
+                    });
+                }
+            }
+            pState.parsedChapterCues = allCues;
+            pState.hasChapterSubtitles = anySub;
+            pState.parsedShowCues = showCues;
+            pState.hasShowSubtitle = showCues.length > 0;
+            pState.hasAnySubtitles = Boolean(pState.hasShowSubtitle || pState.hasChapterSubtitles);
+            pState.lastSubtitleRendered = '';
+            updateVideoChapterSubtitlesUi();
+        }
+
+        function updateVideoChapterSubtitlesUi() {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            const btn = document.getElementById('video-player-subtitles-btn');
+            const lbl = document.getElementById('video-player-subtitles-label');
+            const fsBtn = document.getElementById('video-fs-subtitles-btn');
+            const fsLbl = document.getElementById('video-fs-subtitles-label');
+            const dlBtn = document.getElementById('video-player-download-srt-btn');
+            const item = (pState && Array.isArray(pState.playlist)) ? pState.playlist[pState.currentIndex] : null;
+            const hasSub = Boolean(pState && pState.type === 'shows' && pState.hasAnySubtitles);
+            const canDownloadSrt = Boolean(
+                hasSub || (pState && pState.type === 'clips' && item && item.subtitle)
+            );
+            const enabled = Boolean(pState && pState.chapterSubtitlesEnabled !== false);
+
+            if (btn) {
+                btn.classList.toggle('hidden', !hasSub);
+                if (hasSub) {
+                    btn.className = enabled
+                        ? 'px-2.5 py-1.5 bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 hover:text-white border border-sky-500/40 rounded-lg text-xs font-bold items-center gap-1.5 cursor-pointer transition inline-flex'
+                        : 'px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-700 rounded-lg text-xs font-bold items-center gap-1.5 cursor-pointer transition inline-flex';
+                }
+            }
+            if (dlBtn) {
+                dlBtn.classList.toggle('hidden', !canDownloadSrt);
+            }
+            if (lbl) lbl.textContent = enabled ? 'Legenda: ON' : 'Legenda: OFF';
+            if (fsBtn) {
+                fsBtn.classList.toggle('hidden', !hasSub);
+                if (hasSub) {
+                    fsBtn.className = enabled
+                        ? 'px-3 py-1.5 rounded-xl bg-sky-600/85 hover:bg-sky-500 text-white border border-sky-300/40 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xl backdrop-blur-md transition'
+                        : 'px-3 py-1.5 rounded-xl bg-black/75 hover:bg-black/90 text-slate-300 border border-white/20 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xl backdrop-blur-md transition';
+                }
+            }
+            if (fsLbl) fsLbl.textContent = enabled ? 'Legenda: ON' : 'Legenda: OFF';
+        }
+
+        function updateActiveVideoChapterSubtitleOverlay() {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            const overlay = document.getElementById('video-chapter-subtitle-overlay');
+            const textEl = document.getElementById('video-chapter-subtitle-text');
+            if (!overlay || !textEl) return;
+
+            if (!pState || pState.type !== 'shows' || !pState.hasAnySubtitles || pState.chapterSubtitlesEnabled === false) {
+                if (pState && pState.lastSubtitleRendered !== '') {
+                    pState.lastSubtitleRendered = '';
+                }
+                overlay.classList.add('hidden');
+                textEl.textContent = '';
+                return;
+            }
+
+            const curSec = getCurrentVideoPlaybackSeconds();
+            const showCues = Array.isArray(pState.parsedShowCues) ? pState.parsedShowCues : [];
+            const chapterCues = Array.isArray(pState.parsedChapterCues) ? pState.parsedChapterCues : [];
+            const activeTexts = [];
+            for (let i = 0; i < showCues.length; i++) {
+                const c = showCues[i];
+                if (curSec >= c.start - 0.1 && curSec < c.end) {
+                    activeTexts.push(c.text);
+                }
+            }
+            if (!activeTexts.length) {
+                for (let i = 0; i < chapterCues.length; i++) {
+                    const c = chapterCues[i];
+                    if (curSec >= c.start - 0.1 && curSec < c.end) {
+                        activeTexts.push(c.text);
+                    }
+                }
+            }
+            const combined = activeTexts.join('\n').trim();
+            if (combined === pState.lastSubtitleRendered) return;
+            pState.lastSubtitleRendered = combined;
+
+            if (combined) {
+                textEl.textContent = combined;
+                overlay.classList.remove('hidden');
+            } else {
+                textEl.textContent = '';
+                overlay.classList.add('hidden');
+            }
+        }
+
+        window.toggleVideoChapterSubtitles = function(forceVal) {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            if (!pState || !pState.hasAnySubtitles) return;
+            pState.chapterSubtitlesEnabled = typeof forceVal === 'boolean'
+                ? forceVal
+                : (pState.chapterSubtitlesEnabled === false);
+            pState.lastSubtitleRendered = '';
+            updateVideoChapterSubtitlesUi();
+            updateActiveVideoChapterSubtitleOverlay();
+            showVideoStageModeToast(pState.chapterSubtitlesEnabled ? 'Legendas: Ativadas' : 'Legendas: Desativadas');
+            wakeVideoFsOverlay();
+        };
+
+        // --- LEGENDA DO SHOW INTEIRO (BAIXAR, ENVIAR, UNIR CAPÍTULOS) ---
+        function triggerSrtFileDownload(url) {
+            if (!url) return;
+            const a = document.createElement('a');
+            a.href = url;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => { try { a.remove(); } catch (e) {} }, 1000);
+        }
+
+        window.downloadFullShowSubtitle = function(sourceMode) {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            const item = (pState && Array.isArray(pState.playlist)) ? pState.playlist[pState.currentIndex] : null;
+            if (!pState || !item || !item.file) return;
+            const uName = (currentUser && currentUser.username) ? currentUser.username : '';
+            const src = sourceMode || 'auto';
+            const url = API + '?route=video_subtitle_download&type=' + encodeURIComponent(pState.type || 'shows')
+                + '&file=' + encodeURIComponent(item.file)
+                + '&source=' + encodeURIComponent(src)
+                + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+            triggerSrtFileDownload(url);
+            showVideoStageModeToast('Baixando legenda .SRT do show...');
+        };
+
+        window.downloadChapterSubtitleSrt = function(idx) {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            const item = (pState && Array.isArray(pState.playlist)) ? pState.playlist[pState.currentIndex] : null;
+            const ch = (pState && Array.isArray(pState.chapters)) ? pState.chapters[idx] : null;
+            if (!pState || !item || !item.file || !ch || !ch.title) return;
+            const uName = (currentUser && currentUser.username) ? currentUser.username : '';
+            const url = API + '?route=video_subtitle_download&type=shows&file=' + encodeURIComponent(item.file)
+                + '&chapter=' + encodeURIComponent(ch.title)
+                + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+            triggerSrtFileDownload(url);
+            showVideoStageModeToast(`Baixando ${ch.title}.srt...`);
+        };
+
+        function updateShowSubtitleBarUi() {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            const bar = document.getElementById('video-show-subtitle-bar');
+            const statusEl = document.getElementById('video-show-subtitle-status');
+            const dlBtn = document.getElementById('video-show-subtitle-download-btn');
+            const editBtn = document.getElementById('video-show-subtitle-edit-btn');
+            const editLbl = document.getElementById('video-show-subtitle-edit-label');
+            const mergeBtn = document.getElementById('video-show-subtitle-merge-btn');
+            const delBtn = document.getElementById('video-show-subtitle-delete-btn');
+            if (!bar || !pState) return;
+
+            const isShow = pState.type === 'shows';
+            const isAdmin = Boolean(currentUser && currentUser.role === 'admin');
+            const hasFull = Boolean(pState.hasShowSubtitle);
+            const hasChSub = Boolean(pState.hasChapterSubtitles);
+            const showBar = isShow && (isAdmin || hasFull || hasChSub);
+
+            bar.classList.toggle('hidden', !showBar);
+            if (!showBar) return;
+
+            if (statusEl) {
+                if (hasFull) {
+                    const fName = pState.showSubtitleFile || pState.showSubtitleTargetFile || 'show.srt';
+                    statusEl.textContent = `${fName} (${pState.parsedShowCues.length} falas)`;
+                    statusEl.title = fName;
+                    statusEl.className = 'text-[10px] font-bold text-emerald-300 truncate';
+                } else if (hasChSub) {
+                    const chSubCount = (pState.chapters || []).filter(c => String(c.subtitle || '').trim() !== '').length;
+                    statusEl.textContent = `Show completo (${chSubCount} cap. c/ legenda)`;
+                    statusEl.title = 'Baixar .SRT unindo todas as legendas dos capítulos';
+                    statusEl.className = 'text-[10px] font-bold text-sky-300 truncate';
+                } else {
+                    statusEl.textContent = 'Legenda do show inteiro';
+                    statusEl.title = 'Nenhuma legenda geral cadastrada';
+                    statusEl.className = 'text-[10px] font-semibold text-slate-400 truncate';
+                }
+            }
+            if (dlBtn) dlBtn.classList.toggle('hidden', !(hasFull || hasChSub));
+            if (editBtn) editBtn.classList.toggle('hidden', !isAdmin);
+            if (editLbl) editLbl.textContent = hasFull ? 'Editar .SRT' : '+ Legenda Show';
+            if (mergeBtn) mergeBtn.classList.toggle('hidden', !hasChSub);
+            if (delBtn) delBtn.classList.toggle('hidden', !hasFull);
+        }
+
+        window.toggleShowSubtitleForm = function(forceOpen) {
+            const wrap = document.getElementById('video-show-subtitle-form-wrap');
+            const ta = document.getElementById('video-show-subtitle-input');
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            if (!wrap) return;
+            const willOpen = typeof forceOpen === 'boolean' ? forceOpen : wrap.classList.contains('hidden');
+            if (willOpen) {
+                if (!currentUser || currentUser.role !== 'admin') return;
+                closeVideoChapterForm();
+                toggleVideoChapterBulkBox(false);
+                if (ta && pState) ta.value = String(pState.showSubtitle || '');
+                wrap.classList.remove('hidden');
+                updateShowSubtitleBarUi();
+                updateShowSubtitleHint();
+                lucide.createIcons();
+            } else {
+                wrap.classList.add('hidden');
+            }
+        };
+
+        window.updateShowSubtitleHint = function() {
+            const ta = document.getElementById('video-show-subtitle-input');
+            const hint = document.getElementById('video-show-subtitle-hint');
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            if (!ta || !hint) return;
+            const raw = ta.value.trim();
+            const targetName = (pState && pState.showSubtitleTargetFile) ? pState.showSubtitleTargetFile : 'nomedoshow.srt';
+            const dirName = (pState && pState.showSubtitleDir) ? `${pState.showSubtitleDir}/` : 'pasta do show';
+            if (!raw) {
+                hint.className = 'text-[10px] text-slate-400 leading-snug';
+                hint.textContent = `Será salvo como "${targetName}" em ${dirName}.`;
+                return;
+            }
+            const parsed = analyzeChapterSubtitle(raw, 0, null);
+            if (parsed.kind === 'srt' || parsed.kind === 'lrc') {
+                hint.className = 'text-[10px] text-emerald-300 leading-snug';
+                hint.textContent = `${parsed.kind === 'srt' ? 'SRT/VTT' : 'LRC'} (${parsed.count} fala(s)) → salvo como "${targetName}" em ${dirName}.`;
+            } else {
+                hint.className = 'text-[10px] text-sky-300 leading-snug';
+                hint.textContent = `Texto livre → salvo como "${targetName}" em ${dirName}.`;
+            }
+        };
+
+        window.handleShowSubtitleFileSelect = function(fileInput) {
+            const file = fileInput && fileInput.files && fileInput.files[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                setVideoChaptersStatus('Arquivo de legenda excede o limite de 2 MB.', 'error');
+                fileInput.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function() {
+                const ta = document.getElementById('video-show-subtitle-input');
+                if (ta) {
+                    ta.value = String(reader.result || '').replace(/^\uFEFF/, '');
+                    updateShowSubtitleHint();
+                    setVideoChaptersStatus(`Arquivo "${file.name}" carregado. Clique em Salvar .SRT do Show.`, 'info');
+                }
+                fileInput.value = '';
+            };
+            reader.onerror = function() {
+                setVideoChaptersStatus('Não foi possível ler o arquivo de legenda.', 'error');
+                fileInput.value = '';
+            };
+            reader.readAsText(file, 'UTF-8');
+        };
+
+        async function persistFullShowSubtitleAction(action, subtitleText) {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            const item = (pState && Array.isArray(pState.playlist)) ? pState.playlist[pState.currentIndex] : null;
+            if (!pState || !item || !item.file) return;
+            const uName = (currentUser && currentUser.username) ? currentUser.username : '';
+            setVideoChaptersStatus('Salvando legenda do show inteiro...', 'info');
+            try {
+                const url = API + '?route=video_show_subtitle_save' + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type: 'shows',
+                        file: item.file,
+                        action: action,
+                        subtitle: subtitleText || ''
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok || !data || !data.success) {
+                    setVideoChaptersStatus((data && data.error) ? data.error : 'Erro ao salvar legenda do show.', 'error');
+                    return;
+                }
+                pState.showSubtitle = String(data.show_subtitle || '');
+                pState.showSubtitleFile = String(data.show_subtitle_file || '');
+                if (data.show_subtitle_target_file) pState.showSubtitleTargetFile = String(data.show_subtitle_target_file);
+                if (data.show_subtitle_dir) pState.showSubtitleDir = String(data.show_subtitle_dir);
+                rebuildVideoChapterSubtitleCache();
+                updateShowSubtitleBarUi();
+                updateActiveVideoChapterSubtitleOverlay();
+                toggleShowSubtitleForm(false);
+                if (data.deleted && !pState.hasShowSubtitle) {
+                    setVideoChaptersStatus('Legenda do show inteiro removida.', 'success');
+                } else {
+                    const dirTxt = pState.showSubtitleDir ? ` em ${pState.showSubtitleDir}/` : '';
+                    setVideoChaptersStatus(`Legenda do show salva (${pState.showSubtitleFile}${dirTxt}).`, 'success');
+                }
+                setTimeout(() => setVideoChaptersStatus('', 'info'), 4500);
+            } catch (e) {
+                setVideoChaptersStatus('Falha de conexão ao salvar legenda do show.', 'error');
+            }
+        }
+
+        window.saveFullShowSubtitle = function() {
+            const ta = document.getElementById('video-show-subtitle-input');
+            const raw = ta ? ta.value.trim() : '';
+            persistFullShowSubtitleAction(raw ? 'save' : 'delete', raw);
+        };
+
+        window.mergeChaptersIntoShowSubtitle = function() {
+            persistFullShowSubtitleAction('merge_chapters', '');
+        };
+
+        window.deleteFullShowSubtitle = function() {
+            persistFullShowSubtitleAction('delete', '');
+        };
+
+        window.updateVideoChapterSubtitleHint = function() {
+            const ta = document.getElementById('video-chapter-subtitle-input');
+            const hint = document.getElementById('video-chapter-subtitle-hint');
+            const clearBtn = document.getElementById('video-chapter-subtitle-clear-btn');
+            const timeIn = document.getElementById('video-chapter-time-input');
+            if (!ta || !hint) return;
+            const raw = ta.value.trim();
+            if (clearBtn) clearBtn.classList.toggle('hidden', !raw);
+            if (!raw) {
+                hint.classList.add('hidden');
+                hint.textContent = '';
+                return;
+            }
+            const titleIn = document.getElementById('video-chapter-title-input');
+            const chTitleClean = (titleIn ? titleIn.value : '').trim().replace(/[\/\\:*?"<>|]+/g, ' - ').replace(/\s+/g, ' ').replace(/^[.\s-]+|[.\s-]+$/g, '');
+            const srtPreviewName = chTitleClean ? `${chTitleClean}.srt` : 'nomedocapitulo.srt';
+            const chSec = parseChapterTimeToSeconds(timeIn ? timeIn.value : '') || 0;
+            const parsed = analyzeChapterSubtitle(raw, chSec, null);
+            hint.classList.remove('hidden');
+            if (parsed.kind === 'srt' || parsed.kind === 'lrc') {
+                const fmtLabel = parsed.kind === 'srt' ? 'SRT/VTT' : 'LRC';
+                const offTxt = parsed.offsetApplied ? ` • ajustada a partir de ${formatVideoClockTime(chSec)}` : '';
+                hint.className = 'text-[10px] text-emerald-300 leading-snug';
+                hint.textContent = `Legenda ${fmtLabel} (${parsed.count} fala(s)${offTxt}) → salva na pasta do artista como "${srtPreviewName}".`;
+            } else {
+                hint.className = 'text-[10px] text-sky-300 leading-snug';
+                hint.textContent = `Texto livre → salvo na pasta do artista como "${srtPreviewName}".`;
+            }
+        };
+
+        window.clearVideoChapterSubtitleInput = function() {
+            const ta = document.getElementById('video-chapter-subtitle-input');
+            const fIn = document.getElementById('video-chapter-subtitle-file-input');
+            if (ta) ta.value = '';
+            if (fIn) fIn.value = '';
+            updateVideoChapterSubtitleHint();
+        };
+
+        window.handleVideoChapterSubtitleFileSelect = function(fileInput) {
+            const file = fileInput && fileInput.files && fileInput.files[0];
+            if (!file) return;
+            if (file.size > 512 * 1024) {
+                setVideoChaptersStatus('Arquivo de legenda muito grande (máx. 512 KB).', 'error');
+                fileInput.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function() {
+                const ta = document.getElementById('video-chapter-subtitle-input');
+                if (ta) {
+                    ta.value = String(reader.result || '').replace(/^\uFEFF/, '');
+                    updateVideoChapterSubtitleHint();
+                    setVideoChaptersStatus(`Arquivo "${file.name}" carregado. Clique em Salvar.`, 'info');
+                }
+                fileInput.value = '';
+            };
+            reader.onerror = function() {
+                setVideoChaptersStatus('Não foi possível ler o arquivo de legenda.', 'error');
+                fileInput.value = '';
+            };
+            reader.readAsText(file, 'UTF-8');
+        };
+
+        function getCurrentActiveVideoChapterIndex() {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            if (!pState || pState.type !== 'shows') return -1;
+            const chapters = Array.isArray(pState.chapters) ? pState.chapters : [];
+            if (!chapters.length) return -1;
+            const curSec = getCurrentVideoPlaybackSeconds();
+            let activeIdx = -1;
+            for (let i = 0; i < chapters.length; i++) {
+                if (Number(chapters[i].time_seconds) <= curSec + 0.5) activeIdx = i;
+                else break;
+            }
+            return activeIdx;
+        }
+
+        function updateFullscreenChaptersNavUi() {
+            const nav = document.getElementById('video-fs-chapters-nav');
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            if (!nav) return;
+            const hasCh = Boolean(pState && pState.type === 'shows' && Array.isArray(pState.chapters) && pState.chapters.length > 0);
+            nav.classList.toggle('hidden', !hasCh);
+            nav.classList.toggle('inline-flex', hasCh);
+        }
+
+        window.jumpToVideoChapter = function(idx, opts) {
+            const pState = window.videosModuleState.player;
+            if (!pState || pState.type !== 'shows') return;
+            const chapters = Array.isArray(pState.chapters) ? pState.chapters : [];
+            const ch = chapters[idx];
+            const item = pState.playlist[pState.currentIndex];
+            const videoEl = document.getElementById('phplayer-video-el');
+            if (!ch || !item || !videoEl) return;
+
+            const targetSec = Math.max(0, Number(ch.time_seconds) || 0);
+            if (pState.transcodeMode === 'audio' || pState.transcodeMode === 'full') {
+                attachVideoElementStream(item, pState.transcodeMode, pState.audioTrack || 0, targetSec);
+            } else {
+                const doNativeSeek = () => {
+                    try {
+                        videoEl.currentTime = targetSec;
+                        videoEl.play().catch(() => {});
+                        updateActiveVideoChapterHighlight();
+                        updateActiveVideoChapterSubtitleOverlay();
+                    } catch (e) {}
+                };
+                if (videoEl.readyState >= 1) {
+                    doNativeSeek();
+                } else {
+                    videoEl.addEventListener('loadedmetadata', function onChMeta() {
+                        videoEl.removeEventListener('loadedmetadata', onChMeta);
+                        doNativeSeek();
+                    });
+                }
+            }
+            showVideoMtvChapterCard(ch, idx, true);
+        };
+
+        window.jumpToAdjacentVideoChapter = function(delta) {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            if (!pState || pState.type !== 'shows') return;
+            const chapters = Array.isArray(pState.chapters) ? pState.chapters : [];
+            if (!chapters.length) {
+                showVideoStageModeToast('Este show não possui capítulos cadastrados');
+                return;
+            }
+            const curIdx = getCurrentActiveVideoChapterIndex();
+            let targetIdx = curIdx;
+            if (delta > 0) {
+                targetIdx = (curIdx < 0) ? 0 : Math.min(chapters.length - 1, curIdx + 1);
+                if (curIdx >= chapters.length - 1) {
+                    showVideoStageModeToast('Já está no último capítulo');
+                    return;
+                }
+            } else {
+                if (curIdx <= 0) {
+                    if (curIdx === 0 && getCurrentVideoPlaybackSeconds() > Number(chapters[0].time_seconds) + 2) {
+                        targetIdx = 0;
+                    } else {
+                        showVideoStageModeToast('Já está no primeiro capítulo');
+                        return;
+                    }
+                } else {
+                    targetIdx = curIdx - 1;
+                }
+            }
+            window.jumpToVideoChapter(targetIdx, { showToast: true });
+            wakeVideoFsOverlay();
+        };
+
+        window.closeVideoStageContextMenu = function() {
+            const menu = document.getElementById('video-stage-context-menu');
+            if (menu) menu.classList.add('hidden');
+        };
+
+        window.toggleVideoPlayPauseFromMenu = function() {
+            const videoEl = document.getElementById('phplayer-video-el');
+            if (!videoEl) return;
+            if (videoEl.paused) videoEl.play().catch(() => {});
+            else videoEl.pause();
+            closeVideoStageContextMenu();
+        };
+
+        window.openChapterMarkerFromContextMenu = function() {
+            closeVideoStageContextMenu();
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            if (!pState || pState.type !== 'shows') return;
+            if (document.fullscreenElement || document.webkitFullscreenElement) {
+                try {
+                    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+                    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+                } catch (e) {}
+            }
+            setVideoChaptersPanelOpen(true);
+            renderVideoChaptersPanel();
+            openVideoChapterForm(-1);
+        };
+
+        window.openVideoStageContextMenu = function(ev) {
+            if (!ev) return;
+            ev.preventDefault();
+            ev.stopPropagation();
+
+            const stage = document.getElementById('video-player-stage');
+            const menu = document.getElementById('video-stage-context-menu');
+            const videoEl = document.getElementById('phplayer-video-el');
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            if (!stage || !menu || !pState) return;
+
+            const isShow = pState.type === 'shows';
+            const isAdmin = Boolean(currentUser && currentUser.role === 'admin');
+            const chapters = (isShow && Array.isArray(pState.chapters)) ? pState.chapters : [];
+            const curIdx = isShow ? getCurrentActiveVideoChapterIndex() : -1;
+            const curCh = (curIdx >= 0 && chapters[curIdx]) ? chapters[curIdx] : null;
+            const prevIdx = (curIdx > 0) ? (curIdx - 1) : -1;
+            const nextIdx = (curIdx < chapters.length - 1) ? (curIdx + 1) : -1;
+            const prevCh = prevIdx >= 0 ? chapters[prevIdx] : null;
+            const nextCh = nextIdx >= 0 ? chapters[nextIdx] : null;
+            const hasPrevVideo = pState.currentIndex > 0;
+            const hasNextVideo = pState.currentIndex < (pState.playlist ? pState.playlist.length - 1 : 0);
+            const curSec = getCurrentVideoPlaybackSeconds();
+            const isPaused = Boolean(!videoEl || videoEl.paused);
+            const aspectMode = pState.aspectMode || 'contain';
+            const aspectLabel = aspectMode === 'fill' ? 'Stretch' : (aspectMode === 'cover' ? 'Zoom' : 'Original');
+            const isStageFs = Boolean((document.fullscreenElement || document.webkitFullscreenElement) === stage);
+
+            let chaptersHtml = '';
+            if (isShow) {
+                const headerSub = curCh
+                    ? `Atual: ${String(curIdx + 1).padStart(2, '0')} • ${curCh.title} (${formatVideoClockTime(curCh.time_seconds)})`
+                    : (chapters.length ? `${chapters.length} capítulo(s) disponível(is)` : 'Nenhum capítulo cadastrado');
+
+                chaptersHtml = `
+                    <div class="px-3.5 py-2.5 border-b border-slate-800/80 bg-slate-950/90">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-black uppercase tracking-wider text-violet-300 inline-flex items-center gap-1.5">
+                                <i data-lucide="list-video" class="w-3.5 h-3.5"></i> Capítulos do Show
+                            </span>
+                            <span class="text-[10px] font-mono text-slate-400">${chapters.length}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 truncate mt-0.5">${escapeHtml(headerSub)}</p>
+                    </div>
+                    <div class="p-2 grid grid-cols-2 gap-1.5 border-b border-slate-800/80">
+                        <button type="button" ${prevCh ? `onclick="jumpToAdjacentVideoChapter(-1); closeVideoStageContextMenu();"` : 'disabled'} class="px-2.5 py-2 rounded-xl border text-left transition ${prevCh ? 'bg-slate-900/90 hover:bg-violet-500/20 border-slate-700/80 hover:border-violet-500/50 text-white cursor-pointer' : 'bg-slate-950/60 border-slate-800/60 text-slate-600 cursor-not-allowed'}">
+                            <div class="flex items-center gap-1 text-[10px] font-black uppercase tracking-wider ${prevCh ? 'text-violet-300' : 'text-slate-600'}">
+                                <i data-lucide="chevron-left" class="w-3.5 h-3.5 shrink-0"></i> Anterior
+                            </div>
+                            <div class="text-[10px] truncate mt-0.5 ${prevCh ? 'text-slate-300' : 'text-slate-600'}">${prevCh ? escapeHtml(prevCh.title) : 'Início'}</div>
+                        </button>
+                        <button type="button" ${nextCh ? `onclick="jumpToAdjacentVideoChapter(1); closeVideoStageContextMenu();"` : 'disabled'} class="px-2.5 py-2 rounded-xl border text-left transition ${nextCh ? 'bg-slate-900/90 hover:bg-violet-500/20 border-slate-700/80 hover:border-violet-500/50 text-white cursor-pointer' : 'bg-slate-950/60 border-slate-800/60 text-slate-600 cursor-not-allowed'}">
+                            <div class="flex items-center justify-end gap-1 text-[10px] font-black uppercase tracking-wider ${nextCh ? 'text-violet-300' : 'text-slate-600'}">
+                                Próximo <i data-lucide="chevron-right" class="w-3.5 h-3.5 shrink-0"></i>
+                            </div>
+                            <div class="text-[10px] text-right truncate mt-0.5 ${nextCh ? 'text-slate-300' : 'text-slate-600'}">${nextCh ? escapeHtml(nextCh.title) : 'Fim'}</div>
+                        </button>
+                    </div>
+                `;
+
+                if (chapters.length > 0) {
+                    chaptersHtml += `
+                        <div class="max-h-48 overflow-y-auto p-1.5 space-y-0.5 border-b border-slate-800/80">
+                            ${chapters.map((ch, idx) => {
+                                const isAct = idx === curIdx;
+                                const num = String(idx + 1).padStart(2, '0');
+                                return `
+                                    <button type="button" onclick="jumpToVideoChapter(${idx}, { showToast: true }); closeVideoStageContextMenu();" class="w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 text-left cursor-pointer transition ${isAct ? 'bg-violet-500/25 text-white border border-violet-500/40' : 'hover:bg-slate-800/80 text-slate-200 border border-transparent'}">
+                                        <span class="flex items-center gap-2 min-w-0">
+                                            <span class="text-[10px] font-mono ${isAct ? 'text-violet-200 font-bold' : 'text-slate-500'} shrink-0">${num}</span>
+                                            <span class="text-xs font-semibold truncate">${escapeHtml(ch.title)}</span>
+                                        </span>
+                                        <span class="text-[10px] font-mono text-violet-300 shrink-0">${escapeHtml(formatVideoClockTime(ch.time_seconds))}</span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                }
+
+                if (isAdmin) {
+                    chaptersHtml += `
+                        <div class="p-1.5 border-b border-slate-800/80">
+                            <button type="button" onclick="openChapterMarkerFromContextMenu()" class="w-full px-2.5 py-1.5 rounded-lg hover:bg-violet-500/20 text-violet-300 hover:text-white text-xs font-bold flex items-center gap-2 cursor-pointer transition">
+                                <i data-lucide="plus-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                                <span class="truncate">Marcar capítulo aqui (${escapeHtml(formatVideoClockTime(curSec))})</span>
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+
+            const controlsHtml = `
+                <div class="p-1.5 space-y-0.5">
+                    <button type="button" onclick="toggleVideoPlayPauseFromMenu()" class="w-full px-2.5 py-1.5 rounded-lg hover:bg-slate-800/80 text-slate-200 hover:text-white text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition">
+                        <span class="inline-flex items-center gap-2"><i data-lucide="${isPaused ? 'play' : 'pause'}" class="w-3.5 h-3.5 text-sky-400"></i> ${isPaused ? 'Reproduzir' : 'Pausar'}</span>
+                    </button>
+                    ${(isShow && pState.hasAnySubtitles) ? `
+                        <button type="button" onclick="toggleVideoChapterSubtitles(); closeVideoStageContextMenu();" class="w-full px-2.5 py-1.5 rounded-lg hover:bg-slate-800/80 text-slate-200 hover:text-white text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition">
+                            <span class="inline-flex items-center gap-2"><i data-lucide="subtitles" class="w-3.5 h-3.5 text-sky-400"></i> Legendas</span>
+                            <span class="text-[10px] font-mono ${pState.chapterSubtitlesEnabled !== false ? 'text-sky-300' : 'text-slate-500'}">${pState.chapterSubtitlesEnabled !== false ? 'ON' : 'OFF'}</span>
+                        </button>
+                        <button type="button" onclick="downloadFullShowSubtitle('auto'); closeVideoStageContextMenu();" class="w-full px-2.5 py-1.5 rounded-lg hover:bg-slate-800/80 text-emerald-300 hover:text-white text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition" title="Baixar legenda do show inteiro (.SRT)">
+                            <span class="inline-flex items-center gap-2"><i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i> Baixar Legenda (.SRT)</span>
+                        </button>
+                    ` : ''}
+                    <button type="button" onclick="cycleVideoAspectMode(); closeVideoStageContextMenu();" class="w-full px-2.5 py-1.5 rounded-lg hover:bg-slate-800/80 text-slate-200 hover:text-white text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition">
+                        <span class="inline-flex items-center gap-2"><i data-lucide="move-horizontal" class="w-3.5 h-3.5 text-emerald-400"></i> Proporção</span>
+                        <span class="text-[10px] font-mono text-emerald-300">${escapeHtml(aspectLabel)}</span>
+                    </button>
+                    ${!isStageFs ? `
+                        <button type="button" onclick="toggleVideoWindowFull(); closeVideoStageContextMenu();" class="w-full px-2.5 py-1.5 rounded-lg hover:bg-slate-800/80 text-slate-200 hover:text-white text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition">
+                            <span class="inline-flex items-center gap-2"><i data-lucide="${pState.windowFull ? 'minimize-2' : 'maximize-2'}" class="w-3.5 h-3.5 text-sky-400"></i> ${pState.windowFull ? 'Sair da Tela Completa' : 'Tela Completa (com Capítulos)'}</span>
+                        </button>
+                    ` : ''}
+                    <button type="button" onclick="toggleVideoFullscreen(); closeVideoStageContextMenu();" class="w-full px-2.5 py-1.5 rounded-lg hover:bg-slate-800/80 text-slate-200 hover:text-white text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition">
+                        <span class="inline-flex items-center gap-2"><i data-lucide="${isStageFs ? 'minimize' : 'maximize'}" class="w-3.5 h-3.5 text-slate-300"></i> ${isStageFs ? 'Sair da Tela Cheia' : 'Tela Cheia (Fullscreen)'}</span>
+                    </button>
+                    ${(hasPrevVideo || hasNextVideo) ? `
+                        <div class="pt-1 mt-1 border-t border-slate-800/70 grid grid-cols-2 gap-1">
+                            <button type="button" ${hasPrevVideo ? `onclick="playAdjacentVideo(-1); closeVideoStageContextMenu();"` : 'disabled'} class="px-2 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center justify-center gap-1 ${hasPrevVideo ? 'hover:bg-slate-800 text-slate-300 hover:text-white cursor-pointer' : 'text-slate-600 cursor-not-allowed'}">
+                                <i data-lucide="skip-back" class="w-3 h-3"></i> Vídeo Ant.
+                            </button>
+                            <button type="button" ${hasNextVideo ? `onclick="playAdjacentVideo(1); closeVideoStageContextMenu();"` : 'disabled'} class="px-2 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center justify-center gap-1 ${hasNextVideo ? 'hover:bg-slate-800 text-slate-300 hover:text-white cursor-pointer' : 'text-slate-600 cursor-not-allowed'}">
+                                Próx. Vídeo <i data-lucide="skip-forward" class="w-3 h-3"></i>
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+
+            menu.innerHTML = chaptersHtml + controlsHtml;
+            menu.style.visibility = 'hidden';
+            menu.classList.remove('hidden');
+            lucide.createIcons();
+
+            const rect = stage.getBoundingClientRect();
+            const menuW = menu.offsetWidth || 288;
+            const menuH = menu.offsetHeight || 240;
+            let left = ev.clientX - rect.left;
+            let top = ev.clientY - rect.top;
+            if (left + menuW > rect.width - 8) left = Math.max(8, rect.width - menuW - 8);
+            if (top + menuH > rect.height - 8) top = Math.max(8, rect.height - menuH - 8);
+            menu.style.left = Math.max(8, Math.round(left)) + 'px';
+            menu.style.top = Math.max(8, Math.round(top)) + 'px';
+            menu.style.visibility = 'visible';
+        };
+
+        document.addEventListener('click', function() {
+            closeVideoStageContextMenu();
+        });
+
+        window.openVideoChapterForm = function(editIdx, focusSubtitle) {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const pState = window.videosModuleState.player;
+            if (!pState || pState.type !== 'shows') return;
+            const wrap = document.getElementById('video-chapter-form-wrap');
+            const heading = document.getElementById('video-chapter-form-heading');
+            const titleIn = document.getElementById('video-chapter-title-input');
+            const timeIn = document.getElementById('video-chapter-time-input');
+            const subIn = document.getElementById('video-chapter-subtitle-input');
+            toggleVideoChapterBulkBox(false);
+            if (typeof window.toggleShowSubtitleForm === 'function') window.toggleShowSubtitleForm(false);
+            setVideoChaptersStatus('', 'info');
+
+            const idx = (typeof editIdx === 'number' && editIdx >= 0 && pState.chapters[editIdx]) ? editIdx : -1;
+            pState.editingChapterIdx = idx;
+            if (heading) heading.textContent = idx >= 0 ? (focusSubtitle ? 'Legenda do Capítulo' : 'Editar Capítulo') : 'Novo Capítulo';
+            if (idx >= 0) {
+                const ch = pState.chapters[idx];
+                if (titleIn) titleIn.value = ch.title || '';
+                if (timeIn) timeIn.value = formatVideoClockTime(ch.time_seconds || 0);
+                if (subIn) subIn.value = ch.subtitle || '';
+            } else {
+                if (titleIn) titleIn.value = '';
+                if (timeIn) timeIn.value = formatVideoClockTime(getCurrentVideoPlaybackSeconds());
+                if (subIn) subIn.value = '';
+            }
+            updateVideoChapterSubtitleHint();
+            if (wrap) wrap.classList.remove('hidden');
+            if (focusSubtitle && subIn) setTimeout(() => subIn.focus(), 40);
+            else if (titleIn) setTimeout(() => titleIn.focus(), 40);
+            lucide.createIcons();
+        };
+
+        window.closeVideoChapterForm = function() {
+            const wrap = document.getElementById('video-chapter-form-wrap');
+            if (wrap) wrap.classList.add('hidden');
+            if (window.videosModuleState && window.videosModuleState.player) {
+                window.videosModuleState.player.editingChapterIdx = -1;
+            }
+        };
+
+        window.fillCurrentTimeIntoChapterInput = function() {
+            const timeIn = document.getElementById('video-chapter-time-input');
+            if (timeIn) {
+                timeIn.value = formatVideoClockTime(getCurrentVideoPlaybackSeconds());
+            }
+        };
+
+        window.toggleVideoChapterBulkBox = function(forceOpen) {
+            const wrap = document.getElementById('video-chapter-bulk-wrap');
+            if (!wrap) return;
+            const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : wrap.classList.contains('hidden');
+            if (shouldOpen) {
+                closeVideoChapterForm();
+                if (typeof window.toggleShowSubtitleForm === 'function') window.toggleShowSubtitleForm(false);
+                wrap.classList.remove('hidden');
+                const ta = document.getElementById('video-chapter-bulk-input');
+                if (ta) setTimeout(() => ta.focus(), 40);
+            } else {
+                wrap.classList.add('hidden');
+            }
+        };
+
+        async function persistShowChapters(nextChapters, successMsg) {
+            const pState = window.videosModuleState.player;
+            if (!pState || pState.type !== 'shows') return false;
+            const item = pState.playlist[pState.currentIndex];
+            if (!item) return false;
+            setVideoChaptersStatus('Salvando capítulos...', 'info');
+            try {
+                const uName = (currentUser && currentUser.username) ? currentUser.username : '';
+                const url = API + '?route=video_chapters_save' + (uName ? '&admin_username=' + encodeURIComponent(uName) : '');
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type: 'shows',
+                        file: item.file,
+                        chapters: nextChapters
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok || !data || !data.success) {
+                    setVideoChaptersStatus((data && data.error) || 'Não foi possível salvar os capítulos.', 'error');
+                    return false;
+                }
+                pState.chapters = Array.isArray(data.chapters) ? data.chapters : [];
+                pState.chaptersLoaded = true;
+                item.chapters_count = pState.chapters.length;
+                renderVideoChaptersPanel();
+                let finalStatus = successMsg || 'Capítulos salvos!';
+                const details = [];
+                if (data.txt_saved === true && data.txt_file) {
+                    details.push(pState.chapters.length === 0 && data.txt_deleted
+                        ? `${data.txt_file} removido`
+                        : `gravado em ${data.txt_file}`);
+                } else if (data.txt_saved === false) {
+                    details.push('sem permissão de escrita para o .txt');
+                }
+                const srtCount = Number(data.srt_saved_count || 0);
+                if (srtCount > 0) {
+                    const srtDirLbl = data.srt_dir ? ` em ${data.srt_dir}/` : ' na pasta do artista';
+                    const srtList = Array.isArray(data.srt_files) ? data.srt_files : [];
+                    details.push(srtCount === 1 && srtList[0]
+                        ? `${srtList[0]} salvo${srtDirLbl}`
+                        : `${srtCount} legendas .srt salvas${srtDirLbl}`);
+                } else if (data.srt_saved === false) {
+                    details.push('sem permissão de escrita para .srt na pasta do artista');
+                }
+                if (details.length) {
+                    finalStatus += ` (${details.join(' • ')})`;
+                }
+                setVideoChaptersStatus(finalStatus, 'success');
+                setTimeout(() => setVideoChaptersStatus('', 'info'), 4500);
+                // Atualizar badge no card da grade em segundo plano
+                const showState = window.videosModuleState.shows;
+                if (showState && Array.isArray(showState.videos)) {
+                    const match = showState.videos.find(v => v.file === item.file);
+                    if (match) match.chapters_count = pState.chapters.length;
+                }
+                return true;
+            } catch (e) {
+                setVideoChaptersStatus('Erro de comunicação ao salvar capítulos.', 'error');
+                return false;
+            }
+        }
+
+        window.saveVideoChapterForm = async function() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const pState = window.videosModuleState.player;
+            if (!pState || pState.type !== 'shows') return;
+            const titleIn = document.getElementById('video-chapter-title-input');
+            const timeIn = document.getElementById('video-chapter-time-input');
+            const subIn = document.getElementById('video-chapter-subtitle-input');
+            const title = (titleIn ? titleIn.value : '').trim();
+            const sec = parseChapterTimeToSeconds(timeIn ? timeIn.value : '');
+            const subtitle = (subIn ? subIn.value : '').trim();
+            if (!title) {
+                setVideoChaptersStatus('Informe o nome do capítulo.', 'error');
+                if (titleIn) titleIn.focus();
+                return;
+            }
+            if (sec === null) {
+                setVideoChaptersStatus('Tempo inválido. Use MM:SS, HH:MM:SS ou segundos.', 'error');
+                if (timeIn) timeIn.focus();
+                return;
+            }
+            const next = (Array.isArray(pState.chapters) ? pState.chapters : []).map(c => ({
+                title: c.title,
+                time_seconds: Number(c.time_seconds) || 0,
+                subtitle: String(c.subtitle || '')
+            }));
+            const editIdx = pState.editingChapterIdx;
+            if (editIdx >= 0 && editIdx < next.length) {
+                next[editIdx] = { title, time_seconds: sec, subtitle };
+            } else {
+                next.push({ title, time_seconds: sec, subtitle });
+            }
+            const ok = await persistShowChapters(next, editIdx >= 0 ? 'Capítulo atualizado!' : 'Capítulo adicionado!');
+            if (ok) closeVideoChapterForm();
+        };
+
+        window.deleteVideoChapter = async function(idx) {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const pState = window.videosModuleState.player;
+            if (!pState || pState.type !== 'shows') return;
+            const next = (Array.isArray(pState.chapters) ? pState.chapters : [])
+                .filter((_, i) => i !== idx)
+                .map(c => ({ title: c.title, time_seconds: Number(c.time_seconds) || 0, subtitle: String(c.subtitle || '') }));
+            await persistShowChapters(next, 'Capítulo removido.');
+        };
+
+        window.importBulkVideoChapters = async function() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const pState = window.videosModuleState.player;
+            if (!pState || pState.type !== 'shows') return;
+            const ta = document.getElementById('video-chapter-bulk-input');
+            const replaceChk = document.getElementById('video-chapter-bulk-replace');
+            const rawLines = (ta ? ta.value : '').split(/\r?\n/);
+            const parsed = [];
+            for (const rawLine of rawLines) {
+                const line = rawLine.trim();
+                if (!line) continue;
+                let timeStr = '';
+                let titleStr = '';
+                let subtitleStr = '';
+                // Formato 1: "00:00 Nome [|| Legenda]" ou "1:02:10 - Nome"
+                const mStart = line.match(/^[\[\(]?(\d{1,2}:\d{2}(?::\d{2})?)[\]\)]?\s*[-–—|]?\s*(.+)$/);
+                if (mStart) {
+                    timeStr = mStart[1];
+                    titleStr = mStart[2].trim();
+                } else {
+                    // Formato 2: "Nome - 04:15" ou "Nome (04:15)"
+                    const mEnd = line.match(/^(.+?)\s*[-–—|]?\s*[\[\(]?(\d{1,2}:\d{2}(?::\d{2})?)[\]\)]?$/);
+                    if (mEnd) {
+                        titleStr = mEnd[1].trim();
+                        timeStr = mEnd[2];
+                    }
+                }
+                if (titleStr.includes('||')) {
+                    const parts = titleStr.split('||');
+                    titleStr = (parts[0] || '').trim();
+                    subtitleStr = parts.slice(1).join('||').trim();
+                }
+                const sec = parseChapterTimeToSeconds(timeStr);
+                if (sec !== null && titleStr) {
+                    parsed.push({ title: titleStr.slice(0, 160), time_seconds: sec, subtitle: subtitleStr });
+                }
+            }
+            if (!parsed.length) {
+                setVideoChaptersStatus('Nenhum capítulo válido encontrado. Use o formato "00:00 Nome do capítulo".', 'error');
+                return;
+            }
+            const base = (replaceChk && replaceChk.checked)
+                ? []
+                : (Array.isArray(pState.chapters) ? pState.chapters.map(c => ({ title: c.title, time_seconds: Number(c.time_seconds) || 0, subtitle: String(c.subtitle || '') })) : []);
+            const ok = await persistShowChapters(base.concat(parsed), `${parsed.length} capítulo(s) importado(s)!`);
+            if (ok) {
+                if (ta) ta.value = '';
+                toggleVideoChapterBulkBox(false);
+            }
+        };
+
+        window.importEmbeddedVideoChapters = async function() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const pState = window.videosModuleState.player;
+            if (!pState || pState.type !== 'shows' || !pState.info || !Array.isArray(pState.info.embedded_chapters) || !pState.info.embedded_chapters.length) return;
+            const imported = pState.info.embedded_chapters.map(c => ({
+                title: String(c.title || 'Capítulo').slice(0, 160),
+                time_seconds: Math.max(0, Number(c.time_seconds) || 0),
+                subtitle: ''
+            }));
+            await persistShowChapters(imported, `${imported.length} capítulo(s) importado(s) do vídeo!`);
+        };
+
+        // --- SELETOR DE CAPA PARA ARTISTAS, SHOWS E CLIPES ---
+        window.videoCoverPickerState = {
+            target: 'video', // 'artist' | 'video'
+            type: 'shows',   // 'shows' | 'clips'
+            artist: '',
+            file: '',
+            title: '',
+            currentCover: '',
+            source: 'all',
+            mode: 'photo',
+            results: []
+        };
+
+        function setVideoCoverStatus(message, kind) {
+            const box = document.getElementById('video-cover-status');
+            if (!box) return;
+            if (!message) {
+                box.classList.add('hidden');
+                box.textContent = '';
+                return;
+            }
+            box.classList.remove('hidden');
+            const palette = {
+                info: 'bg-sky-500/10 text-sky-300 border-sky-500/30',
+                success: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
+                error: 'bg-rose-500/10 text-rose-300 border-rose-500/30'
+            };
+            box.className = 'px-3.5 py-2.5 rounded-xl text-xs font-semibold border ' + (palette[kind] || palette.info);
+            box.textContent = message;
+        }
+
+        function renderVideoCoverPreview(url) {
+            const box = document.getElementById('video-cover-preview-box');
+            if (!box) return;
+            const isArtist = window.videoCoverPickerState.target === 'artist';
+            const isShowDvd = !isArtist && window.videoCoverPickerState.type !== 'clips';
+            const sizeCls = isArtist ? 'w-28 aspect-square' : (isShowDvd ? 'w-24 aspect-[5/7]' : 'w-40 aspect-video');
+            box.className = sizeCls + ' relative rounded-xl bg-slate-900 border border-slate-800 overflow-hidden flex items-center justify-center shrink-0 mx-auto sm:mx-0 shadow-lg';
+            const safeUrl = safeVideoMediaUrl(url);
+            const dvdSpine = isShowDvd ? '<div class="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/55 via-white/15 to-transparent border-r border-white/10"></div>' : '';
+            if (safeUrl) {
+                box.innerHTML = `<img src="${escapeHtml(safeUrl)}" alt="Prévia da capa" class="w-full h-full object-cover object-center">${dvdSpine}`;
+            } else {
+                const ic = isArtist ? 'user' : (window.videoCoverPickerState.type === 'clips' ? 'clapperboard' : 'disc-3');
+                box.innerHTML = `<div class="flex flex-col items-center justify-center gap-1"><i data-lucide="${ic}" class="w-8 h-8 text-slate-600"></i>${isShowDvd ? '<span class="text-[8px] font-black uppercase tracking-[0.2em] text-slate-600">DVD</span>' : ''}</div>${dvdSpine}`;
+                lucide.createIcons();
+            }
+        }
+
+        function updateVideoCoverFilterButtons() {
+            const src = window.videoCoverPickerState.source || 'all';
+            const mode = window.videoCoverPickerState.mode || 'photo';
+            document.querySelectorAll('#video-cover-source-tabs button').forEach(btn => {
+                const active = btn.getAttribute('data-src') === src;
+                btn.className = active
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500 text-slate-950 cursor-pointer transition'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 cursor-pointer transition';
+            });
+            document.querySelectorAll('#video-cover-mode-tabs button').forEach(btn => {
+                const active = btn.getAttribute('data-mode') === mode;
+                btn.className = active
+                    ? 'px-2.5 py-1 rounded-md text-[10px] font-bold bg-slate-700 text-white cursor-pointer transition'
+                    : 'px-2.5 py-1 rounded-md text-[10px] font-bold text-slate-400 hover:text-white cursor-pointer transition';
+            });
+        }
+
+        window.openVideoCoverPicker = function(opts) {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            const target = opts.target === 'artist' ? 'artist' : 'video';
+            const normType = opts.type === 'clips' ? 'clips' : 'shows';
+            const isClips = normType === 'clips';
+
+            window.videoCoverPickerState = {
+                target: target,
+                type: normType,
+                artist: String(opts.artist || '').trim(),
+                file: String(opts.file || '').trim(),
+                title: String(opts.title || opts.artist || '').trim(),
+                currentCover: String(opts.currentCover || '').trim(),
+                source: target === 'artist' ? 'all' : 'albums',
+                mode: 'photo',
+                results: []
+            };
+
+            const badge = document.getElementById('video-cover-target-badge');
+            const titleEl = document.getElementById('video-cover-modal-title');
+            const subEl = document.getElementById('video-cover-modal-subtitle');
+            const searchInput = document.getElementById('video-cover-search-input');
+            const urlInput = document.getElementById('video-cover-url-input');
+            const uploadInput = document.getElementById('video-cover-upload-input');
+            const captureBtn = document.getElementById('video-cover-capture-frame-btn');
+
+            if (badge) {
+                if (target === 'artist') {
+                    badge.textContent = 'ARTISTA';
+                    badge.className = 'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/30 shrink-0';
+                } else if (isClips) {
+                    badge.textContent = 'CLIPE';
+                    badge.className = 'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30 shrink-0';
+                } else {
+                    badge.textContent = 'SHOW';
+                    badge.className = 'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-violet-500/20 text-violet-300 border border-violet-500/30 shrink-0';
+                }
+            }
+            if (titleEl) {
+                titleEl.textContent = target === 'artist'
+                    ? 'Selecionar Capa do Artista'
+                    : (isClips ? 'Selecionar Capa do Clipe' : 'Selecionar Capa do Show');
+            }
+            if (subEl) {
+                subEl.textContent = target === 'artist'
+                    ? window.videoCoverPickerState.artist
+                    : `${window.videoCoverPickerState.title}${window.videoCoverPickerState.artist ? ' • ' + window.videoCoverPickerState.artist : ''}`;
+            }
+
+            if (urlInput) urlInput.value = '';
+            if (uploadInput) uploadInput.value = '';
+            setVideoCoverStatus('', 'info');
+            renderVideoCoverPreview(window.videoCoverPickerState.currentCover);
+            updateVideoCoverFilterButtons();
+
+            // Mostrar botão de capturar quadro somente quando o vídeo atual estiver aberto no player
+            if (captureBtn) {
+                const playerModal = document.getElementById('video-player-modal');
+                const pState = window.videosModuleState.player;
+                const pItem = pState && Array.isArray(pState.playlist) ? pState.playlist[pState.currentIndex] : null;
+                const isSameVideoOpen = target === 'video'
+                    && playerModal && !playerModal.classList.contains('hidden')
+                    && pItem && pState.type === normType
+                    && String(pItem.file || '') === window.videoCoverPickerState.file;
+                captureBtn.classList.toggle('hidden', !isSameVideoOpen);
+            }
+
+            const defaultQuery = target === 'artist'
+                ? window.videoCoverPickerState.artist
+                : [window.videoCoverPickerState.artist, window.videoCoverPickerState.title].filter(Boolean).join(' ').trim();
+            if (searchInput) searchInput.value = defaultQuery;
+
+            const modal = document.getElementById('video-cover-picker-modal');
+            if (modal) modal.classList.remove('hidden');
+            lucide.createIcons();
+
+            if (defaultQuery) {
+                window.searchVideoCoverOnline();
+            }
+        };
+
+        window.openVideoCoverPickerByArtistIdx = function(type, idx) {
+            const normType = type === 'clips' ? 'clips' : 'shows';
+            const state = window.videosModuleState[normType];
+            const art = state && Array.isArray(state.filteredArtists) ? state.filteredArtists[idx] : null;
+            if (!art) return;
+            window.openVideoCoverPicker({
+                target: 'artist',
+                type: normType,
+                artist: art.name,
+                title: art.name,
+                currentCover: art.photo || ''
+            });
+        };
+
+        window.openVideoCoverPickerByVideoIdx = function(type, idx) {
+            const normType = type === 'clips' ? 'clips' : 'shows';
+            const state = window.videosModuleState[normType];
+            const list = Array.isArray(state.renderedVideos) && state.renderedVideos.length ? state.renderedVideos : state.videos;
+            const vid = list && list[idx] ? list[idx] : null;
+            if (!vid) return;
+            window.openVideoCoverPicker({
+                target: 'video',
+                type: normType,
+                artist: vid.artist || '',
+                file: vid.file || '',
+                title: vid.title || vid.file_name || '',
+                currentCover: vid.poster || ''
+            });
+        };
+
+        window.openSelectedVideoArtistCoverPicker = function(type) {
+            const normType = type === 'clips' ? 'clips' : 'shows';
+            const state = window.videosModuleState[normType];
+            if (!state || !state.selectedArtist) return;
+            const art = (state.artists || []).find(a => a.name === state.selectedArtist);
+            window.openVideoCoverPicker({
+                target: 'artist',
+                type: normType,
+                artist: state.selectedArtist,
+                title: state.selectedArtist,
+                currentCover: (art && art.photo) || (window.customArtistPhotos && window.customArtistPhotos[state.selectedArtist]) || ''
+            });
+        };
+
+        window.openCurrentPlayerVideoCoverPicker = function() {
+            const pState = window.videosModuleState.player;
+            const item = pState && Array.isArray(pState.playlist) ? pState.playlist[pState.currentIndex] : null;
+            if (!item) return;
+            window.openVideoCoverPicker({
+                target: 'video',
+                type: pState.type,
+                artist: item.artist || '',
+                file: item.file || '',
+                title: item.title || item.file_name || '',
+                currentCover: item.poster || ''
+            });
+        };
+
+        window.closeVideoCoverPickerModal = function() {
+            const modal = document.getElementById('video-cover-picker-modal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        window.setVideoCoverSearchSource = function(src) {
+            window.videoCoverPickerState.source = src || 'all';
+            updateVideoCoverFilterButtons();
+            window.searchVideoCoverOnline();
+        };
+
+        window.setVideoCoverSearchMode = function(mode) {
+            window.videoCoverPickerState.mode = mode === 'logo' ? 'logo' : 'photo';
+            if (window.videoCoverPickerState.source === 'albums' && window.videoCoverPickerState.mode === 'logo') {
+                window.videoCoverPickerState.source = 'all';
+            }
+            updateVideoCoverFilterButtons();
+            window.searchVideoCoverOnline();
+        };
+
+        window.searchVideoCoverOnline = async function() {
+            const grid = document.getElementById('video-cover-online-grid');
+            const input = document.getElementById('video-cover-search-input');
+            if (!grid) return;
+
+            const query = (input ? input.value : '').trim();
+            if (!query) {
+                grid.innerHTML = '<div class="col-span-full py-8 text-center text-xs text-slate-500">Informe o nome do artista, show ou clipe para pesquisar.</div>';
+                return;
+            }
+
+            const src = window.videoCoverPickerState.source || 'all';
+            const mode = window.videoCoverPickerState.mode || 'photo';
+
+            grid.innerHTML = `
+                <div class="col-span-full py-10 flex flex-col items-center justify-center gap-2">
+                    <i data-lucide="loader" class="w-6 h-6 animate-spin text-sky-400"></i>
+                    <span class="text-[11px] font-mono text-slate-400">Buscando imagens online para "${escapeHtml(query)}"...</span>
+                </div>
+            `;
+            lucide.createIcons();
+
+            try {
+                let items = [];
+                if (src === 'albums') {
+                    const res = await fetch(API + '?route=search_images&q=' + encodeURIComponent(query) + '&source=all');
+                    const data = await res.json();
+                    if (data && Array.isArray(data.items) && data.items.length > 0) {
+                        items = data.items;
+                    } else if (data && Array.isArray(data.images)) {
+                        items = data.images.map(u => ({ url: u, source: 'Capas', title: query }));
+                    }
+                    // Se não retornou capas suficientes, complementar com busca de artista/wikipedia
+                    if (items.length < 4) {
+                        const fallbackQuery = window.videoCoverPickerState.artist || query;
+                        const res2 = await fetch(API + '?route=search_artist_logo&artist=' + encodeURIComponent(fallbackQuery) + '&source=all&mode=photo');
+                        const data2 = await res2.json().catch(() => ({}));
+                        const extra = (data2 && Array.isArray(data2.items)) ? data2.items : [];
+                        const seen = new Set(items.map(i => i.url));
+                        extra.forEach(it => {
+                            if (it && it.url && !seen.has(it.url)) {
+                                seen.add(it.url);
+                                items.push(it);
+                            }
+                        });
+                    }
+                } else {
+                    const url = API + '?route=search_artist_logo&artist=' + encodeURIComponent(query) + '&source=' + encodeURIComponent(src) + '&mode=' + encodeURIComponent(mode);
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    items = (data && Array.isArray(data.items) && data.items.length > 0)
+                        ? data.items
+                        : ((data && Array.isArray(data.images)) ? data.images.map(u => ({ url: u, source: src === 'all' ? 'Wikipedia' : src, title: query })) : []);
+                }
+
+                window.videoCoverPickerState.results = items;
+
+                if (items.length === 0) {
+                    grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-slate-500">Nenhuma imagem encontrada para "${escapeHtml(query)}". Tente simplificar a busca ou alternar a fonte acima.</div>`;
+                    return;
+                }
+
+                const isArtistTarget = window.videoCoverPickerState.target === 'artist';
+                const isShowDvdTarget = !isArtistTarget && window.videoCoverPickerState.type !== 'clips';
+                const aspectCls = isArtistTarget ? 'aspect-square' : (isShowDvdTarget ? 'aspect-[5/7]' : 'aspect-video');
+                grid.className = isShowDvdTarget
+                    ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 min-h-[160px]'
+                    : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 min-h-[160px]';
+                grid.innerHTML = items.map((it, idx) => {
+                    const imgUrl = escapeHtml(String(it.url || ''));
+                    const badgeText = escapeHtml(String(it.source || 'Online'));
+                    const badgeCls = typeof window.getSourceBadgeClassPhp === 'function'
+                        ? window.getSourceBadgeClassPhp(String(it.source || 'Wikipedia'))
+                        : 'bg-sky-500/85 text-slate-950';
+                    return `
+                        <div onclick="saveVideoCoverFromOnlineIdx(${idx})" class="group relative ${aspectCls} rounded-xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-sky-400 cursor-pointer transition shadow-md flex items-center justify-center">
+                            <img src="${imgUrl}" referrerpolicy="no-referrer" alt="Capa sugerida" class="w-full h-full object-cover object-center group-hover:scale-105 transition duration-300" loading="lazy" onerror="this.closest('.group').style.display='none'">
+                            ${isShowDvdTarget ? '<div class="pointer-events-none absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/50 via-white/15 to-transparent border-r border-white/10"></div>' : ''}
+                            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-wider shadow ${badgeCls}">
+                                ${badgeText}
+                            </span>
+                            <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                                <span class="px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 font-black text-[10px] uppercase tracking-wider shadow-lg">
+                                    Usar Capa
+                                </span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error(err);
+                grid.innerHTML = '<div class="col-span-full py-8 text-center text-xs text-rose-400">Erro ao pesquisar imagens online.</div>';
+            }
+        };
+
+        async function refreshAfterVideoCoverChange(savedUrl) {
+            const st = window.videoCoverPickerState;
+            const normType = st.type === 'clips' ? 'clips' : 'shows';
+            const otherType = normType === 'clips' ? 'shows' : 'clips';
+
+            if (st.target === 'artist' && st.artist) {
+                if (!window.customArtistPhotos) window.customArtistPhotos = {};
+                if (savedUrl) {
+                    window.customArtistPhotos[st.artist] = savedUrl;
+                } else {
+                    delete window.customArtistPhotos[st.artist];
+                }
+                if (window.videosModuleState[otherType]) {
+                    window.videosModuleState[otherType].loaded = false;
+                }
+                if (typeof renderLeftSidebar === 'function') {
+                    try { renderLeftSidebar(); } catch (e) {}
+                }
+                if (typeof window.renderArtistsPage === 'function') {
+                    try { window.renderArtistsPage(); } catch (e) {}
+                }
+            } else if (st.target === 'video') {
+                // Atualizar poster no player em aberto se for o mesmo vídeo
+                const pState = window.videosModuleState.player;
+                const pItem = pState && Array.isArray(pState.playlist) ? pState.playlist[pState.currentIndex] : null;
+                if (pItem && pState.type === normType && String(pItem.file || '') === st.file) {
+                    pItem.poster = savedUrl || '';
+                    const videoEl = document.getElementById('phplayer-video-el');
+                    if (videoEl) {
+                        const safeP = safeVideoMediaUrl(savedUrl);
+                        if (safeP) videoEl.poster = safeP;
+                        else videoEl.removeAttribute('poster');
+                    }
+                }
+            }
+
+            await window.loadVideosLibrary(normType, true);
+        }
+
+        window.saveVideoCoverFromOnlineIdx = function(idx) {
+            const items = window.videoCoverPickerState.results || [];
+            const chosen = items[idx];
+            if (!chosen || !chosen.url) return;
+            window.saveVideoCoverUrl(chosen.url);
+        };
+
+        window.applyVideoCoverUrlFromInput = function() {
+            const input = document.getElementById('video-cover-url-input');
+            const url = input ? input.value.trim() : '';
+            if (!url) {
+                setVideoCoverStatus('Informe uma URL de imagem válida (http:// ou https://).', 'error');
+                return;
+            }
+            window.saveVideoCoverUrl(url);
+        };
+
+        window.saveVideoCoverUrl = async function(coverUrl) {
+            const st = window.videoCoverPickerState;
+            setVideoCoverStatus('Baixando e salvando capa no servidor...', 'info');
+            try {
+                const res = await fetch(API + '?route=video_cover_save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        target: st.target,
+                        type: st.type,
+                        artist: st.artist,
+                        file: st.file,
+                        cover_url: coverUrl
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    setVideoCoverStatus(data.error || 'Falha ao salvar a capa selecionada.', 'error');
+                    return;
+                }
+                const finalUrl = data.cover_url || coverUrl;
+                st.currentCover = finalUrl;
+                renderVideoCoverPreview(finalUrl);
+                setVideoCoverStatus('Capa salva com sucesso na pasta /images/ do servidor!', 'success');
+                await refreshAfterVideoCoverChange(finalUrl);
+                setTimeout(() => { window.closeVideoCoverPickerModal(); }, 550);
+            } catch (err) {
+                console.error(err);
+                setVideoCoverStatus('Erro de comunicação ao salvar a capa.', 'error');
+            }
+        };
+
+        window.uploadVideoCoverFile = async function(fileInput) {
+            const file = fileInput && fileInput.files && fileInput.files[0];
+            if (!file) return;
+            const st = window.videoCoverPickerState;
+            setVideoCoverStatus('Enviando imagem para o servidor...', 'info');
+
+            try {
+                const fd = new FormData();
+                fd.append('cover', file);
+                fd.append('target', st.target);
+                fd.append('type', st.type);
+                fd.append('artist', st.artist);
+                fd.append('file', st.file);
+
+                const res = await fetch(API + '?route=video_cover_upload', {
+                    method: 'POST',
+                    body: fd
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    setVideoCoverStatus(data.error || 'Falha ao enviar a imagem.', 'error');
+                    return;
+                }
+                const finalUrl = data.cover_url || '';
+                st.currentCover = finalUrl;
+                renderVideoCoverPreview(finalUrl);
+                setVideoCoverStatus('Capa enviada e salva com sucesso!', 'success');
+                await refreshAfterVideoCoverChange(finalUrl);
+                setTimeout(() => { window.closeVideoCoverPickerModal(); }, 550);
+            } catch (err) {
+                console.error(err);
+                setVideoCoverStatus('Erro ao enviar arquivo de imagem.', 'error');
+            } finally {
+                if (fileInput) fileInput.value = '';
+            }
+        };
+
+        window.captureCurrentVideoFrameAsCover = async function() {
+            const videoEl = document.getElementById('phplayer-video-el');
+            if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) {
+                setVideoCoverStatus('Aguarde o vídeo carregar pelo menos um quadro antes de capturar a capa.', 'error');
+                return;
+            }
+            setVideoCoverStatus('Capturando quadro atual do vídeo...', 'info');
+            try {
+                const maxW = 960;
+                const scale = videoEl.videoWidth > maxW ? (maxW / videoEl.videoWidth) : 1;
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(videoEl.videoWidth * scale));
+                canvas.height = Math.max(1, Math.round(videoEl.videoHeight * scale));
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+                if (!blob) {
+                    setVideoCoverStatus('Não foi possível gerar a imagem a partir do vídeo.', 'error');
+                    return;
+                }
+
+                const st = window.videoCoverPickerState;
+                const fd = new FormData();
+                fd.append('cover', blob, 'frame_cover.jpg');
+                fd.append('target', st.target);
+                fd.append('type', st.type);
+                fd.append('artist', st.artist);
+                fd.append('file', st.file);
+
+                const res = await fetch(API + '?route=video_cover_upload', {
+                    method: 'POST',
+                    body: fd
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    setVideoCoverStatus(data.error || 'Falha ao salvar o quadro capturado.', 'error');
+                    return;
+                }
+                const finalUrl = data.cover_url || '';
+                st.currentCover = finalUrl;
+                renderVideoCoverPreview(finalUrl);
+                setVideoCoverStatus('Quadro do vídeo definido como capa com sucesso!', 'success');
+                await refreshAfterVideoCoverChange(finalUrl);
+                setTimeout(() => { window.closeVideoCoverPickerModal(); }, 550);
+            } catch (err) {
+                console.error(err);
+                setVideoCoverStatus('Não foi possível capturar o quadro deste vídeo.', 'error');
+            }
+        };
+
+        window.removeCustomVideoCover = async function() {
+            const st = window.videoCoverPickerState;
+            setVideoCoverStatus('Removendo capa personalizada...', 'info');
+            try {
+                const res = await fetch(API + '?route=video_cover_remove', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        target: st.target,
+                        type: st.type,
+                        artist: st.artist,
+                        file: st.file
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    setVideoCoverStatus(data.error || 'Falha ao remover capa personalizada.', 'error');
+                    return;
+                }
+                st.currentCover = '';
+                renderVideoCoverPreview('');
+                setVideoCoverStatus('Capa personalizada removida.', 'success');
+                await refreshAfterVideoCoverChange('');
+                setTimeout(() => { window.closeVideoCoverPickerModal(); }, 550);
+            } catch (err) {
+                console.error(err);
+                setVideoCoverStatus('Erro ao remover capa personalizada.', 'error');
+            }
+        };
+
+        // ==========================================
+        // CONVERSOR DE VÍDEO PARA MP4 (FFMPEG)
+        // ==========================================
+        window.videoMp4ConverterState = {
+            videos: [],
+            jobs: [],
+            filter: 'non_mp4',
+            selected: null,
+            ffmpegAvailable: false,
+            ffmpegBinary: '',
+            activeJobId: '',
+            pollTimer: null,
+            starting: false
+        };
+
+        function mp4ConvBuildUrl(route, extraParams) {
+            const uName = (typeof currentUser !== 'undefined' && currentUser && currentUser.username) ? currentUser.username : '';
+            let url = API + '?route=' + encodeURIComponent(route);
+            if (uName) url += '&admin_username=' + encodeURIComponent(uName);
+            if (extraParams && typeof extraParams === 'object') {
+                Object.keys(extraParams).forEach(k => {
+                    if (extraParams[k] !== undefined && extraParams[k] !== null && extraParams[k] !== '') {
+                        url += '&' + encodeURIComponent(k) + '=' + encodeURIComponent(String(extraParams[k]));
+                    }
+                });
+            }
+            return url;
+        }
+
+        function setMp4ConverterStatus(msg, tone) {
+            const el = document.getElementById('mp4-conv-status');
+            if (!el) return;
+            if (!msg) {
+                el.classList.add('hidden');
+                el.textContent = '';
+                return;
+            }
+            el.classList.remove('hidden');
+            el.textContent = msg;
+            if (tone === 'error') {
+                el.className = 'px-3 py-2 rounded-xl text-xs font-semibold border bg-rose-500/15 border-rose-500/35 text-rose-200';
+            } else if (tone === 'success') {
+                el.className = 'px-3 py-2 rounded-xl text-xs font-semibold border bg-emerald-500/15 border-emerald-500/35 text-emerald-200';
+            } else {
+                el.className = 'px-3 py-2 rounded-xl text-xs font-semibold border bg-sky-500/15 border-sky-500/35 text-sky-200';
+            }
+        }
+
+        window.updateMp4ConverterModeHint = function() {
+            const modeEl = document.getElementById('mp4-conv-mode');
+            const hintEl = document.getElementById('mp4-conv-mode-hint');
+            const qualEl = document.getElementById('mp4-conv-quality');
+            if (!modeEl || !hintEl) return;
+            const m = modeEl.value;
+            if (m === 'remux') {
+                hintEl.textContent = 'Modo rápido (remux): copia a faixa de vídeo original sem recodificar e converte apenas o áudio para AAC estéreo + FastStart. Muito rápido, porém exige que o vídeo já esteja em H.264.';
+                if (qualEl) qualEl.disabled = false;
+            } else if (m === 'h264') {
+                hintEl.textContent = 'Compatibilidade máxima: recodifica vídeo para H.264 (yuv420p, High 4.1) e áudio para AAC estéreo + FastStart. Ideal para arquivos AVI, VOB, WMV, MPEG2, HEVC ou MP4 com problemas no navegador/TV.';
+                if (qualEl) qualEl.disabled = false;
+            } else {
+                hintEl.textContent = 'Mantém o vídeo H.264 original sem perda quando compatível e converte o áudio para AAC; recodifica automaticamente para H.264 quando o formato original não é suportado por navegadores/TVs.';
+                if (qualEl) qualEl.disabled = false;
+            }
+        };
+
+        function stopMp4ConverterPolling() {
+            const st = window.videoMp4ConverterState;
+            if (st.pollTimer) {
+                clearInterval(st.pollTimer);
+                st.pollTimer = null;
+            }
+        }
+
+        window.openVideoMp4ConverterModal = async function(opts) {
+            if (!currentUser || currentUser.role !== 'admin') return;
+            opts = opts || {};
+            const st = window.videoMp4ConverterState;
+            if (opts.filter && ['non_mp4', 'all', 'shows', 'clips'].includes(opts.filter)) {
+                st.filter = opts.filter;
+            } else if (opts.file) {
+                st.filter = 'all';
+            }
+            if (opts.file && opts.type) {
+                st.selected = {
+                    type: opts.type === 'clips' ? 'clips' : 'shows',
+                    file: String(opts.file),
+                    title: String(opts.title || opts.file),
+                    artist: String(opts.artist || ''),
+                    ext: String(opts.ext || '').toUpperCase(),
+                    size: Number(opts.size || 0)
+                };
+            }
+            const modal = document.getElementById('video-mp4-converter-modal');
+            if (modal) modal.classList.remove('hidden');
+            setMp4ConverterStatus('', 'info');
+            updateMp4ConverterFilterButtons();
+            updateMp4ConverterModeHint();
+            renderMp4ConverterSelected();
+            lucide.createIcons();
+            await window.loadMp4ConverterLibrary(false);
+        };
+
+        window.closeVideoMp4ConverterModal = function() {
+            stopMp4ConverterPolling();
+            const modal = document.getElementById('video-mp4-converter-modal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        window.openVideoMp4ConverterByVideoIdx = function(type, idx) {
+            const normType = type === 'clips' ? 'clips' : 'shows';
+            const vState = window.videosModuleState && window.videosModuleState[normType];
+            const list = vState && Array.isArray(vState.renderedVideos) && vState.renderedVideos.length ? vState.renderedVideos : (vState ? vState.videos : []);
+            const vid = list && list[idx] ? list[idx] : null;
+            if (!vid) return;
+            window.openVideoMp4ConverterModal({
+                type: normType,
+                file: vid.file || '',
+                title: vid.title || vid.file_name || '',
+                artist: vid.artist || '',
+                ext: vid.ext || '',
+                size: vid.size || 0
+            });
+        };
+
+        window.openCurrentPlayerMp4Converter = function() {
+            const pState = window.videosModuleState && window.videosModuleState.player;
+            if (!pState || !Array.isArray(pState.playlist)) return;
+            const item = pState.playlist[pState.currentIndex];
+            if (!item) return;
+            window.openVideoMp4ConverterModal({
+                type: pState.type === 'clips' ? 'clips' : 'shows',
+                file: item.file || '',
+                title: item.title || item.file_name || '',
+                artist: item.artist || '',
+                ext: item.ext || '',
+                size: item.size || 0
+            });
+        };
+
+        function updateMp4ConverterFilterButtons() {
+            const st = window.videoMp4ConverterState;
+            const bar = document.getElementById('mp4-conv-filter-bar');
+            if (!bar) return;
+            bar.querySelectorAll('button[data-mp4-filter]').forEach(btn => {
+                const f = btn.getAttribute('data-mp4-filter');
+                if (f === st.filter) {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-600 text-white cursor-pointer transition';
+                } else {
+                    btn.className = 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 cursor-pointer transition';
+                }
+            });
+        }
+
+        window.setMp4ConverterFilter = function(filter) {
+            window.videoMp4ConverterState.filter = filter || 'non_mp4';
+            updateMp4ConverterFilterButtons();
+            window.renderMp4ConverterVideoList();
+        };
+
+        function renderMp4ConverterSelected() {
+            const st = window.videoMp4ConverterState;
+            const titleEl = document.getElementById('mp4-conv-selected-title');
+            const metaEl = document.getElementById('mp4-conv-selected-meta');
+            const extEl = document.getElementById('mp4-conv-selected-ext');
+            const startBtn = document.getElementById('mp4-conv-start-btn');
+            const sel = st.selected;
+            if (!sel || !sel.file) {
+                if (titleEl) titleEl.textContent = 'Selecione um vídeo na lista ao lado';
+                if (metaEl) metaEl.textContent = 'Nenhum arquivo selecionado.';
+                if (extEl) extEl.classList.add('hidden');
+                if (startBtn) startBtn.disabled = true;
+                return;
+            }
+            if (titleEl) titleEl.textContent = (sel.artist ? sel.artist + ' — ' : '') + (sel.title || sel.file);
+            const sizeTxt = sel.size > 0 ? ' • ' + formatVideoFileSize(sel.size) : '';
+            const typeLbl = sel.type === 'clips' ? 'Clipe' : 'Show';
+            if (metaEl) metaEl.textContent = `[${typeLbl}] ${sel.file}${sizeTxt}`;
+            if (extEl) {
+                extEl.textContent = (sel.ext || 'VÍDEO') + ' → MP4';
+                extEl.classList.remove('hidden');
+            }
+            if (startBtn) {
+                startBtn.disabled = !st.ffmpegAvailable || st.starting;
+            }
+        }
+
+        window.selectMp4ConverterVideo = function(indexInFiltered) {
+            const st = window.videoMp4ConverterState;
+            const list = Array.isArray(st.filteredVideos) ? st.filteredVideos : [];
+            const item = list[indexInFiltered];
+            if (!item) return;
+            st.selected = item;
+            renderMp4ConverterSelected();
+            window.renderMp4ConverterVideoList();
+        };
+
+        window.renderMp4ConverterVideoList = function() {
+            const st = window.videoMp4ConverterState;
+            const listEl = document.getElementById('mp4-conv-video-list');
+            if (!listEl) return;
+            const q = String((document.getElementById('mp4-conv-search') || {}).value || '').trim().toLowerCase();
+            let items = Array.isArray(st.videos) ? st.videos.slice() : [];
+            if (st.filter === 'non_mp4') {
+                items = items.filter(v => !v.is_mp4);
+            } else if (st.filter === 'shows') {
+                items = items.filter(v => v.type === 'shows');
+            } else if (st.filter === 'clips') {
+                items = items.filter(v => v.type === 'clips');
+            }
+            if (q) {
+                items = items.filter(v =>
+                    String(v.title || '').toLowerCase().includes(q)
+                    || String(v.artist || '').toLowerCase().includes(q)
+                    || String(v.file || '').toLowerCase().includes(q)
+                    || String(v.ext || '').toLowerCase().includes(q)
+                );
+            }
+            st.filteredVideos = items;
+            if (items.length === 0) {
+                const emptyMsg = st.filter === 'non_mp4'
+                    ? 'Todos os seus vídeos já estão em MP4 (ou nenhum corresponde à busca). Clique em "Todos" para recodificar um MP4 existente.'
+                    : 'Nenhum vídeo encontrado com este filtro.';
+                listEl.innerHTML = `<div class="py-10 px-4 text-center text-xs text-slate-400 leading-relaxed">${escapeHtml(emptyMsg)}</div>`;
+                return;
+            }
+            listEl.innerHTML = items.map((v, idx) => {
+                const isSel = st.selected && st.selected.type === v.type && st.selected.file === v.file;
+                const extBadgeCls = v.is_mp4
+                    ? 'bg-slate-800 text-slate-300 border-slate-700'
+                    : 'bg-amber-500/20 text-amber-300 border-amber-500/35';
+                const typeBadgeCls = v.type === 'clips'
+                    ? 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30'
+                    : 'bg-violet-500/15 text-violet-300 border-violet-500/30';
+                const rowCls = isSel
+                    ? 'bg-emerald-500/15 border-emerald-500/50 text-white'
+                    : 'bg-slate-900/60 hover:bg-slate-900 border-slate-800/80 text-slate-200';
+                return `
+                    <button type="button" onclick="selectMp4ConverterVideo(${idx})" class="w-full text-left p-2.5 rounded-xl border ${rowCls} transition cursor-pointer flex items-center justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-xs font-bold truncate">${escapeHtml(v.title || v.file_name || v.file)}</p>
+                            <p class="text-[10px] text-slate-400 truncate">${escapeHtml(v.artist || 'Sem Artista')}${v.size > 0 ? ' • ' + escapeHtml(formatVideoFileSize(v.size)) : ''}</p>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase border ${typeBadgeCls}">${v.type === 'clips' ? 'CLIPE' : 'SHOW'}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold border ${extBadgeCls}">${escapeHtml(v.ext || 'VID')}</span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        };
+
+        function renderMp4ActiveJob(job) {
+            const card = document.getElementById('mp4-conv-active-card');
+            if (!card) return;
+            if (!job) {
+                card.classList.add('hidden');
+                return;
+            }
+            card.classList.remove('hidden');
+            const badge = document.getElementById('mp4-conv-job-badge');
+            const codecEl = document.getElementById('mp4-conv-job-codec');
+            const fileEl = document.getElementById('mp4-conv-job-file');
+            const barEl = document.getElementById('mp4-conv-progress-bar');
+            const pctEl = document.getElementById('mp4-conv-progress-pct');
+            const timeEl = document.getElementById('mp4-conv-progress-time');
+            const speedEl = document.getElementById('mp4-conv-progress-speed');
+            const sizeEl = document.getElementById('mp4-conv-progress-size');
+            const outEl = document.getElementById('mp4-conv-job-output');
+            const errEl = document.getElementById('mp4-conv-job-error');
+            const cancelBtn = document.getElementById('mp4-conv-cancel-btn');
+
+            const status = String(job.status || 'running');
+            const pct = Math.max(0, Math.min(100, Number(job.percent || 0)));
+
+            if (badge) {
+                if (status === 'done') {
+                    badge.textContent = 'Concluído';
+                    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/35';
+                } else if (status === 'error') {
+                    badge.textContent = 'Erro';
+                    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-rose-500/20 text-rose-300 border border-rose-500/35';
+                } else if (status === 'cancelled') {
+                    badge.textContent = 'Cancelado';
+                    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/35';
+                } else {
+                    badge.textContent = 'Convertendo...';
+                    badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-sky-500/20 text-sky-300 border border-sky-500/35 animate-pulse';
+                }
+            }
+            if (codecEl) codecEl.textContent = job.effective_video_codec ? ('Vídeo: ' + job.effective_video_codec + ' • Áudio: AAC') : '';
+            if (fileEl) fileEl.textContent = job.source_rel || '';
+            if (barEl) barEl.style.width = pct + '%';
+            if (pctEl) pctEl.textContent = pct + '%';
+            if (timeEl) {
+                const curT = formatVideoClockTime(Number(job.out_time_sec || 0));
+                const durT = Number(job.duration || 0) > 0 ? ' / ' + formatVideoClockTime(Number(job.duration)) : '';
+                timeEl.textContent = curT + durT;
+            }
+            if (speedEl) speedEl.textContent = job.speed ? ('Vel: ' + job.speed) : '';
+            if (sizeEl) sizeEl.textContent = Number(job.output_size || 0) > 0 ? formatVideoFileSize(Number(job.output_size)) : '';
+            if (cancelBtn) cancelBtn.classList.toggle('hidden', status !== 'running');
+
+            if (outEl) {
+                if (status === 'done' && job.final_rel) {
+                    const replacedNote = job.original_deleted ? ' (original substituído; capítulos/capa preservados)' : '';
+                    outEl.textContent = 'Salvo em: ' + job.final_rel + replacedNote;
+                    outEl.classList.remove('hidden');
+                } else {
+                    outEl.classList.add('hidden');
+                    outEl.textContent = '';
+                }
+            }
+            if (errEl) {
+                if ((status === 'error' || status === 'cancelled') && job.error) {
+                    errEl.textContent = job.error;
+                    errEl.classList.remove('hidden');
+                } else {
+                    errEl.classList.add('hidden');
+                    errEl.textContent = '';
+                }
+            }
+        }
+
+        function renderMp4ConverterJobs() {
+            const st = window.videoMp4ConverterState;
+            const listEl = document.getElementById('mp4-conv-jobs-list');
+            const countEl = document.getElementById('mp4-conv-jobs-count');
+            const jobs = Array.isArray(st.jobs) ? st.jobs : [];
+            if (countEl) countEl.textContent = jobs.length + (jobs.length === 1 ? ' tarefa' : ' tarefas');
+            if (!listEl) return;
+            if (jobs.length === 0) {
+                listEl.innerHTML = '<p class="text-[11px] text-slate-500">Nenhuma conversão registrada nas últimas 6 horas.</p>';
+                return;
+            }
+            listEl.innerHTML = jobs.map((j, idx) => {
+                const status = String(j.status || 'running');
+                const pill = status === 'done'
+                    ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">OK</span>'
+                    : status === 'error'
+                        ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-rose-500/20 text-rose-300 border border-rose-500/30">ERRO</span>'
+                        : status === 'cancelled'
+                            ? '<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">CANCEL</span>'
+                            : `<span class="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-sky-500/20 text-sky-300 border border-sky-500/30">${Math.round(Number(j.percent || 0))}%</span>`;
+                const isSelected = st.activeJobId === j.job_id;
+                return `
+                    <button type="button" onclick="inspectMp4ConverterJob(${idx})" class="w-full text-left px-3 py-2 rounded-xl border ${isSelected ? 'bg-slate-900 border-emerald-500/40' : 'bg-slate-950/60 hover:bg-slate-900 border-slate-800/80'} flex items-center justify-between gap-2 cursor-pointer transition">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[11px] font-bold text-slate-200 truncate">${escapeHtml(j.final_rel || j.source_rel || j.job_id)}</p>
+                            <p class="text-[10px] font-mono text-slate-500 truncate">${escapeHtml(j.source_rel || '')}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${Number(j.output_size || 0) > 0 ? `<span class="text-[10px] font-mono text-slate-400">${escapeHtml(formatVideoFileSize(Number(j.output_size)))}</span>` : ''}
+                            ${pill}
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        window.inspectMp4ConverterJob = function(idx) {
+            const st = window.videoMp4ConverterState;
+            const job = Array.isArray(st.jobs) ? st.jobs[idx] : null;
+            if (!job) return;
+            st.activeJobId = job.job_id;
+            renderMp4ActiveJob(job);
+            renderMp4ConverterJobs();
+            if (job.status === 'running') {
+                startMp4ConverterPolling(job.job_id);
+            }
+        };
+
+        window.loadMp4ConverterLibrary = async function(silent) {
+            const st = window.videoMp4ConverterState;
+            const badge = document.getElementById('mp4-conv-ffmpeg-badge');
+            const listEl = document.getElementById('mp4-conv-video-list');
+            if (!silent && listEl) {
+                listEl.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">Carregando vídeos e status do FFmpeg...</div>';
+            }
+            try {
+                const res = await fetch(mp4ConvBuildUrl('video_convert_mp4_list'));
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    setMp4ConverterStatus(data.error || 'Falha ao carregar o conversor MP4.', 'error');
+                    return;
+                }
+                st.ffmpegAvailable = Boolean(data.ffmpeg_available);
+                st.ffmpegBinary = String(data.ffmpeg_binary || '');
+                st.videos = Array.isArray(data.videos) ? data.videos : [];
+                st.jobs = Array.isArray(data.jobs) ? data.jobs : [];
+
+                if (badge) {
+                    if (st.ffmpegAvailable) {
+                        badge.textContent = 'FFmpeg Ativo';
+                        badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/35';
+                    } else {
+                        badge.textContent = 'FFmpeg Não Encontrado';
+                        badge.className = 'px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/35';
+                    }
+                }
+                if (!st.ffmpegAvailable) {
+                    setMp4ConverterStatus('FFmpeg não foi encontrado no servidor. Configure o caminho em Configurações → Diretórios de Mídia.', 'error');
+                }
+                if (st.selected && st.selected.file) {
+                    const matched = st.videos.find(v => v.type === st.selected.type && v.file === st.selected.file);
+                    if (matched) st.selected = matched;
+                }
+                renderMp4ConverterSelected();
+                window.renderMp4ConverterVideoList();
+                renderMp4ConverterJobs();
+
+                const runningJob = st.jobs.find(j => j.status === 'running');
+                if (runningJob) {
+                    st.activeJobId = runningJob.job_id;
+                    renderMp4ActiveJob(runningJob);
+                    startMp4ConverterPolling(runningJob.job_id);
+                } else if (st.activeJobId) {
+                    const existing = st.jobs.find(j => j.job_id === st.activeJobId);
+                    if (existing) renderMp4ActiveJob(existing);
+                }
+                lucide.createIcons();
+            } catch (err) {
+                console.error(err);
+                setMp4ConverterStatus('Erro de comunicação ao carregar o conversor MP4.', 'error');
+            }
+        };
+
+        function startMp4ConverterPolling(jobId) {
+            stopMp4ConverterPolling();
+            if (!jobId) return;
+            const st = window.videoMp4ConverterState;
+            st.activeJobId = jobId;
+            const pollOnce = async () => {
+                try {
+                    const res = await fetch(mp4ConvBuildUrl('video_convert_mp4_status', { job_id: jobId }));
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success || !data.job) return;
+                    const job = data.job;
+                    const idx = st.jobs.findIndex(j => j.job_id === job.job_id);
+                    if (idx >= 0) st.jobs[idx] = job;
+                    else st.jobs.unshift(job);
+                    renderMp4ActiveJob(job);
+                    renderMp4ConverterJobs();
+
+                    if (job.status !== 'running') {
+                        stopMp4ConverterPolling();
+                        if (job.status === 'done') {
+                            setMp4ConverterStatus('Conversão para MP4 concluída com sucesso!', 'success');
+                            await window.loadMp4ConverterLibrary(true);
+                            if (typeof window.loadVideosLibrary === 'function') {
+                                window.loadVideosLibrary(job.type === 'clips' ? 'clips' : 'shows', true);
+                            }
+                        } else if (job.status === 'error') {
+                            setMp4ConverterStatus(job.error || 'Falha durante a conversão do vídeo.', 'error');
+                        } else if (job.status === 'cancelled') {
+                            setMp4ConverterStatus('Conversão cancelada.', 'info');
+                        }
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+            };
+            st.pollTimer = setInterval(pollOnce, 1500);
+        }
+
+        window.startMp4Conversion = async function() {
+            const st = window.videoMp4ConverterState;
+            if (!st.ffmpegAvailable || !st.selected || !st.selected.file || st.starting) return;
+            const mode = String((document.getElementById('mp4-conv-mode') || {}).value || 'auto');
+            const quality = String((document.getElementById('mp4-conv-quality') || {}).value || 'balanced');
+            const audioTrack = Number((document.getElementById('mp4-conv-audio-track') || {}).value || 0);
+            const deleteOriginal = Boolean((document.getElementById('mp4-conv-delete-original') || {}).checked);
+
+            st.starting = true;
+            renderMp4ConverterSelected();
+            setMp4ConverterStatus('Iniciando conversão para MP4 no servidor...', 'info');
+            try {
+                const res = await fetch(mp4ConvBuildUrl('video_convert_mp4_start'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        type: st.selected.type,
+                        file: st.selected.file,
+                        mode: mode,
+                        quality: quality,
+                        audio_track: audioTrack,
+                        delete_original: deleteOriginal
+                    })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success || !data.job) {
+                    setMp4ConverterStatus(data.error || 'Não foi possível iniciar a conversão para MP4.', 'error');
+                    return;
+                }
+                const job = data.job;
+                st.jobs = [job].concat(st.jobs.filter(j => j.job_id !== job.job_id));
+                st.activeJobId = job.job_id;
+                setMp4ConverterStatus('Conversão em andamento! Você pode acompanhar o progresso abaixo.', 'info');
+                renderMp4ActiveJob(job);
+                renderMp4ConverterJobs();
+                lucide.createIcons();
+                if (job.status === 'running') {
+                    startMp4ConverterPolling(job.job_id);
+                } else if (job.status === 'done') {
+                    setMp4ConverterStatus('Conversão concluída com sucesso!', 'success');
+                    await window.loadMp4ConverterLibrary(true);
+                    if (typeof window.loadVideosLibrary === 'function') {
+                        window.loadVideosLibrary(job.type === 'clips' ? 'clips' : 'shows', true);
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                setMp4ConverterStatus('Erro de comunicação ao iniciar a conversão.', 'error');
+            } finally {
+                st.starting = false;
+                renderMp4ConverterSelected();
+            }
+        };
+
+        window.cancelMp4ConversionJob = async function() {
+            const st = window.videoMp4ConverterState;
+            if (!st.activeJobId) return;
+            try {
+                setMp4ConverterStatus('Cancelando conversão...', 'info');
+                const res = await fetch(mp4ConvBuildUrl('video_convert_mp4_cancel'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ job_id: st.activeJobId })
+                });
+                const data = await res.json().catch(() => ({}));
+                stopMp4ConverterPolling();
+                if (res.ok && data.success) {
+                    setMp4ConverterStatus('Conversão cancelada e arquivo temporário removido.', 'info');
+                    await window.loadMp4ConverterLibrary(true);
+                } else {
+                    setMp4ConverterStatus(data.error || 'Não foi possível cancelar a tarefa.', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                setMp4ConverterStatus('Erro ao cancelar a conversão.', 'error');
+            }
+        };
+
+        document.addEventListener('keydown', function(ev) {
+            const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toUpperCase() : '';
+            const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(ev.target && ev.target.isContentEditable);
+            const vModal = document.getElementById('video-player-modal');
+            const vModalOpen = Boolean(vModal && !vModal.classList.contains('hidden'));
+
+            if (ev.key === 'Escape') {
+                const ctxMenu = document.getElementById('video-stage-context-menu');
+                if (ctxMenu && !ctxMenu.classList.contains('hidden')) {
+                    window.closeVideoStageContextMenu();
+                    return;
+                }
+                if (document.fullscreenElement || document.webkitFullscreenElement) {
+                    return;
+                }
+                const mp4Modal = document.getElementById('video-mp4-converter-modal');
+                if (mp4Modal && !mp4Modal.classList.contains('hidden')) {
+                    window.closeVideoMp4ConverterModal();
+                    return;
+                }
+                const cModal = document.getElementById('video-cover-picker-modal');
+                if (cModal && !cModal.classList.contains('hidden')) {
+                    window.closeVideoCoverPickerModal();
+                    return;
+                }
+                if (vModalOpen) {
+                    if (window.videosModuleState && window.videosModuleState.player && window.videosModuleState.player.windowFull) {
+                        window.toggleVideoWindowFull(false);
+                        return;
+                    }
+                    window.closeVideoPlayerModal();
+                }
+                const pModal = document.getElementById('video-folder-picker-modal');
+                if (pModal && !pModal.classList.contains('hidden')) {
+                    window.closeVideoFolderPicker();
+                }
+                return;
+            }
+
+            if (vModalOpen && !isTyping && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+                const k = String(ev.key || '').toLowerCase();
+                if (k === 's') {
+                    ev.preventDefault();
+                    window.cycleVideoAspectMode();
+                } else if (k === 't') {
+                    ev.preventDefault();
+                    window.toggleVideoWindowFull();
+                } else if (k === 'f') {
+                    ev.preventDefault();
+                    window.toggleVideoFullscreen();
+                } else if (k === 'c') {
+                    ev.preventDefault();
+                    window.toggleVideoChapterSubtitles();
+                } else if ((ev.shiftKey && ev.key === 'ArrowRight') || ev.key === 'PageDown' || ev.key === ']') {
+                    ev.preventDefault();
+                    window.jumpToAdjacentVideoChapter(1);
+                } else if ((ev.shiftKey && ev.key === 'ArrowLeft') || ev.key === 'PageUp' || ev.key === '[') {
+                    ev.preventDefault();
+                    window.jumpToAdjacentVideoChapter(-1);
+                }
+            }
+        });
 
     </script>
 </body>

@@ -1,41 +1,204 @@
 <?php
 $changelog = <<<EOT
+v1.8.9
+- **Menu "Aplicativos" com download direto dos APKs (`index.php` e `api.php`)**:
+  - Renomeado o item do menu lateral `App Android (API)` para **Aplicativos**.
+  - Adicionados links diretos de download para os arquivos na raiz do servidor: **`phplayer.apk`** (Celular Android) e **`phplayertv.apk`** (Android TV), com detecção automática de disponibilidade e tamanho via `api.php?route=android_ping`, mantendo o download opcional do código-fonte `.ZIP`.
+
+v1.8.8
+- **Correções no Aplicativo Android TV (`android-tv/`) e API PHP (`api.php`)**:
+  - **Remoção do menu "Músicas"**: Removido o item `Músicas` do menu lateral da Android TV (mantendo Início, Artistas, Álbuns, Favoritas, Playlists, Shows, Clipes, Rádios, Podcasts, Buscar e Config.).
+  - **Correção no login com usuário e senha na Android TV**: Preservado o método `POST` e o corpo JSON em redirecionamentos HTTP/HTTPS (`301`/`302`/`307`/`308`), limpeza de BOM/prefixos antes do JSON, busca case-insensitive de usuário na `api.php`, desativação de auto-capitalização/autocorreção nos campos de login da TV com botão para exibir/ocultar senha e correção do foco D-Pad nos botões.
+  - **Correção nas capas e reprodução de Podcasts**: Leitura correta das chaves camelCase retornadas pela API (`coverUrl`, `fileName`, `createdAt`, `remoteUrl`), `User-Agent` compatível no carregamento das capas, habilitação de redirecionamentos cross-protocol (`HTTP` ↔ `HTTPS`) e timeouts maiores no ExoPlayer, ampliação de redirecionamentos cURL e detecção correta de `PODCAST_DIR` e MIME types na rota `stream`, além de fallback automático para URL direta e exibição de status/erro no player.
+
+v1.8.7
+- **Leitura automática do padrão `%ARTISTA% - %MUSICA%.mp4` nos Clipes (`api.php` e `index.php`)**:
+  - Os arquivos de videoclipes no formato **`%ARTISTA% - %MUSICA%.mp4`** (e demais extensões de vídeo, incluindo prefixo opcional de faixa como `01 - Artista - Música.mp4`) agora têm o **Artista** e o **Título da Música** separados automaticamente na biblioteca, no cabeçalho do player, no efeito estilo MTV (Lower-Third), na versão Mobile e no app Android TV.
+  - Clipes colocados diretamente na raiz da pasta de clipes nesse padrão também são agrupados automaticamente pelo nome do artista (com busca da foto oficial do artista), em vez de ficarem todos em `Diversos`.
+
+v1.8.6
+- **Efeito estilo MTV (Lower-Third) para exibição do nome do vídeo em Clipes** no PHP (`index.php` e `mobile.php`):
+  - Ao iniciar a reprodução de um videoclipe (e novamente nos segundos finais, como nos créditos clássicos da MTV), o player exibe no canto inferior esquerdo o cartão animado estilo **MTV** com a barra vertical amarela, etiqueta `CLIPE`, equalizador animado, duração, nome do artista em caixa alta e título do clipe entre aspas em amarelo MTV (inclusive em Tela Completa e Fullscreen).
+
+v1.8.5
+- **Conversor de Vídeo para MP4 integrado no PHP (`api.php` e `index.php`)**:
+  - Adicionado módulo completo de conversão de vídeos (Shows e Clipes em `MKV`, `AVI`, `VOB`, `MOV`, `WMV`, `MPEG`, `TS`, `WEBM`, etc.) para **MP4 otimizado (H.264 + AAC estéreo + FastStart)** via **FFmpeg** em segundo plano, acessível exclusivamente para administradores pelas abas **Shows**, **Clipes**, cartões de vídeo (`MP4`), barra do **Player de Vídeo** e **Configurações → Diretórios de Mídia**.
+  - Suporte a 3 modos (**Automático**, **Rápido / Remux** sem perda de vídeo quando compatível e **Compatibilidade Máxima H.264 + AAC**), 3 níveis de qualidade (`CRF 19/22/26` + `AAC 256/192/128 kbps`), seleção de faixa de áudio e opção de **substituir o vídeo original** migrando automaticamente os capítulos (`video_chapters`) e capas (`video_covers`) para o novo arquivo `.mp4`.
+  - Acompanhamento em tempo real com barra de progresso (`0–100%`), tempo processado, velocidade (`x`), tamanho de saída, cancelamento seguro (removendo o arquivo temporário sem afetar o original) e histórico das conversões recentes.
+
+v1.8.4
+- **Efeito estilo MTV (Lower-Third) para capítulos no aplicativo Android TV (`android-tv/`)**:
+  - Adicionado o cartão animado estilo **MTV** no canto inferior esquerdo do player de vídeo da TV (`VideoPlayerScreen.kt` e `TvMediaManager.kt`) com barra vertical amarela animada, etiqueta `CAP. XX`, equalizador animado de 3 barras, tempo do capítulo, nome do artista em caixa alta, título do capítulo entre aspas em amarelo MTV e nome do show.
+  - Disparado automaticamente tanto na transição natural entre capítulos durante a reprodução quanto ao saltar de capítulo pela gaveta lateral ou teclas `CH+`/`CH-` do controle remoto, ajustando-se automaticamente quando a barra de controles ou legendas estiverem visíveis.
+
+v1.8.3
+- **Efeito estilo MTV (Lower-Third) para exibição do nome do capítulo nos vídeos** no PHP (`index.php` e `mobile.php`):
+  - Ao iniciar um capítulo, avançar naturalmente para a próxima música do show ou saltar via painel/menu/`CH+`/`CH-`, o player exibe no canto inferior esquerdo um crédito animado estilo **MTV** com barra amarela vertical, varredura luminosa, etiqueta `CAP. XX` com equalizador animado e tempo, nome do artista em caixa alta, título do capítulo entre aspas em amarelo MTV e nome do show, recolhendo suavemente após alguns segundos (inclusive em Tela Completa e Fullscreen).
+
+v1.8.2
+- **Workflow oficial `.github/workflows/android.yml` na raiz do repositório e Gradle Wrapper completo em `android/` e `android-tv/`**:
+  - Criado `.github/workflows/android.yml` na raiz executando `chmod +x gradlew` e `./gradlew assembleDebug assembleRelease` diretamente dentro dos subdiretórios `android-tv/` (gerando o artefato `PHPlayer-Android-TV-APK`) e `android/` (gerando `PHPlayer-Android-Mobile-APK`).
+  - Adicionados os arquivos oficiais do Gradle Wrapper 8.5 (`gradlew`, `gradlew.bat` e `gradle/wrapper/gradle-wrapper.jar`) também em `android/` e preservada a permissão executável no ZIP gerado pelo `api.php`.
+
+v1.8.1
+- **Correção na compilação do aplicativo Android TV (`android-tv/` e `api.php`)**:
+  - Adicionados os arquivos oficiais do **Gradle Wrapper 8.5** (`gradlew`, `gradlew.bat` e `gradle/wrapper/gradle-wrapper.jar` com verificação SHA-256) dentro de `android-tv/`, corrigindo o erro `chmod: cannot access 'gradlew': No such file or directory` em pipelines de compilação (GitHub Actions / Linux / Windows).
+  - Atualizado o workflow `.github/workflows/build-tv-apk.yml` para detectar automaticamente a pasta do projeto (tanto na raiz quanto em `android-tv/` ou `PHPlayerAndroidTV/`), compilar os APKs Debug/Release e publicar os artefatos, além de preservar a permissão executável (`chmod 755`) do `gradlew` dentro do ZIP gerado em `?route=download_android_tv_app`.
+
+v1.8.0
+- **Novo Aplicativo Nativo para Android TV / Google TV (`android-tv/`, `api.php` e `index.php`)**:
+  - Projeto nativo em **Kotlin + Jetpack Compose + Media3 ExoPlayer** otimizado para navegação 100% por controle remoto (D-Pad) e launcher Leanback de TV, conectado exclusivamente via `api.php`.
+  - **Todos os recursos de Música via API**: Início, Artistas (com barra alfabética A–Z, fotos oficiais e Top 10 do artista), Álbuns, Músicas, Favoritos sincronizados, Playlists, Rádios Online (com fallback automático via proxy), Podcasts, Busca Global, Player em tela cheia com Fila, Aleatório, Repetir e Letras em tempo real.
+  - **Todos os recursos de Vídeo (Shows & Clipes) com Capítulos**: Player HD Media3 ExoPlayer, gaveta lateral de capítulos e navegação rápida `CH+`/`CH-`, legendas sincronizadas (`.srt`/`.vtt`/`.lrc` do show inteiro e por capítulo com `CC ON/OFF`), troca de faixas de áudio com transcodificação automática FFmpeg AC-3 → AAC, proporção (`Original`/`Stretch`/`Zoom`) e marcação de novos capítulos para administradores diretamente na TV (`?route=video_chapters_save`).
+  - Nova rota `?route=download_android_tv_app` no `api.php` e botão **Baixar App Android TV (.ZIP)** no modal do Aplicativo Android (`index.php`), já entregando o projeto pré-configurado com a URL do servidor PHP.
+
+v1.7.9
+- **Download e gerenciamento de legenda `.srt` para o show inteiro** no PHP (`api.php`, `index.php` e `mobile.php`):
+  - Nova rota `?route=video_subtitle_download` permitindo baixar a legenda `.srt` do **show inteiro** (usando diretamente o arquivo `<nomedoshow>.srt`/`.vtt` ou gerando automaticamente um `.srt` completo unindo todas as legendas dos capítulos com tempos absolutos), além do download individual de cada capítulo `.srt`.
+  - Nova barra e formulário **Legenda do Show Inteiro (.SRT)** no painel do player (Desktop e Mobile) com botões **Baixar .SRT**, **Importar Arquivo / Editar**, **Unir Capítulos em .SRT** e **Remover** (`?route=video_show_subtitle_save`), exibindo a legenda do show inteiro em tempo real sobre o vídeo com controle **Legenda: ON/OFF**.
+
+v1.7.8
+- **Gravação e leitura automática das legendas dos capítulos em `<nomedocapitulo>.srt` na pasta do artista** no PHP (`api.php`, `index.php` e `mobile.php`):
+  - Ao salvar capítulos com legenda (`?route=video_chapters_save`), cada legenda é gravada automaticamente dentro da pasta do artista como `<nomedocapitulo>.srt` em formato `.srt` padrão UTF-8 (convertendo `.vtt`, `.lrc` ou texto livre automaticamente para blocos `.srt` numerados) e removida da pasta quando a legenda ou o capítulo é excluído/renomeado.
+  - Ao abrir um show (`?route=video_chapters`), caso algum capítulo esteja sem legenda no banco de dados, o sistema pesquisa automaticamente o arquivo `<nomedocapitulo>.srt` dentro da pasta do artista, carrega no player e sincroniza com o banco de dados.
+
+v1.7.7
+- **Legendas em capítulos de vídeos (Shows)** no PHP (`api.php`, `index.php` e `mobile.php`):
+  - Adicionado suporte para cadastrar, editar e importar legendas diretamente em cada capítulo do show (texto livre/nota ou legendas sincronizadas `.SRT`, `.VTT` e `.LRC`), com botão rápido **CC** em cada capítulo, importação de arquivo no formulário e suporte opcional a `|| Legenda` na importação em massa e no arquivo `.txt` do vídeo.
+  - A coluna `subtitle` é criada automaticamente na tabela `video_chapters` (`api.php`) e o player exibe as legendas sobre o vídeo em tempo real (ajustando automaticamente os tempos relativos `.SRT`/`.VTT`/`.LRC` para o início do capítulo, inclusive em modo Tela Completa, Fullscreen e transcodificação AC-3), com controle **Legenda: ON/OFF** na barra superior, Fullscreen, menu do botão direito, tecla `C` e versão Mobile.
+  - Adicionado também suporte automático a arquivos de legenda `.srt` ao lado do vídeo (convertidos em WebVTT sob demanda em `?route=video_subtitle`).
+
+v1.7.6
+- **Limpeza do cabeçalho na página "ARTISTA EXCLUSIVO"** no PHP (`index.php`):
+  - Removidos os botões **Top 10** e **Remover Duplicadas** do cabeçalho da página de detalhes do artista (**ARTISTA EXCLUSIVO**), mantendo o botão **Top 10 Músicas** nos cartões da lista de artistas e o botão **Remover Músicas Duplicadas** nas Configurações.
+
+v1.7.5
+- **Correção e reforço na remoção de músicas duplicadas dos artistas** no PHP (`api.php` e `index.php`):
+  - Corrigida falha silenciosa em tags MP3 com acentos/ISO-8859-1 (`preg_replace /u`) e na comparação case-sensitive durante a sincronização seletiva de pastas de artistas.
+  - A deduplicação (`phplayer_deduplicate_songs_db`, executada automaticamente em toda sincronização `?route=scan` e sob demanda em `?route=deduplicate_songs`) agora normaliza acentos, pontuação, prefixos de número de faixa (`01 - `, `01. `, `CD1 - 01`), sufixos de cópia `(1)` e anos no nome do álbum, executando 4 verificações: **caminho normalizado**, **mesma pasta + título**, **mesmo artista + álbum + título** e **mesmo artista + título** (álbum genérico `Single`/desconhecido, mesmo tamanho de arquivo ou mesma duração).
+  - Impede reinserção de cópias duplicadas já na leitura da pasta física e adiciona botões rápidos **Remover Músicas Duplicadas** nas Configurações e **Remover Duplicadas** (para administradores) diretamente na página de cada artista.
+
+v1.7.4
+- **Detecção e remoção automática de músicas duplicadas durante a sincronização das pastas de músicas** no PHP (`api.php` e `index.php`):
+  - A varredura (`?route=scan`, tanto global quanto por pasta específica) agora normaliza caminhos antes de inserir novas faixas e executa a **Etapa 2.5** em todas as tabelas particionadas (`songs*`), identificando e removendo duplicidades por **caminho de arquivo repetido** ou por **mesmo Artista + Álbum + Título**.
+  - Antes de excluir cada registro duplicado, o sistema mantém automaticamente o melhor registro (arquivo existente no disco, capa local, maior número de reproduções, metadados preenchidos e menor ID), soma o histórico de reproduções (`play_count` / `last_played`), migra favoritos (`favorites`), playlists (`playlist_songs`), histórico (`play_logs`) e compartilhamentos (`shares`), registra tudo no log da varredura e exibe o total de **Duplicidades removidas** ao final da sincronização.
+
+v1.7.3
+- **Botão "Top 10 Músicas" na página dos artistas** no PHP (`index.php` e `mobile.php`):
+  - Adicionado botão **Top 10 Músicas** em cada cartão da página **Artistas** (e botão **Top 10** no cabeçalho da página do artista), abrindo um modal dedicado com as 10 músicas mais populares do artista presentes na biblioteca (via Last.fm com fallback automático para a biblioteca local), ações diretas de **Tocar Top 10**, **Aleatório**, favoritar, adicionar à playlist e atalho para abrir a página completa do artista.
+  - Na versão **Mobile**, cada cartão da aba **Artistas** também ganhou o botão **Top 10**, abrindo uma folha dedicada com as Top 10 faixas do artista para reprodução imediata.
+- **Correção no cache em segundo plano de áudio no preview**:
+  - Streams remotos/seed agora passam pelo proxy local (`/api/stream/:id`) evitando erros de CORS (`TypeError: Failed to fetch`) durante o cache offline em segundo plano.
+
+v1.7.2
+- **Índice alfabético A–Z para pular direto para a letra selecionada** na lista de artistas do PHP (`index.php` e `mobile.php`):
+  - **Página de Artistas**: a barra alfabética `A–Z` (`#`) agora fica fixa no topo durante a rolagem, com divisores de seção por letra e rolagem suave direta para a letra clicada (sem ocultar os demais artistas), além de destaque automático da letra visível ao rolar e botão **Início**.
+  - **Lateral Direita de Artistas**: adicionada barra vertical `A–Z` (`#`) ao lado da lista de artistas com divisores por letra, salto suave imediato para a letra selecionada e destaque sincronizado durante a rolagem.
+  - **Versão Mobile**: adicionada barra `A–Z` na aba **Artistas** para saltar automaticamente para a página e o artista correspondente à letra tocada.
+
+v1.7.1
+- **Backup focado exclusivamente em `/images/*` e banco de dados SQL (`database.sql`)** no PHP (`api.php` e `index.php`):
+  - O gerador de backup da aba **Configurações → Atualização** agora salva exclusivamente todos os arquivos da pasta `/images/*` e o dump completo do banco de dados MySQL/MariaDB (`database.sql` com estrutura e dados de todas as tabelas via PDO, sem depender de `mysqldump`), mantendo automaticamente os **5 backups mais recentes** em `backup/`.
+  - A restauração aplica apenas as imagens em `/images/*` e importa o `database.sql` no banco de dados (preservando os arquivos PHP, `config.php` e pastas de músicas/vídeos), e cada backup `.zip` também conta com botão **Baixar** autenticado para download direto.
+
+v1.7.0
+- **Correção da aba Dashboard nas Configurações** no PHP (`index.php`):
+  - Corrigido o comportamento ao alternar da subaba **Dashboard** (`#subtab-pane-dashboard_cfg`) para qualquer outra aba das configurações — agora todas as subabas são ocultadas corretamente, impedindo que o painel do Dashboard continue visível junto com as outras abas e preservando a visibilidade dos botões restritos a administradores.
+- **Backup e Restauração do Sistema na aba Atualização** no PHP (`api.php` e `index.php`):
+  - Adicionado painel **Backups do Sistema (`backup/`)** na aba **Configurações → Atualização** com botão **Gerar Backup**, listagem detalhada (versão, data/hora, tamanho e quantidade de arquivos), confirmação segura para **Restaurar** e opção para **Excluir**.
+  - Os backups são salvos dentro da pasta `backup/` (protegida por `.htaccess` e `index.php` contra acesso direto e preservada durante atualizações via GitHub), mantendo automaticamente apenas os **5 backups mais recentes** e preservando `config.php` e pastas de mídia durante a restauração.
+
+v1.6.9
+- **Gravação e leitura automática de capítulos em arquivo `.txt` com o mesmo nome do vídeo** no PHP (`api.php`, `index.php` e `mobile.php`):
+  - Ao salvar capítulos de um show (`?route=video_chapters_save`), além de gravar no banco de dados, o sistema cria/atualiza automaticamente um arquivo `.txt` em UTF-8 na mesma pasta e com o mesmo nome do vídeo (ex.: `Show Ao Vivo.mp4` → `Show Ao Vivo.txt`) no formato `MM:SS Título` / `HH:MM:SS Título` (removendo o `.txt` se todos os capítulos forem excluídos).
+  - Ao abrir um show sem capítulos cadastrados no banco de dados (`?route=video_chapters`), o sistema pesquisa automaticamente o arquivo `.txt` correspondente ao vídeo (compatível com `MM:SS Título`, `HH:MM:SS - Título`, `Título - MM:SS`, formato DVD/OGM `CHAPTER01=` e arquivos UTF-8 ou ANSI/Windows-1252), carrega os capítulos no player e sincroniza com o banco de dados; a listagem de Shows também contabiliza capítulos de arquivos `.txt` para exibir o selo nos cartões.
+
+v1.6.8
+- **Menu de contexto (botão direito) na tela dos vídeos** no PHP (`index.php` e `mobile.php`):
+  - Clicar com o botão direito diretamente sobre o vídeo (no modo normal, em **Tela Completa** ou dentro do **Fullscreen**) abre o menu personalizado com **Capítulo Anterior** e **Próximo Capítulo** (exibindo o nome do capítulo de destino), lista rápida de todos os capítulos do show para pular direto ao tempo, atalho de administrador **Marcar capítulo aqui** e controles rápidos de reprodução, proporção (**Original / Stretch / Zoom**), **Tela Completa** e **Tela Cheia**.
+  - Adicionados também botões rápidos **Cap. Ant. / Próx. Cap.** na barra flutuante do **Fullscreen** e atalhos de teclado (`Shift+←` / `Shift+→`, `[` / `]` ou `PageUp` / `PageDown`) para avançar ou voltar capítulos durante o show.
+
+v1.6.7
+- **Modo Tela Completa (janela inteira mantendo capítulos) e Fullscreen com Modo Stretch** nos players de vídeo do PHP (`index.php` e `mobile.php`):
+  - Novo botão **Tela Completa** (atalho `T` no desktop) que expande o player de vídeo para 100% da janela do navegador sem entrar em tela cheia do sistema, preservando o painel lateral de **Capítulos** sempre visível e interativo.
+  - Novo controle de proporção **Original / Stretch (Esticado) / Zoom (Preencher)** (atalho `S` no desktop) disponível tanto no cabeçalho quanto em uma barra flutuante automática dentro do **Fullscreen / Tela Cheia** (atalho `F` ou clique duplo no vídeo), permitindo esticar o vídeo para preencher a tela inteira sem tarjas pretas.
+
+v1.6.6
+- **Capítulos com nome nos Shows** no PHP (`api.php`, `index.php` e `mobile.php`):
+  - Novo painel **Capítulos do Show** no player de vídeo (desktop e mobile) permitindo cadastrar capítulos com nome e tempo (`MM:SS`, `HH:MM:SS` ou captura automática do **tempo atual** do vídeo) para pular diretamente para o trecho selecionado — compatível tanto com **Stream Direto** quanto com vídeos em **AC-3 (FFmpeg)**.
+  - Suporte administrativo para **editar/excluir capítulos**, **colar lista completa de setlist** (`00:00 Abertura`, `04:15 Nome da música`, etc.) e **importar capítulos embutidos** do próprio arquivo de vídeo (MKV/MP4 via `ffprobe`), com destaque em tempo real do capítulo em reprodução e contador nos cartões dos Shows.
+
+v1.6.5
+- **Captura automática de capa a partir de um quadro do vídeo** para **Shows e Clipes sem imagem** no PHP (`api.php`, `index.php` e `mobile.php`):
+  - Vídeos e clipes sem capa personalizada (`video_covers`), sem imagem local (`SHOW.jpg` / `CLIPE.jpg`) e sem capa da pasta agora extraem automaticamente uma cena do próprio vídeo (evitando tela preta inicial) e salvam em cache local (`images/vframe_<hash>.jpg`).
+  - No servidor com **FFmpeg** instalado, a extração ocorre sob demanda via `?route=video_auto_frame` com busca rápida de quadro representativo (`thumbnail=12`); em servidores sem FFmpeg, o navegador captura o quadro automaticamente em segundo plano via `<video>` + `<canvas>` e persiste o cache no servidor (`?route=video_auto_frame_save`).
+
+v1.6.4
+- Restaurado o **banner de fundo da página do artista** no PHP (`index.php`) para exibir sempre a **colagem/mosaico automática das capas dos álbuns** do artista (mantendo a foto oficial do artista apenas no card de capa).
+- Ajustada a sincronização **Sincronizar com Last.fm** (`?route=lastfm_sync` em `api.php` e `index.php`) para **não baixar nem sobrescrever novos banners de artistas** (`artist_photo`), sincronizando exclusivamente capas de álbuns pendentes e biografias.
+
+v1.6.3
+- Adicionado botão **Atualizar Capas de Todos os Álbuns** em **Configurações → Sincronização e Mídia** no PHP (`index.php` e `api.php`): percorre todos os artistas da biblioteca executando a mesma atualização automática de capas de álbuns usada ao abrir um artista (`?route=album_cover`), com barra de progresso ao vivo, miniaturas das capas baixadas, contadores e botão **Parar**.
+- Aprimorada a rota `?route=album_cover` em `api.php` com liberação de trava de sessão (`session_write_close`) para requisições simultâneas, fallback automático para **Last.fm** caso o **Deezer** não encontre a capa, download local em `images/` e atualização insensível a maiúsculas/minúsculas de artista e álbum no banco.
+
+v1.6.2
+- Removido o bloco **Enviar Músicas ao Servidor** da aba **Configurações → Sincronização e Mídia** no PHP (`index.php`).
+- Adicionado botão e ferramenta **Verificar Capas de Álbuns** em **Configurações → Sincronização e Mídia** (`index.php` e rota administrativa `?route=verify_album_covers` em `api.php`): analisa a coluna `cover_url` em todas as tabelas de músicas do banco de dados, valida a existência física das imagens locais no diretório `/images/` e remove do banco (`cover_url = NULL`) os registros cujos arquivos não existam mais, exibindo relatório detalhado e liberando os álbuns para baixar as capas novamente.
+
+v1.6.1
+- **Stream de áudio direto como padrão nos vídeos** no PHP (`api.php`, `index.php` e `mobile.php`): todos os vídeos agora iniciam em **Stream Direto** por padrão (sem acionar o FFmpeg em contêineres ou codecs de áudio comuns), ativando a conversão automática via FFmpeg **exclusivamente quando a faixa de áudio padrão do vídeo for AC-3 / E-AC-3** (`default_audio_is_ac3`).
+- Mantidos o botão manual **Converter Áudio (AC-3→AAC) / Usar Stream Direto** e o seletor de faixas de áudio para troca sob demanda, além da indicação visual `Áudio <CODEC> (Direto)` / `Stream Direto` no player.
+
+v1.6.0
+- Correção completa para **vídeos com áudio AC-3 / E-AC-3 / DTS que permaneciam mudos** no PHP (`api.php`, `index.php` e `mobile.php`):
+  - Corrigida execução do **FFmpeg/FFprobe no Windows e Linux** usando `proc_open()` com array de argumentos (evita corrupção de aspas no `cmd.exe` e suporta caminhos com espaços/acentos), fallback automático para `popen()`/`exec()` quando `proc_open` estiver desabilitado e busca ampliada (`which`/`where`, Docker, NAS, XAMPP, Laragon, WinGet, Scoop, Chocolatey e contornando `open_basedir`).
+  - Corrigida a detecção de AC-3 em arquivos grandes (`> 1 GB`) com leitura direta do átomo `moov` de MP4/MOV/M4V, detecção de `WAVE_FORMAT_AC3 (0x2000)` em AVI e cabeçalhos MKV/VOB/TS, além de **conversão automática AC-3 → AAC sempre ativa** quando o FFmpeg está disponível (removendo falsos positivos de `canPlayType` do Chrome/Edge).
+  - Transcodificação robusta em `video_stream`: leitura do primeiro bloco do FFmpeg **antes** de enviar cabeçalhos HTTP, seletor `-map 0:V:0` (ignora capas embutidas), sincronização de áudio `-af aresample=async=1:first_pts=0`, fallback automático de `-c:v copy` para `libx264` em caso de incompatibilidade de contêiner e **detector em tempo real de vídeo mudo** (`webkitAudioDecodedByteCount` / `mozHasAudio`).
+  - Adicionado painel **Suporte a Áudio AC-3 / Dolby Digital (FFmpeg)** em **Configurações → Sincronização e Mídia** com diagnóstico ao vivo e campo opcional para informar o caminho do executável `ffmpeg` no servidor.
+
+v1.5.9
+- Adicionado **suporte a áudio AC-3 (Dolby Digital), E-AC-3, DTS e TrueHD nos vídeos** no PHP (`api.php`, `index.php` e `mobile.php`): nova rota `?route=video_info` analisa faixas de áudio/vídeo via `ffprobe` (com fallback via `ffmpeg` e leitura binária de cabeçalhos MP4/MKV/VOB/MPEG) e identifica automaticamente vídeos com áudio AC-3 incompatível com o navegador.
+- Transcodificação em tempo real **AC-3 → AAC estéreo 256 kbps (`-c:v copy` sem recodificar o vídeo H.264)** em `?route=video_stream&transcode=audio|full` via FFmpeg em MP4 fragmentado, com **seletor de faixas de áudio** (para DVDs com múltiplas faixas 5.1/2.0), **barra de avanço rápido por tempo (`&t=`)**, botão para alternar entre **AC-3→AAC / Stream Direto** e fallback automático em caso de erro de codec tanto no desktop quanto no mobile.
+
+v1.5.8
+- Capas da aba **Shows** atualizadas para o **formato retrato de capa de DVD (`aspect-[5/7]`, proporção padrão de estojo DVD 130×184 mm)** no PHP (`index.php` e `mobile.php`), com acabamento visual de lombada de estojo, grade otimizada para capas verticais (`2` a `6` colunas no desktop e `2` colunas no mobile) e sobreposição discreta de reprodução que preserva a arte da capa sem cortes horizontais.
+- Seletor de capas (`#video-cover-picker-modal`) atualizado para exibir a **prévia e os resultados da busca online em formato de capa de DVD (`aspect-[5/7]`)** ao editar capas de **Shows**, mantendo **Clipes** em formato widescreen (`16:9`) e **Artistas** em formato quadrado (`1:1`).
+
+v1.5.7
+- Pesquisa, agrupamento, ordenação e correspondência de **artistas ignorando letras maiúsculas e minúsculas (e acentos)** em todo o PHP (`index.php`, `mobile.php` e `api.php`): artistas cadastrados com variações de caixa (ex.: `Anitta`, `ANITTA`, `anitta`) deixam de aparecer duplicados e passam a ser unificados na página de **Artistas**, barras laterais, filtros de músicas, busca de **Shows/Clipes**, contagem de estatísticas e versão **Mobile**.
+- Consultas e gravações de metadados/capas de artistas no servidor (`artist_bio`, `update_artist_banner_url`, `artist_covers_sync`, `video_cover_save`, `video_cover_upload`, `video_cover_remove`, `album_cover`, `videos_list` e contagem de artistas em `android_ping`) atualizadas para comparação insensível a maiúsculas/minúsculas (`LOWER(TRIM(artist))` e `mb_strtolower(..., 'UTF-8')`).
+
+v1.5.6
+- Resolução automática pelo **nome da pasta do artista (`/music/ARTISTA/ALBUM`) quando houver mais de um artista** no PHP (`api.php` e `mobile.php`): sempre que uma faixa tiver múltiplos artistas na tag ID3 (`feat.`, `ft.`, `part.`, `participação`, `,`, `;`, `/`, `&`, `e`, `with`, `vs.`, `x`, separador nulo ID3v2.4 ou `Varios Artistas`) ou quando uma pasta de álbum contiver faixas com mais de um artista distinto, o sistema passa a adotar o nome da pasta do artista em vez de sobrescrever para `Varios Artistas`.
+- Correção retroativa automática durante a listagem (`GET ?route=tracks`), nova varredura (`?route=scan`), upload (`POST ?route=tracks`), reparo do banco (`?route=repair_db`), sincronização de capas de artistas (`?route=artist_covers_sync`) e agrupamento de álbuns no `mobile.php`, mantendo o fallback `Varios Artistas` apenas quando não existir pasta de artista.
+
 v1.5.5
-- Correção da localização de imagens locais em pastas de artistas e álbuns (ex.: `music/Alanis%20Morissette/Alanis/cover.png` em `api.php`, `index.php` e `mobile.php`):
-  - Criado resolvedor unificado `phplayer_resolve_local_media_disk_path` (usado em `remove_missing_images`, `artist_covers_sync`, `artist_bio`, `phplayer_find_local_cover_in_dir` e `media_image`) com suporte a `MUSIC_DIR`/`IMAGES_DIR`/`UPLOAD_DIR` personalizados, symlinks (`SCRIPT_FILENAME`/`DOCUMENT_ROOT`), decodificação de URL simples e dupla, normalização Unicode NFC/NFD, busca case-insensitive segmento a segmento em sistemas Linux e validação sem rejeitar imagens menores de 200 bytes.
-  - Adicionada rota pública `api.php?route=media_image&path=...` com suporte a cache (`ETag`/`304`) e fallback automático nas imagens do `index.php` e `mobile.php` (`phplayerTryMediaImageFallback`) caso o acesso HTTP direto à pasta `/music/` falhe no servidor.
-  - Corrigida condição invertida na sincronização de capas de álbuns via Deezer (`deezer_sync` em `api.php`).
+- Adicionada **seleção personalizada de capa para Artistas, Shows e Clipes** no PHP (`api.php` e `index.php`): administradores agora podem definir capas diretamente nos cartões de **Artistas**, na barra do artista selecionado, em cada cartão de **Show/Clipe** e também dentro do **Player de Vídeo**.
+- Novo modal de capa (`#video-cover-picker-modal`) e novas rotas administrativas (`?route=video_cover_save`, `?route=video_cover_upload` e `?route=video_cover_remove`): suporta **busca online** (Spotify, Deezer, Wikipedia e Capas/Álbuns), **envio de imagem do computador** (`JPG`, `PNG`, `WEBP` e `GIF` até 10 MB), **colagem de URL direta** (baixada automaticamente para `/images/` no servidor), **captura do quadro atual do vídeo** no player embutido e **remoção da capa personalizada**, com persistência em `artist_metadata` (artistas) e na nova tabela `video_covers` (shows e clipes individuais).
 
 v1.5.4
-- Adicionado botão **"Remover Imagens Inexistentes"** em **Configurações → Sincronização e Mídia** (`index.php` e nova rota `remove_missing_images` em `api.php`):
-  - Verifica no servidor se as imagens de **artistas** (`artist_metadata.artist_photo`) e de **álbuns** (`songs*.cover_url`) registradas com caminho local (`music/`, `images/`, `uploads/`) realmente existem e são válidas no diretório.
-  - Exclui do banco de dados (`NULL`) todas as referências a arquivos inexistentes (ou corrompidos/vazios e marcadores `'no_photo'`/`'no_cover'`), permitindo que a sincronização de capas baixe as imagens novamente.
+- Geração de **log individual para cada pasta de mídia** no PHP (`api.php` e `index.php`): agora cada diretório configurado gera seu próprio arquivo de log detalhado (**Músicas** → `music_scan.log`, **Vídeos / Shows** → `shows_scan.log`, **Clipes** → `clips_scan.log`) com caminho configurado, caminho resolvido no servidor, diagnóstico de permissões/ambiente, links simbólicos, todas as subpastas diretas e aninhadas encontradas, arquivos reconhecidos, arquivos filtrados e pastas inacessíveis.
+- Adicionado **botão "Log"** em cada cartão de pasta de mídia (**Músicas**, **Vídeos / Shows** e **Clipes**) em **Configurações → Sincronização e Mídia** e também nas pastas raiz da aba **Configurações → Arquivos**, abrindo o visualizador atualizado com abas rápidas entre os 3 logs, atualização ao vivo, cópia para a área de transferência, download do arquivo `.log` (`?route=scan_log&type=...&download=1`) e limpeza individual.
 
 v1.5.3
-- Armazenamento local das capas com nome **`cover`** diretamente nas pastas de artistas e álbuns (`api.php`):
-  - Todas as capas de **artistas** baixadas, sincronizadas ou enviadas (`artist_covers_sync`, `artist_bio`, `upload_artist_banner`, `update_artist_banner_url`) passam a ser salvas como `cover.{ext}` dentro da pasta raiz do artista (`/music/ARTISTA/cover.jpg`, etc., substituindo eventuais arquivos `cover.*` anteriores).
-  - Todas as capas de **álbuns** baixadas, sincronizadas ou enviadas (`lastfm_sync`, `deezer_sync`, `wikipedia_sync`, `album_cover`, `upload_album_cover`, `update_album_cover_url`) passam a ser salvas como `cover.{ext}` dentro da respectiva pasta do álbum (`/music/ARTISTA/ALBUM/cover.jpg`, com suporte a subpastas de disco como `CD1`/`Disc 1`), mantendo `images/` apenas como fallback caso a pasta não exista ou não tenha permissão de escrita.
-- Descoberta local automática de `cover.*` durante a varredura (`?route=scan` em `api.php` e `index.php`) e sincronização de capas:
-  - Ao escanear `/music`, o sistema busca automaticamente arquivos locais `cover.{jpg,jpeg,png,webp,gif}` na pasta raiz de cada artista e na pasta de cada álbum, aplicando-os diretamente no banco de dados sem depender de buscas externas.
-  - As rotas de sincronização e busca de capas (`artist_covers_sync`, `artist_bio`, `lastfm_sync`, `deezer_sync`, `wikipedia_sync`, `album_cover`) também priorizam `cover.*` local antes de consultar serviços externos.
+- Correção completa na **detecção, listagem e varredura de subpastas** dentro das pastas de mídia selecionadas (**Músicas**, **Vídeos / Shows** e **Clipes**) no PHP (`api.php` e `index.php`): substituídas verificações restritivas de `is_readable()` e iteradores `RecursiveDirectoryIterator` sem suporte a links simbólicos ou tolerância a erros por traversal seguro (`phplayer_dir_is_accessible`, `phplayer_list_dir_entries` e `phplayer_walk_directory`), resolvendo falhas em montagens NAS/SMB/CIFS/NFS/Docker/ACL, subpastas via symlink e pastas de sistema (`@eaDir`, `#recycle`, `lost+found`) que interrompiam a varredura.
+- Correção na navegação e streaming de subpastas (`phplayer_resolve_file_manager_path`, `files_list`, `videos_browse_dirs`, `video_stream`, `scan` e `music_folders`): resolução segmento a segmento preservando espaços literais nos nomes de diretórios, fallback case-insensitive, suporte seguro a subpastas simbólicas com bloqueio de diretórios críticos do sistema, atalhos de unidades no Windows, formatos adicionais de vídeo/áudio (`.m2ts`, `.mts`, `.vob`, `.divx`, `.rmvb`, `.asf`, `.f4v`, `.m2v`, `.flac`) e exibição da contagem de subpastas nos cartões de **Configurações → Sincronização e Mídia**.
 
 v1.5.2
-- Correção do erro **"Falha na varredura recursiva de músicas."** durante o escaneamento de `/music` (`api.php?route=scan` e `index.php`):
-  - Adicionados polyfills de compatibilidade para `mb_strtolower`, `mb_check_encoding` e `mb_convert_encoding` (`phplayer_lower`) além de sanitização UTF-8/comprimento de campos (`phplayer_safe_db_str`), evitando erros fatais em servidores PHP sem `ext-mbstring` ou exceções SQL no MySQL Strict Mode.
-  - Otimizada a varredura recursiva para passagem única com cache de tags ID3 em memória e índice em memória dos registros existentes (eliminando milhares de consultas `SELECT` repetidas e leitura dupla do disco que causavam timeout *HTTP 504*), usando `FilesystemIterator::SKIP_DOTS` + `CATCH_GET_CHILD` e ignorando pastas de sistema de NAS (`@eaDir`, `#recycle`, `.Trash`, `._*`).
-  - Atualizado `runMusicDirectoryScan` e `triggerScan` em `index.php` para enviar `username`/`admin_username`/`X-Username` explicitamente e exibir o motivo detalhado caso ocorra qualquer erro no servidor.
+- Unificação do módulo **Vídeos (Shows & Clipes)** dentro de **Configurações → Sincronização e Mídia** (`index.php` e `api.php`): removida a subaba separada **Vídeos**, permitindo habilitar/desabilitar diretamente as abas **Shows** e **Clipes** no painel de **Pastas de Mídia do Servidor**, além de escanear individualmente **Músicas**, **Shows**, **Clipes** ou **todas as pastas de uma vez** (nova rota `?route=videos_scan`).
+- Correção na localização das pastas de **Vídeos** e **Clipes** após seleção (`api.php` e `index.php`): seleção pelo seletor de pastas agora salva e verifica automaticamente o diretório escolhido no banco sem sobrescrever os demais campos, com resolução unificada de caminhos (`phplayer_resolve_dir_path`) compatível com links simbólicos, montagens FUSE/SMB/Docker (fallback quando `realpath()` falha em diretórios pai restritos), diferenças de maiúsculas/minúsculas em Linux e vídeos soltos na raiz da pasta selecionada.
 
 v1.5.1
-- Adicionado botão **"Apagar Capas de Álbuns"** em **Configurações → Sincronização e Mídia** (`index.php` e nova rota `clear_album_covers` em `api.php`), permitindo limpar do banco de dados todas as imagens de capas de álbuns (`songs.cover_url = NULL`) sem afetar capas de artistas ou podcasts.
-- Atualizada a varredura/sincronização de capas de álbuns (`lastfm_sync`, `deezer_sync`, `wikipedia_sync`, `album_cover` em `api.php` e `fetchAlbumCoversForArtist` em `index.php`) para ignorar automaticamente a pasta e o artista **Vários Artistas** (`Vários Artistas`, `Varios Artistas`, `Various Artists`, etc.).
+- Seleção unificada das **Pastas de Mídia do Servidor (`music`, `videos` e `clipes`)** no PHP (`api.php` e `index.php`): agora é possível selecionar os diretórios de **Músicas**, **Vídeos / Shows** e **Clipes** diretamente pelo seletor interativo de pastas em **Configurações → Sincronização e Mídia**, **Configurações → Vídeos** ou **Configurações → Arquivos** (nova rota `?route=media_dirs_config`), com a varredura (`scan`), streaming (`stream`), downloads e gestão de pastas de música respeitando automaticamente o diretório de músicas selecionado.
+- Listagem completa dos **3 diretórios selecionados (`Músicas`, `Vídeos / Shows` e `Clipes`)** na raiz da aba **Configurações → Arquivos** (`files_list`, `files_create_dir`, `files_rename`, `files_delete` e `files_upload`), com navegação por breadcrumbs, contagem de subpastas/arquivos/tamanho, criação rápida caso o diretório configurado ainda não exista, botão **Alterar** para trocar cada pasta e confinamento estrito de caminho dentro dos diretórios configurados.
 
 v1.5.0
-- Fallback automático para o nome da pasta do artista também em pastas/tags com **vários artistas** (`api.php` e `mobile.php`): quando uma pasta `/music/ARTISTA/ALBUM` possuir múltiplos artistas nas tags ID3 (ou marcadores como `Varios Artistas`, `Vários Artistas`, `Various Artists`, `VA`, `Coletânea`), o sistema passa a utilizar o nome da pasta do artista (`ARTISTA` em `/music/ARTISTA/ALBUM`) em vez de gravar ou exibir `Varios Artistas`.
-- Atualização automática em re-escaneamentos (`?route=scan`), reparação (`?route=repair_db`) e listagem (`?route=tracks`) de faixas já cadastradas no banco com `Varios Artistas` ou artista não identificado.
+- Novo módulo **Vídeos** em **Configurações → Vídeos** (`index.php`, `mobile.php` e `api.php`): permite habilitar/desabilitar individualmente as abas **Shows** e **Clipes** no menu principal e selecionar as pastas do servidor onde pesquisar as mídias por meio de um **Seletor Interativo de Pastas** (com suporte a caminhos relativos, caminhos absolutos, criação rápida de pastas e verificação em tempo real de artistas e vídeos encontrados).
+- Organização automática por artista seguindo o esquema de diretórios `PASTADESHOWS/ARTISTAS/SHOW.EXT` (para Shows) e `PASTADECLIPS/ARTISTAS/CLIPES.EXT` (para Clipes), com navegação por artistas, filtro alfabético (`A-Z`), busca, modo de visualização por Artistas ou Todos, aproveitamento de capas locais (`SHOW.jpg`/`folder.jpg`) ou foto oficial do artista, suporte a legendas `.vtt` e **Player de Vídeo HTML5** embutido com streaming com suporte a busca (`HTTP 206 Partial Content`) e pausa automática do player de música.
 
 v1.4.9
-- Fallback automático para o nome da pasta do artista no PHP (`api.php`): quando a tag ID3 do arquivo estiver ausente, vazia ou com marcador genérico (`Artista Desconhecido`, `Unknown Artist`, `Unknown`, `Desconhecido`, etc.), o escaneamento (`?route=scan`), a reparação do banco (`?route=repair_db`) e a listagem (`?route=tracks`) extraem automaticamente o artista (e o álbum, quando aplicável) a partir da estrutura de pastas `/music/ARTISTA/ALBUM`.
-- Correção do parser ID3v2 (`$getMp3Meta` em `api.php`) para ignorar frames vazios (`size <= 0`) em vez de ler bytes de frames subsequentes e atualização automática de faixas já cadastradas no banco que estavam sem artista identificado ao re-escanear a pasta `/music`.
+- Identificação automática de **Artista pela Pasta (`/music/ARTISTA/ALBUM`)** no PHP (`api.php`): sempre que uma faixa estiver sem artista identificado (vazio, `NULL`, `Artista Desconhecido`, `Unknown Artist`, `Unknown`, `Desconhecido`, símbolos ou caracteres inválidos), o sistema extrai automaticamente o nome da pasta do artista seguindo a estrutura `/music/ARTISTA/ALBUM/...` (compatível com caminhos relativos, absolutos e separadores Linux/Windows).
+- Proteção na leitura de tags **ID3** (`$getMp3Meta`), varredura (`?route=scan`), upload (`POST ?route=tracks`), listagem (`GET ?route=tracks`), reparo do banco (`?route=repair_db`) e sincronização de capas (`?route=artist_covers_sync`): tags ID3 com valores genéricos como `Unknown Artist` não sobrescrevem mais o nome da pasta do artista nem disparam falsamente o modo `Varios Artistas`, e faixas já cadastradas no banco com artista não identificado são corrigidas e persistidas automaticamente usando o nome da pasta.
 
 v1.4.8
 - Correção da **Sincronização de Capas de Artistas** (`api.php` e `index.php`): removido o limite que processava apenas de 10 em 10 artistas; agora o sincronismo processa **todos os artistas sem capa** automaticamente via requisições paralelas `curl_multi_init` no Deezer (1ª opção) e fallback automático para o Spotify (API oficial, busca direta de perfil `open.spotify.com/artist`, Wikidata `P1902` e MusicBrainz + Spotify oEmbed), baixando todas as imagens para `images/artist_...` no servidor.
