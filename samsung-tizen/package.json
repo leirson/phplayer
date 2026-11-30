@@ -1,0 +1,10 @@
+{
+  "name": "phplayer-samsung-tizen",
+  "version": "2.0.0",
+  "private": true,
+  "description": "PHPlayer TV para Smart TV Samsung (Tizen) — Músicas, Shows HD com Capítulos, Legendas, Vídeos Vistos, Clipes, Rádios e Podcasts",
+  "scripts": {
+    "pack": "node pack-wgt.mjs",
+    "build-tizen-cli": "tizen build-web -- . && tizen package -t wgt -- .buildResult"
+  }
+}

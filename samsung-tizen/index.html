@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PHPlayer TV — Samsung Tizen</title>
+    <link rel="stylesheet" href="css/tv.css">
+    <!-- API nativa Samsung Tizen TV (carregada automaticamente na TV; ignorada no navegador comum) -->
+    <script type="text/javascript" src="$WEBAPIS/webapis/webapis.js"></script>
+</head>
+<body>
+<div id="tv-viewport">
+    <div id="tv-root">
+
+        <!-- ==================== TELA DE PERFIS (ESTILO NETFLIX) ==================== -->
+        <section id="profile-screen" class="hidden">
+            <div class="profile-brand-top">
+                <div class="profile-brand-icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#061322" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="8 5 19 12 8 19 8 5" fill="#061322"></polygon>
+                    </svg>
+                </div>
+                <div class="profile-brand-name">PHPlayer TV · Samsung</div>
+            </div>
+
+            <h1 id="profile-heading" class="profile-heading">Quem está assistindo?</h1>
+            <p id="profile-subtitle" class="profile-subtitle">Escolha um perfil para entrar sem precisar digitar a senha novamente</p>
+
+            <div id="profiles-row" class="profiles-row"></div>
+
+            <div class="profile-footer-actions">
+                <button id="btn-manage-profiles" type="button" class="tv-btn" data-focusable="true">Gerenciar Perfis</button>
+                <button id="btn-profiles-server" type="button" class="tv-btn" data-focusable="true">Alterar Servidor</button>
+            </div>
+        </section>
+
+        <!-- ==================== TELA DE LOGIN / CONEXÃO ==================== -->
+        <section id="login-screen" class="hidden">
+            <div class="login-shell">
+                <div class="login-brand-panel">
+                    <div class="login-brand-top">
+                        <div class="login-logo-mark" aria-hidden="true">
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#061322" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polygon points="10 8 16 12 10 16 10 8" fill="#061322"></polygon>
+                            </svg>
+                        </div>
+                        <h1 class="login-brand-title">PHPlayer TV</h1>
+                        <p class="login-brand-sub">Experiência de cinema na sua Smart TV Samsung (Tizen) com controle remoto Smart Control e D-Pad.</p>
+                        <ul class="login-feature-list">
+                            <li>Artistas A–Z, Álbuns, Favoritas e Playlists</li>
+                            <li>Shows HD com Capítulos, Legendas e Efeito MTV</li>
+                            <li>Marcação de Vídeos Já Vistos (✓ VISTO) por perfil</li>
+                            <li>Clipes, Rádios, Podcasts e Áudio AC-3 via FFmpeg</li>
+                        </ul>
+                    </div>
+                    <div class="login-version-foot" id="login-version-text">Samsung Tizen TV · v2.0.0</div>
+                </div>
+
+                <div class="login-form-panel">
+                    <h2 class="login-form-heading">Conectar ao Servidor PHP</h2>
+                    <p class="login-form-desc">Confirme o endereço do servidor PHPlayer e entre com seu usuário e senha ou como visitante.</p>
+
+                    <div class="form-group">
+                        <label class="form-label" for="input-server-url">Endereço do Servidor</label>
+                        <input id="input-server-url" type="text" class="tv-input" data-focusable="true"
+                               data-enter-next="#input-username"
+                               value="http://192.168.8.100:8085"
+                               placeholder="http://192.168.8.100:8085" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="input-username">Usuário</label>
+                        <input id="input-username" type="text" class="tv-input" data-focusable="true"
+                               data-enter-next="#input-password"
+                               placeholder="Seu usuário" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="input-password">Senha</label>
+                        <div class="form-input-row">
+                            <input id="input-password" type="password" class="tv-input" data-focusable="true"
+                                   data-enter-action="#btn-login-submit"
+                                   placeholder="Sua senha" autocomplete="off">
+                            <button id="btn-toggle-pass" type="button" class="tv-btn btn-eye" data-focusable="true">Mostrar</button>
+                        </div>
+                    </div>
+
+                    <div id="login-status" class="login-status-box"></div>
+
+                    <div class="login-actions">
+                        <button id="btn-login-submit" type="button" class="tv-btn tv-btn-primary" data-focusable="true">Entrar</button>
+                        <button id="btn-test-server" type="button" class="tv-btn" data-focusable="true">Testar Servidor</button>
+                        <button id="btn-login-guest" type="button" class="tv-btn" data-focusable="true">Visitante</button>
+                        <button id="btn-login-back-profiles" type="button" class="tv-btn hidden" data-focusable="true">← Perfis</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== SHELL PRINCIPAL ==================== -->
+        <section id="main-shell" class="hidden">
+            <aside class="tv-sidebar">
+                <div class="sidebar-brand">
+                    <div class="sidebar-brand-icon" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#061322" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="8 5 19 12 8 19 8 5" fill="#061322"></polygon>
+                        </svg>
+                    </div>
+                    <div class="sidebar-brand-text">
+                        <div class="sidebar-brand-name">PHPlayer</div>
+                        <div class="sidebar-brand-sub">Samsung Tizen TV</div>
+                    </div>
+                </div>
+
+                <nav id="sidebar-nav" class="sidebar-nav" aria-label="Menu principal"></nav>
+                <div id="sidebar-user" class="sidebar-user-foot" role="button" tabindex="0" data-focusable="true">
+                    <div id="sidebar-user-dot" class="sidebar-user-dot color-0">U</div>
+                    <div class="sidebar-user-meta">
+                        <div id="sidebar-user-name" class="sidebar-user-name">Conectado</div>
+                        <div class="sidebar-user-switch">Trocar perfil</div>
+                    </div>
+                </div>
+            </aside>
+
+            <div id="tv-workspace" class="tv-workspace">
+                <div id="update-banner" class="tv-update-banner hidden">
+                    <div class="update-banner-meta">
+                        <div id="update-banner-title" class="update-banner-title">Nova atualização disponível</div>
+                        <div id="update-banner-sub" class="update-banner-sub">Baixe e atualize diretamente do GitHub</div>
+                    </div>
+                    <div class="update-banner-actions">
+                        <button id="btn-banner-update" type="button" class="tv-btn tv-btn-sm tv-btn-accent" data-focusable="true">Atualizar Agora</button>
+                        <button id="btn-banner-dismiss" type="button" class="tv-btn tv-btn-sm" data-focusable="true">Depois</button>
+                    </div>
+                </div>
+                <div id="status-banner" class="tv-status-banner hidden"></div>
+                <main id="tv-content"></main>
+
+                <!-- Mini Player Inferior -->
+                <div id="mini-player" class="hidden">
+                    <div class="mini-progress-track">
+                        <div id="mini-progress-fill" class="mini-progress-fill"></div>
+                    </div>
+                    <div id="mini-cover" class="mini-cover"></div>
+                    <div class="mini-meta">
+                        <div id="mini-title" class="mini-title">Sem reprodução</div>
+                        <div id="mini-sub" class="mini-sub"></div>
+                    </div>
+                    <div class="mini-controls">
+                        <button id="btn-mini-prev" type="button" class="tv-btn tv-btn-sm" data-focusable="true">Anterior</button>
+                        <button id="btn-mini-play" type="button" class="tv-btn tv-btn-sm tv-btn-primary" data-focusable="true">Pausar</button>
+                        <button id="btn-mini-next" type="button" class="tv-btn tv-btn-sm" data-focusable="true">Próxima</button>
+                        <button id="btn-mini-expand" type="button" class="tv-btn tv-btn-sm" data-focusable="true">Tela Cheia</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== OVERLAY PLAYER DE ÁUDIO TELA CHEIA ==================== -->
+        <section id="audio-overlay" class="hidden">
+            <div class="audio-top-bar">
+                <button id="btn-audio-close" type="button" class="tv-btn tv-btn-sm" data-focusable="true">Voltar</button>
+                <div id="audio-top-context" class="audio-top-label">Tocando agora</div>
+                <button id="btn-audio-fav" type="button" class="tv-btn tv-btn-sm" data-focusable="true">Favoritar</button>
+            </div>
+
+            <div class="audio-main-grid">
+                <div class="audio-left-pane">
+                    <div class="audio-hero-row">
+                        <div id="audio-big-cover" class="audio-big-cover"></div>
+                        <div class="audio-big-info">
+                            <h2 id="audio-big-title" class="audio-big-title">Sem faixa</h2>
+                            <div id="audio-big-artist" class="audio-big-artist"></div>
+                            <div id="audio-big-album" class="audio-big-album"></div>
+                            <div id="audio-error-box" class="audio-error-box hidden"></div>
+                        </div>
+                    </div>
+
+                    <div class="audio-progress-wrap">
+                        <div id="audio-progress-bar" class="audio-progress-bar">
+                            <div id="audio-progress-fill" class="audio-progress-fill"></div>
+                        </div>
+                        <div class="audio-time-row tabular">
+                            <span id="audio-time-cur">00:00</span>
+                            <span id="audio-time-dur">00:00</span>
+                        </div>
+                    </div>
+
+                    <div class="audio-controls-row">
+                        <button id="btn-audio-shuffle" type="button" class="tv-btn tv-btn-sm" data-focusable="true">Aleatório</button>
+                        <button id="btn-audio-rw" type="button" class="tv-btn tv-btn-sm" data-focusable="true">-15s</button>
+                        <button id="btn-audio-prev" type="button" class="tv-btn tv-btn-sm" data-focusable="true">Anterior</button>
+                        <button id="btn-audio-play" type="button" class="tv-btn tv-btn-primary" data-focusable="true">Pausar</button>
+                        <button id="btn-audio-next" type="button" class="tv-btn tv-btn-sm" data-focusable="true">Próxima</button>
+                        <button id="btn-audio-ff" type="button" class="tv-btn tv-btn-sm" data-focusable="true">+15s</button>
+                        <button id="btn-audio-repeat" type="button" class="tv-btn tv-btn-sm" data-focusable="true">Repetir: Off</button>
+                    </div>
+                </div>
+
+                <div class="audio-right-pane">
+                    <div class="audio-right-tabs">
+                        <button id="btn-audio-tab-queue" type="button" class="tv-btn tv-btn-sm tv-btn-primary" data-focusable="true">Fila</button>
+                        <button id="btn-audio-tab-lyrics" type="button" class="tv-btn tv-btn-sm" data-focusable="true">Letra</button>
+                    </div>
+                    <div id="audio-side-body" class="audio-side-body"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== OVERLAY PLAYER DE VÍDEO (SHOWS & CLIPES) ==================== -->
+        <section id="video-overlay" class="hidden">
+            <video id="tv-video-el" playsinline webkit-playsinline></video>
+
+            <!-- Legendas sincronizadas -->
+            <div id="video-subtitle-box" class="hidden">
+                <span id="video-subtitle-text"></span>
+            </div>
+
+            <!-- Cartão MTV Lower-Third -->
+            <div id="mtv-lower-third">
+                <div class="mtv-card">
+                    <div class="mtv-yellow-bar"></div>
+                    <div class="mtv-body">
+                        <div class="mtv-top-line">
+                            <span id="mtv-tag" class="mtv-tag">CAP. 01</span>
+                            <div class="mtv-eq" aria-hidden="true"><span></span><span></span><span></span></div>
+                            <span id="mtv-time" class="mtv-time tabular">00:00</span>
+                        </div>
+                        <div id="mtv-artist" class="mtv-artist">ARTISTA</div>
+                        <div id="mtv-title" class="mtv-title">"Título"</div>
+                        <div id="mtv-show-name" class="mtv-show-name"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toast temporário no vídeo -->
+            <div id="video-toast" class="video-toast hidden"></div>
+
+            <!-- OSD de controles -->
+            <div id="video-osd">
+                <div class="video-osd-top">
+                    <div class="video-osd-meta">
+                        <div id="video-osd-title" class="video-osd-title">Vídeo</div>
+                        <div id="video-osd-sub" class="video-osd-sub"></div>
+                    </div>
+                    <div class="video-osd-top-actions">
+                        <button id="btn-video-watched" type="button" class="tv-btn tv-btn-sm" data-focusable="true">✓ Visto</button>
+                        <button id="btn-video-close" type="button" class="tv-btn tv-btn-sm tv-btn-danger" data-focusable="true">Fechar Vídeo</button>
+                    </div>
+                </div>
+
+                <div class="video-osd-bottom">
+                    <div id="video-progress-bar" class="video-progress-bar">
+                        <div id="video-progress-fill" class="video-progress-fill"></div>
+                    </div>
+                    <div class="video-time-row tabular">
+                        <span id="video-time-cur">00:00</span>
+                        <span id="video-time-dur">00:00</span>
+                    </div>
+                    <div class="video-controls-bar">
+                        <button id="btn-vid-rw" type="button" class="tv-btn" data-focusable="true">-15s</button>
+                        <button id="btn-vid-play" type="button" class="tv-btn tv-btn-primary" data-focusable="true">Pausar</button>
+                        <button id="btn-vid-ff" type="button" class="tv-btn" data-focusable="true">+15s</button>
+                        <button id="btn-vid-prev" type="button" class="tv-btn" data-focusable="true">Anterior</button>
+                        <button id="btn-vid-next" type="button" class="tv-btn" data-focusable="true">Próximo</button>
+                        <button id="btn-vid-chapters" type="button" class="tv-btn" data-focusable="true">Capítulos</button>
+                        <button id="btn-vid-subs" type="button" class="tv-btn" data-focusable="true">Legenda: ON</button>
+                        <button id="btn-vid-audio" type="button" class="tv-btn" data-focusable="true">Áudio: Direto</button>
+                        <button id="btn-vid-aspect" type="button" class="tv-btn" data-focusable="true">Tela: Original</button>
+                        <button id="btn-vid-mark-ch" type="button" class="tv-btn tv-btn-accent hidden" data-focusable="true">+ Marcar Capítulo</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gaveta de Capítulos -->
+            <aside id="chapters-drawer" class="hidden">
+                <div class="drawer-header">
+                    <h3 class="drawer-title">Capítulos do Show</h3>
+                    <button id="btn-chapters-close" type="button" class="tv-btn tv-btn-sm" data-focusable="true">Fechar</button>
+                </div>
+                <div id="chapters-list"></div>
+            </aside>
+        </section>
+
+        <!-- ==================== MODAL MARCAR CAPÍTULO (ADMIN) ==================== -->
+        <div id="chapter-modal" class="tv-modal-backdrop hidden">
+            <div class="tv-modal-box">
+                <h3 class="tv-modal-title">Marcar Capítulo</h3>
+                <p id="chapter-modal-desc" class="tv-modal-desc">Salvar o instante atual como um novo capítulo deste show.</p>
+                <div class="form-group">
+                    <label class="form-label" for="input-chapter-title">Nome da música / capítulo</label>
+                    <input id="input-chapter-title" type="text" class="tv-input" data-focusable="true"
+                           data-enter-action="#btn-chapter-save" placeholder="Ex: 01 - Abertura">
+                </div>
+                <div class="tv-modal-actions">
+                    <button id="btn-chapter-cancel" type="button" class="tv-btn" data-focusable="true">Cancelar</button>
+                    <button id="btn-chapter-save" type="button" class="tv-btn tv-btn-primary" data-focusable="true">Salvar Capítulo</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL ATUALIZAÇÃO GITHUB (SAMSUNG TIZEN) ==================== -->
+        <div id="update-modal" class="tv-modal-backdrop hidden">
+            <div class="tv-modal-box tv-modal-box-wide">
+                <h3 id="update-modal-title" class="tv-modal-title">Atualização do PHPlayer TV (Samsung Tizen)</h3>
+                <p id="update-modal-desc" class="tv-modal-desc">Verificando versão disponível no GitHub...</p>
+                <div id="update-modal-changelog" class="update-modal-changelog hidden"></div>
+                <div id="update-modal-status" class="update-modal-status"></div>
+                <div id="update-modal-url" class="update-modal-url">https://raw.githubusercontent.com/leirson/phplayer/main/phplayertizen.wgt</div>
+                <div class="tv-modal-actions">
+                    <button id="btn-update-modal-close" type="button" class="tv-btn" data-focusable="true">Fechar</button>
+                    <button id="btn-update-modal-install" type="button" class="tv-btn tv-btn-accent" data-focusable="true">Atualizar / Baixar WGT</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== MODAL CONFIRMAR SAÍDA ==================== -->
+        <div id="exit-modal" class="tv-modal-backdrop hidden">
+            <div class="tv-modal-box">
+                <h3 class="tv-modal-title">Sair do PHPlayer TV?</h3>
+                <p class="tv-modal-desc">Deseja fechar o aplicativo na sua Smart TV Samsung?</p>
+                <div class="tv-modal-actions">
+                    <button id="btn-exit-cancel" type="button" class="tv-btn" data-focusable="true">Continuar Assistindo</button>
+                    <button id="btn-exit-confirm" type="button" class="tv-btn tv-btn-danger" data-focusable="true">Sair do App</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Elemento de áudio oculto para Músicas, Rádios e Podcasts -->
+        <audio id="tv-audio-el" preload="auto"></audio>
+
+    </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/subtitles.js"></script>
+<script src="js/api.js"></script>
+<script src="js/navigation.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
