@@ -3689,7 +3689,7 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                     </div>
                     <div>
                         <h3 class="text-sm font-black uppercase text-white tracking-wider">Aplicativos</h3>
-                        <p class="text-[11px] text-slate-400">Baixe os aplicativos oficiais (.APK) para Celular Android e Android TV</p>
+                        <p class="text-[11px] text-slate-400">Baixe os aplicativos oficiais para Celular Android (.APK), Android TV (.APK) e Smart TV LG webOS (.IPK)</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeAndroidAppModal()" class="p-1.5 hover:bg-slate-900 text-slate-400 hover:text-white rounded-lg transition cursor-pointer">
@@ -3756,7 +3756,7 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                             </span>
                         </div>
                         <p class="text-[11px] text-slate-300 leading-relaxed">
-                            Instale na sua <strong class="text-white">Android TV / Google TV / TV Box</strong> com navegação por controle remoto (D-Pad), artistas A–Z, álbuns, favoritos, playlists, rádios, podcasts e <strong class="text-violet-300">player de Shows &amp; Clipes com capítulos navegáveis, legendas sincronizadas (.SRT/.VTT) e áudio AC-3 via FFmpeg</strong>.
+                            Instale na sua <strong class="text-white">Android TV / Google TV / TV Box</strong> com navegação por controle remoto (D-Pad), <strong class="text-violet-300">6 temas completos</strong>, <strong class="text-violet-300">proteção de tela configurável</strong>, menu lateral recolhível/somente ícones, espectro de áudio em tempo real, perfis estilo Netflix e player de <strong class="text-violet-300">Shows &amp; Clipes com efeito MTV, capítulos navegáveis, legendas (.SRT/.VTT) e áudio AC-3 via FFmpeg</strong>.
                         </p>
                     </div>
                     <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0 w-full sm:w-auto">
@@ -3770,9 +3770,109 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                     </div>
                 </div>
 
-                <!-- API Endpoints Reference for Android -->
+                <!-- Download IPK Smart TV LG (webOS) -->
+                <div class="bg-gradient-to-br from-rose-950/40 via-slate-950 to-sky-950/35 border border-rose-500/35 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="space-y-1.5 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-black uppercase tracking-wider text-rose-400 flex items-center gap-1.5">
+                                <i data-lucide="monitor" class="w-4 h-4"></i> PHPlayer Smart TV LG (webOS)
+                            </span>
+                            <span id="ipk-lg-status-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700 font-mono">
+                                phplayerlg.ipk
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 leading-relaxed">
+                            Instale na sua <strong class="text-white">Smart TV LG (webOS 3.5 até webOS 24+)</strong> via <strong class="text-rose-300">Developer Mode + webOS Dev Manager</strong> (ou <span class="font-mono text-sky-300">ares-install</span>). Compatível com controle direcional D-Pad e <strong class="text-white">LG Magic Remote</strong>, Shows &amp; Clipes com efeito MTV, capítulos (<span class="font-mono">CH+/CH-</span>), legendas, rádios e podcasts.
+                        </p>
+                    </div>
+                    <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0 w-full sm:w-auto">
+                        <a id="ipk-lg-download-link" href="phplayerlg.ipk" download="phplayerlg.ipk" class="px-4 py-3 bg-rose-500 hover:bg-rose-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl transition cursor-pointer shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2 no-underline">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            Baixar IPK TV LG
+                        </a>
+                        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
+                            <a id="lg-webos-ux-link" href="PHPlayer_TV_LG_UX_Scenario.pptx" download="PHPlayer_TV_LG_UX_Scenario.pptx" class="text-[10px] font-bold text-amber-300 hover:text-amber-200 transition no-underline">
+                                Cenário UX LG Store (.PPTX)
+                            </a>
+                            <span class="text-slate-700">·</span>
+                            <a id="lg-webos-browser-link" href="lg-webos/" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-sky-400 hover:text-sky-300 transition no-underline">
+                                Abrir modo TV (/lg-webos)
+                            </a>
+                            <span class="text-slate-700">·</span>
+                            <button type="button" onclick="downloadWebOsTvZip()" class="text-[10px] font-bold text-slate-400 hover:text-rose-300 transition cursor-pointer">
+                                Projeto fonte (.ZIP)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Download WGT Smart TV Samsung (Tizen) -->
+                <div class="bg-gradient-to-br from-sky-950/45 via-slate-950 to-emerald-950/35 border border-sky-500/35 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="space-y-1.5 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-black uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                                <i data-lucide="tv" class="w-4 h-4"></i> PHPlayer Smart TV Samsung (Tizen)
+                            </span>
+                            <span id="wgt-tizen-status-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700 font-mono">
+                                phplayertizen.wgt
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 leading-relaxed">
+                            Instale na sua <strong class="text-white">Smart TV Samsung (Tizen 2.4 até Tizen 8.0+)</strong> via <strong class="text-sky-300">Tizen Studio</strong> ou CLI (<span class="font-mono text-emerald-300">tizen install</span>). Paridade completa com Android TV: perfis estilo Netflix, <strong class="text-emerald-300">vídeos já vistos (✓ VISTO)</strong>, Shows &amp; Clipes com efeito MTV, capítulos (<span class="font-mono">CH+/CH-</span>), legendas (<span class="font-mono">CC</span>), AC-3 via FFmpeg, rádios e podcasts.
+                        </p>
+                    </div>
+                    <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0 w-full sm:w-auto">
+                        <a id="wgt-tizen-download-link" href="phplayertizen.wgt" download="phplayertizen.wgt" class="px-4 py-3 bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl transition cursor-pointer shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2 no-underline">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            Baixar WGT TV Samsung
+                        </a>
+                        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
+                            <a id="tizen-browser-link" href="samsung-tizen/" target="_blank" rel="noopener noreferrer" class="text-[10px] font-bold text-emerald-400 hover:text-emerald-300 transition no-underline">
+                                Abrir modo TV (/samsung-tizen)
+                            </a>
+                            <span class="text-slate-700">·</span>
+                            <button type="button" onclick="downloadTizenTvZip()" class="text-[10px] font-bold text-slate-400 hover:text-sky-300 transition cursor-pointer">
+                                Projeto Tizen Studio (.ZIP)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Skill Amazon Alexa (Echo / Áudio por Voz) -->
+                <div class="bg-gradient-to-br from-cyan-950/50 via-slate-950 to-teal-950/35 border border-cyan-500/40 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="space-y-1.5 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-black uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+                                <i data-lucide="mic" class="w-4 h-4"></i> Amazon Alexa Skill (Echo / Áudio por Voz)
+                            </span>
+                            <span id="alexa-skill-status-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700 font-mono">
+                                alexa.php
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 leading-relaxed">
+                            Toque suas <strong class="text-white">músicas, artistas, álbuns, playlists, favoritas e rádios</strong> direto nas suas caixas <strong class="text-cyan-300">Amazon Echo / Alexa</strong> usando comandos em português (<span class="font-mono text-emerald-300">"Alexa, pedir ao meu player para tocar..."</span>). Inclui endpoint <span class="font-mono text-cyan-300">/alexa.php</span> com AudioPlayer contínuo, URLs assinadas e conversão automática FLAC/OGG → MP3 via FFmpeg.
+                        </p>
+                    </div>
+                    <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0 w-full sm:w-auto">
+                        <button type="button" onclick="openAlexaConfigModal()" class="px-4 py-3 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl transition cursor-pointer shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2">
+                            <i data-lucide="sliders" class="w-4 h-4"></i>
+                            Configurar Skill Alexa
+                        </button>
+                        <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2.5">
+                            <button type="button" onclick="downloadAlexaSkillZip()" class="text-[10px] font-bold text-emerald-400 hover:text-emerald-300 transition cursor-pointer">
+                                Baixar Pacote Skill (.ZIP)
+                            </button>
+                            <span class="text-slate-700">·</span>
+                            <a id="alexa-model-download-link" href="api.php?route=alexa_interaction_model&amp;download=1" class="text-[10px] font-bold text-slate-400 hover:text-cyan-300 transition no-underline">
+                                Modelo pt-BR (.JSON)
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- API Endpoints Reference for Android & TV -->
                 <div class="space-y-2">
-                    <label class="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Rotas da API consumidas pelos Aplicativos Android &amp; Android TV</label>
+                    <label class="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Rotas da API consumidas pelos Aplicativos Android, Android TV, TV LG (webOS), TV Samsung (Tizen) &amp; Amazon Alexa</label>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono">
                         <div class="p-2.5 bg-slate-950/70 border border-slate-900 rounded-xl text-slate-300">
                             <span class="text-emerald-400 font-bold">GET</span> api.php?route=android_ping
@@ -3806,6 +3906,10 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                             <span class="text-violet-400 font-bold">GET/POST</span> video_chapters, video_chapters_save
                             <div class="text-[10px] text-slate-500 font-sans mt-0.5">Capítulos de shows e legendas sincronizadas (.SRT/.VTT)</div>
                         </div>
+                        <div class="p-2.5 bg-slate-950/70 border border-cyan-900/50 rounded-xl text-slate-300 sm:col-span-2">
+                            <span class="text-cyan-400 font-bold">POST</span> alexa.php <span class="text-slate-500">(HTTPS)</span>
+                            <div class="text-[10px] text-slate-500 font-sans mt-0.5">Webhook Amazon Alexa Skills Kit (AudioPlayer) + streaming assinado com transcodificação MP3</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -3814,6 +3918,146 @@ define('DONT_EXIT_ON_DB_ERROR', true);
                 <button type="button" onclick="closeAndroidAppModal()" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 rounded-xl text-xs font-bold transition cursor-pointer">
                     Fechar
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIGURAR SKILL AMAZON ALEXA -->
+    <div id="alexa-config-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[135] hidden flex items-center justify-center p-4">
+        <div class="bg-[#0b1120] border border-cyan-500/35 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-slate-800/80 flex items-center justify-between gap-3 bg-gradient-to-r from-cyan-950/60 via-slate-950 to-slate-950 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/35 flex items-center justify-center text-cyan-400">
+                        <i data-lucide="mic" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-black uppercase tracking-wider text-white">Skill Amazon Alexa (PHPlayer)</h3>
+                        <p class="text-[11px] text-slate-400">Reproduza suas músicas, playlists, favoritas e rádios direto na Alexa / Echo</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAlexaConfigModal()" class="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg cursor-pointer transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 text-xs">
+                <!-- Status / Feedback -->
+                <div id="alexa-config-feedback" class="hidden px-3.5 py-2.5 rounded-xl border text-xs font-bold"></div>
+
+                <!-- Diagnóstico rápido -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="alexa-diagnostics-grid">
+                    <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                        <div class="text-[10px] uppercase font-bold text-slate-500">HTTPS</div>
+                        <div id="alexa-diag-https" class="text-xs font-black text-slate-300 mt-0.5">Verificando...</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                        <div class="text-[10px] uppercase font-bold text-slate-500">OpenSSL</div>
+                        <div id="alexa-diag-openssl" class="text-xs font-black text-slate-300 mt-0.5">Verificando...</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                        <div class="text-[10px] uppercase font-bold text-slate-500">FFmpeg MP3</div>
+                        <div id="alexa-diag-ffmpeg" class="text-xs font-black text-slate-300 mt-0.5">Verificando...</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                        <div class="text-[10px] uppercase font-bold text-slate-500">Catálogo</div>
+                        <div id="alexa-diag-catalog" class="text-xs font-black text-slate-300 mt-0.5">—</div>
+                    </div>
+                </div>
+
+                <!-- Endpoint Webhook pronto para colar no Amazon Developer Console -->
+                <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-cyan-500/30 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-[10px] font-black uppercase tracking-wider text-cyan-400">Endpoint HTTPS da Skill (colar no Amazon Developer Console)</label>
+                        <button type="button" onclick="copyAlexaWebhookUrl()" class="px-2.5 py-1 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 rounded-lg text-[10px] font-black uppercase cursor-pointer transition">
+                            Copiar URL
+                        </button>
+                    </div>
+                    <input type="text" id="alexa-webhook-url-display" readonly class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-emerald-300 outline-none select-all">
+                    <p class="text-[10px] text-slate-400 leading-relaxed">
+                        A Amazon exige <strong class="text-amber-300">HTTPS público na porta 443</strong> (ex.: via <strong class="text-white">Cloudflare Tunnel</strong> ou proxy reverso com Let's Encrypt). Endereços locais <span class="font-mono">http://192.168.x.x</span> não são alcançados pela nuvem da Alexa.
+                    </p>
+                </div>
+
+                <!-- Formulário de configuração -->
+                <div class="space-y-3 bg-slate-950/50 border border-slate-800/80 rounded-2xl p-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="font-bold text-white">Ativar Skill Amazon Alexa</div>
+                            <div class="text-[10px] text-slate-400">Habilita o recebimento de comandos de voz e streaming assinado no <span class="font-mono">/alexa.php</span></div>
+                        </div>
+                        <input type="checkbox" id="alexa-enabled-input" class="w-4 h-4 accent-cyan-500 cursor-pointer">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800/70">
+                        <div>
+                            <label class="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">URL Pública HTTPS do PHPlayer</label>
+                            <input type="url" id="alexa-public-url-input" placeholder="https://musica.seudominio.com" class="w-full bg-slate-900 border border-slate-800 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none" oninput="updateAlexaWebhookPreview()">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">Alexa Skill ID (Opcional / Recomendado)</label>
+                            <input type="text" id="alexa-skill-id-input" placeholder="amzn1.ask.skill.xxxxxxxx-xxxx-..." class="w-full bg-slate-900 border border-slate-800 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1">Usuário padrão (Favoritas e Playlists)</label>
+                            <select id="alexa-default-user-input" class="w-full bg-slate-900 border border-slate-800 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
+                                <option value="admin">admin</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-col justify-center gap-2 pt-2">
+                            <label class="flex items-center gap-2 cursor-pointer text-[11px] text-slate-300">
+                                <input type="checkbox" id="alexa-verify-sig-input" class="w-4 h-4 accent-cyan-500 cursor-pointer">
+                                <span>Validar assinatura oficial da Amazon (Recomendado)</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer text-[11px] text-slate-300">
+                                <input type="checkbox" id="alexa-transcode-mp3-input" class="w-4 h-4 accent-cyan-500 cursor-pointer">
+                                <span>Converter FLAC/OGG/WAV para MP3 via FFmpeg</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ações rápidas de instalação na Amazon -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="copyAlexaModelJson()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/35 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar JSON do Modelo (pt-BR)
+                    </button>
+                    <button type="button" onclick="downloadAlexaSkillZip()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-emerald-500/35 rounded-xl text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition">
+                        <i data-lucide="archive" class="w-3.5 h-3.5"></i> Baixar Pacote + Guia (.ZIP)
+                    </button>
+                    <a href="https://developer.amazon.com/alexa/console/ask" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-[11px] font-bold flex items-center gap-1.5 no-underline transition">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Amazon Developer Console
+                    </a>
+                </div>
+
+                <!-- Exemplos de comandos de voz -->
+                <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800/80 space-y-2">
+                    <div class="text-[10px] font-black uppercase tracking-wider text-slate-400">Exemplos de Comandos de Voz (pt-BR)</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-300">
+                        <div>• <span class="text-cyan-300">"Alexa, abrir meu player"</span></div>
+                        <div>• <span class="text-cyan-300">"Alexa, pedir ao meu player para tocar aleatório"</span></div>
+                        <div>• <span class="text-cyan-300">"Alexa, pedir ao meu player para tocar Legião Urbana"</span></div>
+                        <div>• <span class="text-cyan-300">"Alexa, pedir ao meu player para tocar minhas favoritas"</span></div>
+                        <div>• <span class="text-cyan-300">"Alexa, pedir ao meu player para tocar playlist Rock"</span></div>
+                        <div>• <span class="text-cyan-300">"Alexa, pedir ao meu player para tocar rádio ..."</span></div>
+                        <div>• <span class="text-emerald-300">"Alexa, próxima" / "anterior" / "pausar" / "continuar"</span></div>
+                        <div>• <span class="text-emerald-300">"Alexa, perguntar ao meu player o que está tocando"</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-950/70 flex items-center justify-between gap-3 shrink-0">
+                <span id="alexa-admin-hint" class="text-[10px] text-slate-400">Somente administradores podem salvar alterações.</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeAlexaConfigModal()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-xl text-xs font-bold cursor-pointer transition">
+                        Fechar
+                    </button>
+                    <button type="button" id="alexa-save-btn" onclick="saveAlexaConfig()" class="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-xl text-xs font-black uppercase tracking-wider cursor-pointer transition shadow-lg shadow-cyan-500/20">
+                        Salvar Configuração
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -15072,8 +15316,16 @@ async function deleteUser(username) {
             if (urlInput) urlInput.value = baseUrl;
             const mobileApkLink = document.getElementById('apk-mobile-download-link');
             const tvApkLink = document.getElementById('apk-tv-download-link');
+            const lgIpkLink = document.getElementById('ipk-lg-download-link');
+            const lgWebLink = document.getElementById('lg-webos-browser-link');
+            const tizenWgtLink = document.getElementById('wgt-tizen-download-link');
+            const tizenWebLink = document.getElementById('tizen-browser-link');
             if (mobileApkLink) mobileApkLink.href = baseUrl + '/phplayer.apk';
             if (tvApkLink) tvApkLink.href = baseUrl + '/phplayertv.apk';
+            if (lgIpkLink) lgIpkLink.href = API + '?route=download_webos_ipk&server_url=' + encodeURIComponent(baseUrl);
+            if (lgWebLink) lgWebLink.href = baseUrl + '/lg-webos/';
+            if (tizenWgtLink) tizenWgtLink.href = API + '?route=download_tizen_wgt&server_url=' + encodeURIComponent(baseUrl);
+            if (tizenWebLink) tizenWebLink.href = baseUrl + '/samsung-tizen/';
             modal.classList.remove('hidden');
             if (window.lucide) lucide.createIcons();
             window.testAndroidApiPing();
@@ -15100,8 +15352,10 @@ async function deleteUser(username) {
             const el = document.getElementById(badgeId);
             if (!el) return;
             if (apkInfo && apkInfo.exists) {
-                const mb = apkInfo.size > 0 ? (apkInfo.size / (1024 * 1024)).toFixed(1) + ' MB' : '';
-                el.textContent = mb ? `${fileName} • ${mb}` : `${fileName} • Disponível`;
+                const sizeText = apkInfo.size >= 1048576
+                    ? (apkInfo.size / 1048576).toFixed(1) + ' MB'
+                    : (apkInfo.size > 0 ? Math.max(1, Math.round(apkInfo.size / 1024)) + ' KB' : '');
+                el.textContent = sizeText ? `${fileName} • ${sizeText}` : `${fileName} • Disponível`;
                 el.className = `px-2 py-0.5 rounded-md text-[10px] font-bold font-mono border ${accentClass}`;
             } else {
                 el.textContent = `${fileName} (colocar na raiz)`;
@@ -15140,6 +15394,24 @@ async function deleteUser(username) {
                             'phplayertv.apk',
                             'bg-violet-500/15 text-violet-300 border-violet-500/30'
                         );
+                        updateApkBadgeStatus(
+                            'ipk-lg-status-badge',
+                            data.apks.webos,
+                            'phplayerlg.ipk',
+                            'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                        );
+                        updateApkBadgeStatus(
+                            'wgt-tizen-status-badge',
+                            data.apks.tizen,
+                            'phplayertizen.wgt',
+                            'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                        );
+                        updateApkBadgeStatus(
+                            'alexa-skill-status-badge',
+                            data.apks.alexa,
+                            'alexa.php',
+                            'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+                        );
                     }
                 } else {
                     if (badge) {
@@ -15165,6 +15437,210 @@ async function deleteUser(username) {
             const urlInput = document.getElementById('android-server-url-input');
             const serverUrl = urlInput ? urlInput.value.trim() : '';
             window.location.href = API + '?route=download_android_tv_app&server_url=' + encodeURIComponent(serverUrl);
+        };
+
+        window.downloadWebOsTvZip = function() {
+            const urlInput = document.getElementById('android-server-url-input');
+            const serverUrl = urlInput ? urlInput.value.trim() : '';
+            window.location.href = API + '?route=download_webos_tv_app&server_url=' + encodeURIComponent(serverUrl);
+        };
+
+        window.downloadTizenTvZip = function() {
+            const urlInput = document.getElementById('android-server-url-input');
+            const serverUrl = urlInput ? urlInput.value.trim() : '';
+            window.location.href = API + '?route=download_tizen_tv_app&server_url=' + encodeURIComponent(serverUrl);
+        };
+
+        // ============================================================
+        // SKILL AMAZON ALEXA (CONFIGURAÇÃO, DIAGNÓSTICO E DOWNLOAD)
+        // ============================================================
+        window._alexaDetectedBaseUrl = '';
+
+        function showAlexaFeedback(msg, isError) {
+            const box = document.getElementById('alexa-config-feedback');
+            if (!box) return;
+            box.textContent = msg;
+            box.className = isError
+                ? 'px-3.5 py-2.5 rounded-xl border text-xs font-bold bg-rose-500/15 text-rose-300 border-rose-500/35'
+                : 'px-3.5 py-2.5 rounded-xl border text-xs font-bold bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+            box.classList.remove('hidden');
+        }
+
+        window.updateAlexaWebhookPreview = function() {
+            const pubInput = document.getElementById('alexa-public-url-input');
+            const display = document.getElementById('alexa-webhook-url-display');
+            if (!display) return;
+            const raw = pubInput ? pubInput.value.trim().replace(/\/(alexa|api|index|mobile)\.php$/i, '').replace(/\/+$/, '') : '';
+            const base = raw || window._alexaDetectedBaseUrl || window.location.origin;
+            display.value = base + '/alexa.php';
+            const diagHttps = document.getElementById('alexa-diag-https');
+            if (diagHttps) {
+                const ok = /^https:\/\//i.test(display.value);
+                diagHttps.textContent = ok ? 'Ativo (HTTPS)' : 'Requer HTTPS';
+                diagHttps.className = ok ? 'text-xs font-black text-emerald-400 mt-0.5' : 'text-xs font-black text-amber-400 mt-0.5';
+            }
+        };
+
+        window.openAlexaConfigModal = async function() {
+            const modal = document.getElementById('alexa-config-modal');
+            if (!modal) return;
+            const fb = document.getElementById('alexa-config-feedback');
+            if (fb) fb.classList.add('hidden');
+            modal.classList.remove('hidden');
+            if (window.lucide) lucide.createIcons();
+
+            try {
+                const res = await fetch(API + '?route=alexa_config');
+                const data = await res.json();
+                if (!data || !data.success) {
+                    showAlexaFeedback(data && data.error ? data.error : 'Não foi possível carregar a configuração da Alexa.', true);
+                    return;
+                }
+                window._alexaDetectedBaseUrl = data.detected_base_url || window.location.origin;
+                const cfg = data.config || {};
+                const enabledEl = document.getElementById('alexa-enabled-input');
+                const pubEl = document.getElementById('alexa-public-url-input');
+                const skillIdEl = document.getElementById('alexa-skill-id-input');
+                const verifyEl = document.getElementById('alexa-verify-sig-input');
+                const transEl = document.getElementById('alexa-transcode-mp3-input');
+                const userSel = document.getElementById('alexa-default-user-input');
+                const saveBtn = document.getElementById('alexa-save-btn');
+                const adminHint = document.getElementById('alexa-admin-hint');
+
+                if (enabledEl) enabledEl.checked = !!cfg.enabled;
+                if (pubEl) pubEl.value = cfg.public_url || '';
+                if (skillIdEl) skillIdEl.value = cfg.skill_id || '';
+                if (verifyEl) verifyEl.checked = cfg.verify_signature !== false;
+                if (transEl) transEl.checked = cfg.transcode_mp3 !== false;
+
+                if (userSel) {
+                    userSel.textContent = '';
+                    const list = Array.isArray(data.users) && data.users.length > 0
+                        ? data.users
+                        : [{ username: cfg.default_user || 'admin', role: 'admin' }];
+                    list.forEach(function(u) {
+                        const opt = document.createElement('option');
+                        opt.value = u.username;
+                        opt.textContent = u.username + (u.role === 'admin' ? ' (admin)' : '');
+                        userSel.appendChild(opt);
+                    });
+                    userSel.value = cfg.default_user || list[0].username;
+                }
+
+                const diag = data.diagnostics || {};
+                const diagHttps = document.getElementById('alexa-diag-https');
+                const diagSsl = document.getElementById('alexa-diag-openssl');
+                const diagFf = document.getElementById('alexa-diag-ffmpeg');
+                const diagCat = document.getElementById('alexa-diag-catalog');
+                if (diagHttps) {
+                    diagHttps.textContent = diag.https_ready ? 'Ativo (HTTPS)' : 'Requer HTTPS';
+                    diagHttps.className = diag.https_ready ? 'text-xs font-black text-emerald-400 mt-0.5' : 'text-xs font-black text-amber-400 mt-0.5';
+                }
+                if (diagSsl) {
+                    diagSsl.textContent = diag.openssl_available ? 'Pronto' : 'Ausente';
+                    diagSsl.className = diag.openssl_available ? 'text-xs font-black text-emerald-400 mt-0.5' : 'text-xs font-black text-rose-400 mt-0.5';
+                }
+                if (diagFf) {
+                    diagFf.textContent = diag.ffmpeg_available ? 'Ativo' : 'Indisponível';
+                    diagFf.className = diag.ffmpeg_available ? 'text-xs font-black text-emerald-400 mt-0.5' : 'text-xs font-black text-amber-400 mt-0.5';
+                }
+                if (diagCat) {
+                    diagCat.textContent = (diag.songs_count || 0) + ' mús. · ' + (diag.radios_count || 0) + ' rád.';
+                    diagCat.className = 'text-xs font-black text-cyan-300 mt-0.5';
+                }
+
+                const isAdm = !!data.is_admin;
+                if (saveBtn) {
+                    saveBtn.disabled = !isAdm;
+                    saveBtn.classList.toggle('opacity-50', !isAdm);
+                    saveBtn.classList.toggle('cursor-not-allowed', !isAdm);
+                }
+                if (adminHint) {
+                    adminHint.textContent = isAdm
+                        ? 'Você está autenticado como administrador.'
+                        : 'Faça login como administrador para salvar alterações.';
+                }
+
+                window.updateAlexaWebhookPreview();
+            } catch (e) {
+                showAlexaFeedback('Erro ao consultar a API da Skill Alexa.', true);
+            }
+        };
+
+        window.closeAlexaConfigModal = function() {
+            const modal = document.getElementById('alexa-config-modal');
+            if (modal) modal.classList.add('hidden');
+        };
+
+        window.saveAlexaConfig = async function() {
+            const payload = {
+                enabled: !!document.getElementById('alexa-enabled-input')?.checked,
+                public_url: (document.getElementById('alexa-public-url-input')?.value || '').trim(),
+                skill_id: (document.getElementById('alexa-skill-id-input')?.value || '').trim(),
+                default_user: (document.getElementById('alexa-default-user-input')?.value || 'admin').trim(),
+                verify_signature: !!document.getElementById('alexa-verify-sig-input')?.checked,
+                transcode_mp3: !!document.getElementById('alexa-transcode-mp3-input')?.checked
+            };
+            try {
+                const res = await fetch(API + '?route=alexa_config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    showAlexaFeedback(data && data.error ? data.error : 'Falha ao salvar configuração da Skill Alexa.', true);
+                    return;
+                }
+                window.updateAlexaWebhookPreview();
+                showAlexaFeedback('Configuração da Skill Amazon Alexa salva com sucesso!', false);
+            } catch (e) {
+                showAlexaFeedback('Erro de conexão ao salvar configuração da Alexa.', true);
+            }
+        };
+
+        window.copyAlexaWebhookUrl = function() {
+            const input = document.getElementById('alexa-webhook-url-display');
+            if (!input || !input.value) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(input.value).then(function() {
+                    showAlexaFeedback('URL do webhook Alexa copiada: ' + input.value, false);
+                }).catch(function() {
+                    input.select();
+                    document.execCommand('copy');
+                    showAlexaFeedback('URL do webhook Alexa copiada.', false);
+                });
+            } else {
+                input.select();
+                document.execCommand('copy');
+                showAlexaFeedback('URL do webhook Alexa copiada.', false);
+            }
+        };
+
+        window.copyAlexaModelJson = async function() {
+            try {
+                const res = await fetch(API + '?route=alexa_interaction_model');
+                if (!res.ok) {
+                    showAlexaFeedback('Não foi possível obter o modelo pt-BR.json.', true);
+                    return;
+                }
+                const text = await res.text();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                    showAlexaFeedback('JSON do Interaction Model (pt-BR) copiado! Cole no JSON Editor do Amazon Developer Console.', false);
+                } else {
+                    window.location.href = API + '?route=alexa_interaction_model&download=1';
+                }
+            } catch (e) {
+                showAlexaFeedback('Erro ao copiar modelo JSON da Alexa.', true);
+            }
+        };
+
+        window.downloadAlexaSkillZip = function() {
+            const pubInput = document.getElementById('alexa-public-url-input');
+            const fallbackInput = document.getElementById('android-server-url-input');
+            const serverUrl = (pubInput && pubInput.value.trim()) || (fallbackInput ? fallbackInput.value.trim() : '');
+            window.location.href = API + '?route=download_alexa_skill&server_url=' + encodeURIComponent(serverUrl);
         };
 
         // ============================================================

@@ -1,5 +1,5 @@
 <?php
-define('PHPLAYER_VERSION', '1.8.9');
+define('PHPLAYER_VERSION', '2.0.5');
 
 
 

@@ -2,12 +2,14 @@
 /**
  * REST API Principal - Subsonic PHP Web Player
  */
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Range, X-Username");
-header("Access-Control-Expose-Headers: Content-Range, Content-Length, Accept-Ranges");
+header("Access-Control-Allow-Origin: *", true);
+header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS", true);
+header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Range, X-Username", true);
+header("Access-Control-Expose-Headers: Content-Range, Content-Length, Accept-Ranges", true);
+header("Access-Control-Allow-Private-Network: true", true);
 
 if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
+    http_response_code(204);
     exit(0);
 }
 
@@ -5326,7 +5328,7 @@ try {
                         return trim($m[1]);
                     }
                 }
-                return defined('PHPLAYER_VERSION') ? PHPLAYER_VERSION : '1.0.0';
+                return defined('PHPLAYER_VERSION') ? PHPLAYER_VERSION : '2.0.5';
             }
         }
 
@@ -6783,7 +6785,7 @@ try {
     case 'proxy_radio':
         $url = trim($_GET['url'] ?? '');
         $stationName = trim($_GET['name'] ?? '');
-        if (empty($url) || !filter_var($url, FILTER_VALIDATE_URL)) {
+        if (empty($url) || !filter_var($url, FILTER_VALIDATE_URL) || (stripos($url, 'http://') !== 0 && stripos($url, 'https://') !== 0)) {
             http_response_code(400);
             exit("URL inválida");
         }
@@ -10401,7 +10403,7 @@ try {
     case 'stream':
         $id = intval($_GET['id'] ?? 0);
         $table = get_song_table_by_id($pdo, $id);
-        $stmt = $pdo->prepare("SELECT file_name FROM `" . $table . "` WHERE id = ?");
+        $stmt = $pdo->prepare("SELECT file_name, title, album, genre FROM `" . $table . "` WHERE id = ?");
         $stmt->execute([$id]);
         $song = $stmt->fetch();
         if (!$song) {
@@ -10413,6 +10415,9 @@ try {
         $podcastBase = defined('PODCAST_DIR') ? rtrim(PODCAST_DIR, "/\\") . '/' : '';
         $relFileClean = ltrim(str_replace('\\', '/', (string)$song['file_name']), '/');
         $relPodcastClean = preg_replace('#^podcast/#i', '', $relFileClean);
+        $isPodcastTrack = (stripos((string)($song['genre'] ?? ''), 'podcast') !== false)
+            || (stripos($relFileClean, 'podcast/') === 0)
+            || (stripos($relFileClean, '/podcast/') !== false);
         $possiblePaths = [
             $configuredMusicBase . $relFileClean,
             $configuredMusicBase . 'podcast/' . $relPodcastClean,
@@ -10426,6 +10431,7 @@ try {
         ];
         $filePath = null;
         $remoteUrlSidecar = null;
+        $sidecarWriteTarget = ($podcastBase !== '' ? $podcastBase . $relPodcastClean : $uploadBase . 'podcast/' . $relPodcastClean) . '.url';
         foreach ($possiblePaths as $cand) {
             if (!empty($cand) && file_exists($cand) && is_file($cand) && filesize($cand) > 1000) {
                 $filePath = $cand;
@@ -10435,11 +10441,84 @@ try {
                 $u = str_replace(["\r", "\n"], '', trim((string)@file_get_contents($cand . '.url')));
                 if (!empty($u) && (stripos($u, 'http://') === 0 || stripos($u, 'https://') === 0)) {
                     $remoteUrlSidecar = $u;
+                    $sidecarWriteTarget = $cand . '.url';
                 }
             }
         }
         if (!$filePath && (stripos($song['file_name'], 'http://') === 0 || stripos($song['file_name'], 'https://') === 0)) {
             $remoteUrlSidecar = str_replace(["\r", "\n"], '', trim((string)$song['file_name']));
+        }
+
+        // Helper interno: recupera URL atualizada do episódio direto do feed RSS caso o arquivo/.url esteja ausente ou expirado
+        $resolveFreshPodcastUrl = function() use ($pdo, $song, $sidecarWriteTarget) {
+            $podAlbum = trim((string)($song['album'] ?? ''));
+            $epTitleTarget = mb_strtolower(trim((string)($song['title'] ?? '')), 'UTF-8');
+            if ($podAlbum === '' || $epTitleTarget === '') return '';
+            try {
+                $stFeed = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = ? LIMIT 1");
+                $stFeed->execute(['podcast_feed_' . $podAlbum]);
+                $feedUrl = trim((string)$stFeed->fetchColumn());
+                if ($feedUrl === '' || (stripos($feedUrl, 'http://') !== 0 && stripos($feedUrl, 'https://') !== 0)) {
+                    return '';
+                }
+                $xml = '';
+                if (function_exists('curl_init')) {
+                    $chF = curl_init($feedUrl);
+                    curl_setopt($chF, CURLOPT_RETURNTRANSFER, true);
+                    curl_setopt($chF, CURLOPT_FOLLOWLOCATION, true);
+                    curl_setopt($chF, CURLOPT_MAXREDIRS, 10);
+                    curl_setopt($chF, CURLOPT_CONNECTTIMEOUT, 8);
+                    curl_setopt($chF, CURLOPT_TIMEOUT, 15);
+                    curl_setopt($chF, CURLOPT_SSL_VERIFYPEER, false);
+                    curl_setopt($chF, CURLOPT_SSL_VERIFYHOST, false);
+                    curl_setopt($chF, CURLOPT_USERAGENT, 'PHPlayer/1.9 (Podcast Player)');
+                    $xml = (string)@curl_exec($chF);
+                    @curl_close($chF);
+                }
+                if ($xml !== '' && substr($xml, 0, 2) === "\x1f\x8b" && function_exists('gzdecode')) {
+                    $xml = (string)@gzdecode($xml);
+                }
+                if ($xml === '') return '';
+                $offset = 0;
+                $xmlLen = strlen($xml);
+                $bestUrl = '';
+                while ($offset < $xmlLen) {
+                    $iStart = stripos($xml, '<item', $offset);
+                    if ($iStart === false) break;
+                    $iEnd = stripos($xml, '</item>', $iStart);
+                    if ($iEnd === false) break;
+                    $chunk = substr($xml, $iStart, $iEnd - $iStart);
+                    $offset = $iEnd + 7;
+                    if (preg_match('/<title[^>]*>([\s\S]*?)<\/title>/i', $chunk, $tm)) {
+                        $candTitle = mb_strtolower(trim(html_entity_decode(strip_tags(preg_replace('/<!\[CDATA\[([\s\S]*?)\]\]>/', '$1', $tm[1])), ENT_QUOTES | ENT_HTML5, 'UTF-8')), 'UTF-8');
+                        if ($candTitle === $epTitleTarget || (strlen($epTitleTarget) > 8 && (strpos($candTitle, $epTitleTarget) !== false || strpos($epTitleTarget, $candTitle) !== false))) {
+                            if (preg_match('/<enclosure\s+[^>]*url=["\']([^"\']+)["\']/i', $chunk, $em) ||
+                                preg_match('/<media:content\s+[^>]*url=["\']([^"\']+)["\']/i', $chunk, $em)) {
+                                $fresh = str_replace(["\r", "\n"], '', html_entity_decode(trim($em[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                                if (stripos($fresh, 'http://') === 0 || stripos($fresh, 'https://') === 0) {
+                                    $bestUrl = $fresh;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                if ($bestUrl !== '' && $sidecarWriteTarget !== '') {
+                    $dirT = dirname($sidecarWriteTarget);
+                    if (!is_dir($dirT)) @mkdir($dirT, 0755, true);
+                    @file_put_contents($sidecarWriteTarget, $bestUrl);
+                }
+                return $bestUrl;
+            } catch (Throwable $eRef) {
+                return '';
+            }
+        };
+
+        if (!$filePath && empty($remoteUrlSidecar) && $isPodcastTrack) {
+            $freshRecovered = $resolveFreshPodcastUrl();
+            if ($freshRecovered !== '') {
+                $remoteUrlSidecar = $freshRecovered;
+            }
         }
 
         // Registrar reprodução de forma leve e estatística no banco de dados automaticamente
@@ -10463,77 +10542,102 @@ try {
             header("Accept-Ranges: bytes");
             header("X-Accel-Buffering: no");
 
-            $reqHeaders = ['Accept: */*'];
-            if (isset($_SERVER['HTTP_RANGE'])) {
-                $reqHeaders[] = 'Range: ' . $_SERVER['HTTP_RANGE'];
-            }
-
-            $headersForwarded = false;
-            $statusCodeToSend = 200;
-            $respContentType = 'audio/mpeg';
-            $respContentLength = '';
-            $respContentRange = '';
-
-            $ch = curl_init($remoteUrlSidecar);
-            curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
-            curl_setopt($ch, CURLOPT_MAXREDIRS, 15);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
-            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 15);
-            curl_setopt($ch, CURLOPT_TIMEOUT, 0);
-            curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36');
-            curl_setopt($ch, CURLOPT_HTTPHEADER, $reqHeaders);
-            curl_setopt($ch, CURLOPT_HEADERFUNCTION, function($ch, $headerLine) use (&$statusCodeToSend, &$respContentType, &$respContentLength, &$respContentRange) {
-                $len = strlen($headerLine);
-                if (preg_match('/^HTTP\/[0-9.]+\s+(\d+)/i', $headerLine, $m)) {
-                    $code = intval($m[1]);
-                    if ($code === 200 || $code === 206) {
-                        $statusCodeToSend = $code;
-                        $respContentLength = '';
-                        $respContentRange = '';
-                    }
-                } elseif (stripos($headerLine, 'content-type:') === 0) {
-                    $ct = trim(explode(';', substr($headerLine, 13))[0]);
-                    if (stripos($ct, 'audio/') === 0) {
-                        $respContentType = $ct;
-                    } elseif (stripos($ct, 'application/octet-stream') !== false) {
-                        $respContentType = 'audio/mpeg';
-                    }
-                } elseif (stripos($headerLine, 'content-length:') === 0) {
-                    $respContentLength = trim(substr($headerLine, 15));
-                } elseif (stripos($headerLine, 'content-range:') === 0) {
-                    $respContentRange = trim(substr($headerLine, 14));
+            $runRemoteCurlStream = function($targetUrl, $forwardRange, $userAgent) {
+                $reqHeaders = ['Accept: */*'];
+                if ($forwardRange && isset($_SERVER['HTTP_RANGE'])) {
+                    $reqHeaders[] = 'Range: ' . $_SERVER['HTTP_RANGE'];
                 }
-                return $len;
-            });
-            curl_setopt($ch, CURLOPT_WRITEFUNCTION, function($ch, $data) use (&$headersForwarded, &$statusCodeToSend, &$respContentType, &$respContentLength, &$respContentRange) {
-                if (connection_aborted()) return 0;
-                $httpCode = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
-                if ($httpCode >= 300 && $httpCode < 400) {
+                $headersForwarded = false;
+                $statusCodeToSend = 200;
+                $lastHttpCode = 0;
+                $respContentType = 'audio/mpeg';
+                $respContentLength = '';
+                $respContentRange = '';
+
+                $ch = curl_init($targetUrl);
+                curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+                curl_setopt($ch, CURLOPT_MAXREDIRS, 15);
+                curl_setopt($ch, CURLOPT_AUTOREFERER, true);
+                curl_setopt($ch, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_1_1);
+                curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+                curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+                curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 15);
+                curl_setopt($ch, CURLOPT_TIMEOUT, 0);
+                curl_setopt($ch, CURLOPT_USERAGENT, $userAgent);
+                curl_setopt($ch, CURLOPT_HTTPHEADER, $reqHeaders);
+                curl_setopt($ch, CURLOPT_HEADERFUNCTION, function($ch, $headerLine) use (&$statusCodeToSend, &$lastHttpCode, &$respContentType, &$respContentLength, &$respContentRange) {
+                    $len = strlen($headerLine);
+                    if (preg_match('/^HTTP\/[0-9.]+\s+(\d+)/i', $headerLine, $m)) {
+                        $code = intval($m[1]);
+                        $lastHttpCode = $code;
+                        if ($code === 200 || $code === 206) {
+                            $statusCodeToSend = $code;
+                            $respContentLength = '';
+                            $respContentRange = '';
+                        }
+                    } elseif (stripos($headerLine, 'content-type:') === 0) {
+                        $ct = trim(explode(';', substr($headerLine, 13))[0]);
+                        if (stripos($ct, 'audio/') === 0) {
+                            $respContentType = $ct;
+                        } elseif (stripos($ct, 'application/octet-stream') !== false) {
+                            $respContentType = 'audio/mpeg';
+                        }
+                    } elseif (stripos($headerLine, 'content-length:') === 0) {
+                        $respContentLength = trim(substr($headerLine, 15));
+                    } elseif (stripos($headerLine, 'content-range:') === 0) {
+                        $respContentRange = trim(substr($headerLine, 14));
+                    }
+                    return $len;
+                });
+                curl_setopt($ch, CURLOPT_WRITEFUNCTION, function($ch, $data) use (&$headersForwarded, &$statusCodeToSend, &$respContentType, &$respContentLength, &$respContentRange) {
+                    if (connection_aborted()) return 0;
+                    $httpCode = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
+                    if ($httpCode >= 300 && $httpCode < 400) {
+                        return strlen($data);
+                    }
+                    if ($httpCode >= 400) {
+                        return 0;
+                    }
+                    if (!$headersForwarded) {
+                        $headersForwarded = true;
+                        if ($statusCodeToSend === 206) {
+                            header('HTTP/1.1 206 Partial Content');
+                        } else {
+                            header('HTTP/1.1 200 OK');
+                        }
+                        header('Content-Type: ' . $respContentType);
+                        if (!empty($respContentRange)) header('Content-Range: ' . $respContentRange);
+                        if (!empty($respContentLength)) header('Content-Length: ' . $respContentLength);
+                    }
+                    echo $data;
+                    @flush();
                     return strlen($data);
-                }
-                if ($httpCode >= 400) {
-                    return 0;
-                }
-                if (!$headersForwarded) {
-                    $headersForwarded = true;
-                    if ($statusCodeToSend === 206) {
-                        header('HTTP/1.1 206 Partial Content');
-                    } else {
-                        header('HTTP/1.1 200 OK');
+                });
+                @curl_exec($ch);
+                $finalCode = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
+                @curl_close($ch);
+                return ['forwarded' => $headersForwarded, 'code' => $finalCode ?: $lastHttpCode];
+            };
+
+            // Tentativa 1: User-Agent nativo de player de podcast (evita bloqueios WAF/Cloudflare por UA falso de Chrome)
+            $res1 = $runRemoteCurlStream($remoteUrlSidecar, true, 'PHPlayer/1.9 (Podcast Player)');
+            // Tentativa 2: se falhou (ex: 403/416/400), tentar sem cabeçalho Range com AppleCoreMedia
+            if (!$res1['forwarded']) {
+                $res2 = $runRemoteCurlStream($remoteUrlSidecar, false, 'AppleCoreMedia/1.0.0.21E236 (iPhone; U; CPU OS 17_4 like Mac OS X)');
+                // Tentativa 3: se URL assinada do podcast expirou (403/404/410), atualizar direto do feed RSS e transmitir
+                if (!$res2['forwarded'] && $isPodcastTrack && in_array($res2['code'], [401, 403, 404, 410], true)) {
+                    $freshUrl = $resolveFreshPodcastUrl();
+                    if ($freshUrl !== '' && $freshUrl !== $remoteUrlSidecar) {
+                        $remoteUrlSidecar = $freshUrl;
+                        $res3 = $runRemoteCurlStream($remoteUrlSidecar, true, 'PHPlayer/1.9 (Podcast Player)');
+                        if ($res3['forwarded']) exit;
                     }
-                    header('Content-Type: ' . $respContentType);
-                    if (!empty($respContentRange)) header('Content-Range: ' . $respContentRange);
-                    if (!empty($respContentLength)) header('Content-Length: ' . $respContentLength);
+                } elseif ($res2['forwarded']) {
+                    exit;
                 }
-                echo $data;
-                @flush();
-                return strlen($data);
-            });
-            @curl_exec($ch);
-            @curl_close($ch);
-            if (!$headersForwarded && !headers_sent()) {
-                header('Location: ' . $remoteUrlSidecar, true, 302);
+                if (!headers_sent()) {
+                    header('Location: ' . $remoteUrlSidecar, true, 302);
+                }
             }
             exit;
         } elseif (!$filePath && !empty($remoteUrlSidecar)) {
@@ -10569,6 +10673,15 @@ try {
                 if (!empty($matches[2])) {
                     $end = intval($matches[2]);
                 }
+            }
+            if ($end >= $size) {
+                $end = $size - 1;
+            }
+            if ($start >= $size || $start > $end) {
+                fclose($fp);
+                header('HTTP/1.1 416 Range Not Satisfiable');
+                header("Content-Range: bytes */$size");
+                exit;
             }
             header('HTTP/1.1 206 Partial Content');
             header("Content-Range: bytes $start-$end/$size");
@@ -11375,8 +11488,11 @@ try {
                     $epRemoteUrl = $epRel;
                 } else {
                     $epPodRel = preg_replace('#^podcast/#i', '', $epRel);
+                    $musicDirPod = rtrim(phplayer_get_music_dir($pdo), '/\\') . '/';
                     $sidecarCands = [
                         (defined('PODCAST_DIR') ? rtrim(PODCAST_DIR, '/\\') . '/' . $epPodRel . '.url' : ''),
+                        $musicDirPod . $epRel . '.url',
+                        $musicDirPod . 'podcast/' . $epPodRel . '.url',
                         rtrim(UPLOAD_DIR, '/\\') . '/' . $epRel . '.url',
                         rtrim(UPLOAD_DIR, '/\\') . '/podcast/' . $epPodRel . '.url',
                         __DIR__ . '/podcast/' . $epPodRel . '.url'
@@ -12126,13 +12242,19 @@ try {
 
         $mobileApkPath = __DIR__ . '/phplayer.apk';
         $tvApkPath = __DIR__ . '/phplayertv.apk';
+        $lgIpkPath = __DIR__ . '/phplayerlg.ipk';
+        $tizenWgtPath = __DIR__ . '/phplayertizen.wgt';
+        $alexaWebhookPath = __DIR__ . '/alexa.php';
         $mobileApkExists = is_file($mobileApkPath);
         $tvApkExists = is_file($tvApkPath);
+        $lgIpkExists = is_file($lgIpkPath);
+        $tizenWgtExists = is_file($tizenWgtPath);
+        $alexaExists = is_file($alexaWebhookPath);
 
         echo json_encode([
             'success' => true,
             'status' => 'online',
-            'version' => defined('PHPLAYER_VERSION') ? PHPLAYER_VERSION : '1.3.8',
+            'version' => defined('PHPLAYER_VERSION') ? PHPLAYER_VERSION : '2.0.1',
             'server_url' => $baseServerUrl,
             'api_url' => $baseServerUrl . '/api.php',
             'apks' => [
@@ -12147,6 +12269,26 @@ try {
                     'url' => $baseServerUrl . '/phplayertv.apk',
                     'exists' => $tvApkExists,
                     'size' => $tvApkExists ? (int)@filesize($tvApkPath) : 0
+                ],
+                'webos' => [
+                    'file' => 'phplayerlg.ipk',
+                    'url' => $baseServerUrl . '/phplayerlg.ipk',
+                    'web_url' => $baseServerUrl . '/lg-webos/',
+                    'exists' => $lgIpkExists,
+                    'size' => $lgIpkExists ? (int)@filesize($lgIpkPath) : 0
+                ],
+                'tizen' => [
+                    'file' => 'phplayertizen.wgt',
+                    'url' => $baseServerUrl . '/phplayertizen.wgt',
+                    'web_url' => $baseServerUrl . '/samsung-tizen/',
+                    'exists' => $tizenWgtExists,
+                    'size' => $tizenWgtExists ? (int)@filesize($tizenWgtPath) : 0
+                ],
+                'alexa' => [
+                    'file' => 'alexa.php',
+                    'url' => $baseServerUrl . '/alexa.php',
+                    'exists' => $alexaExists,
+                    'size' => $alexaExists ? (int)@filesize($alexaWebhookPath) : 0
                 ]
             ],
             'stats' => [
@@ -12173,6 +12315,135 @@ try {
                 'video_subtitle' => 'GET api.php?route=video_subtitle&type={shows|clips}&file={file}',
                 'video_subtitle_download' => 'GET api.php?route=video_subtitle_download&file={file}'
             ]
+        ]);
+        break;
+
+    case 'check_app_update':
+        $platform = strtolower(trim((string)($_GET['platform'] ?? 'android')));
+        if (!in_array($platform, ['android', 'android_tv', 'lg', 'tizen'], true)) {
+            $platform = 'android';
+        }
+        $currentVer = trim((string)($_GET['current_version'] ?? ($_GET['current'] ?? '')));
+        $currentVer = preg_replace('/[^0-9A-Za-z.\-_]/', '', $currentVer);
+
+        $fileMap = [
+            'android' => 'phplayer.apk',
+            'android_tv' => 'phplayertv.apk',
+            'lg' => 'phplayerlg.ipk',
+            'tizen' => 'phplayertizen.wgt'
+        ];
+        $pkgFile = $fileMap[$platform];
+
+        $ghFetch = function ($url, $timeout = 8) {
+            if (function_exists('curl_init')) {
+                $ch = @curl_init($url);
+                if ($ch) {
+                    @curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                    @curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+                    @curl_setopt($ch, CURLOPT_MAXREDIRS, 4);
+                    @curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
+                    @curl_setopt($ch, CURLOPT_USERAGENT, 'PHPlayer-AppUpdater/2.0.5');
+                    @curl_setopt($ch, CURLOPT_HTTPHEADER, ['Cache-Control: no-cache']);
+                    $body = @curl_exec($ch);
+                    $code = (int)@curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                    @curl_close($ch);
+                    if ($body !== false && $code >= 200 && $code < 300) {
+                        return (string)$body;
+                    }
+                }
+            }
+            if (ini_get('allow_url_fopen')) {
+                $ctx = stream_context_create([
+                    'http' => ['timeout' => $timeout, 'user_agent' => 'PHPlayer-AppUpdater/2.0.5', 'ignore_errors' => true]
+                ]);
+                $body = @file_get_contents($url, false, $ctx);
+                if ($body !== false) {
+                    return (string)$body;
+                }
+            }
+            return '';
+        };
+
+        $ts = time();
+        $remoteVer = '';
+        $verPhp = $ghFetch('https://raw.githubusercontent.com/leirson/phplayer/main/version.php?t=' . $ts, 8);
+        if ($verPhp !== '' && preg_match("/define\\(\\s*'PHPLAYER_VERSION'\\s*,\\s*'([^']+)'\\s*\\)/", $verPhp, $m)) {
+            $remoteVer = trim($m[1]);
+        }
+
+        // Checa também o manifesto específico da plataforma no GitHub e usa a maior versão encontrada
+        $platformVer = '';
+        if ($platform === 'lg') {
+            $appInfo = $ghFetch('https://raw.githubusercontent.com/leirson/phplayer/main/lg-webos/appinfo.json?t=' . $ts, 8);
+            if ($appInfo !== '') {
+                $j = @json_decode($appInfo, true);
+                if (is_array($j) && !empty($j['version'])) {
+                    $platformVer = trim((string)$j['version']);
+                }
+            }
+        } elseif ($platform === 'tizen') {
+            $cfgXml = $ghFetch('https://raw.githubusercontent.com/leirson/phplayer/main/samsung-tizen/config.xml?t=' . $ts, 8);
+            if ($cfgXml !== '' && preg_match('/<widget[^>]*\bversion=["\']([0-9]+(?:\.[0-9]+)*)["\']/i', $cfgXml, $mXml)) {
+                $platformVer = trim($mXml[1]);
+            }
+        } elseif ($platform === 'android_tv') {
+            $gradle = $ghFetch('https://raw.githubusercontent.com/leirson/phplayer/main/android-tv/app/build.gradle.kts?t=' . $ts, 8);
+            if ($gradle !== '' && preg_match('/versionName\s*=\s*"([^"]+)"/', $gradle, $m2)) {
+                $platformVer = trim($m2[1]);
+            }
+        } else {
+            $gradle = $ghFetch('https://raw.githubusercontent.com/leirson/phplayer/main/android/app/build.gradle.kts?t=' . $ts, 8);
+            if ($gradle !== '' && preg_match('/versionName\s*=\s*"([^"]+)"/', $gradle, $m2)) {
+                $platformVer = trim($m2[1]);
+            }
+        }
+
+        if ($platformVer !== '' && ($remoteVer === '' || version_compare($platformVer, $remoteVer, '>'))) {
+            $remoteVer = $platformVer;
+        }
+        $fromGithub = ($remoteVer !== '');
+        if ($remoteVer === '') {
+            $remoteVer = defined('PHPLAYER_VERSION') ? PHPLAYER_VERSION : '1.9.6';
+        }
+
+        $changelogSnippet = '';
+        $chgRaw = $ghFetch('https://raw.githubusercontent.com/leirson/phplayer/main/changelog.php?t=' . $ts, 8);
+        if ($chgRaw !== '' && preg_match('/\$changelog\s*=\s*<<<[\'"]?EOT[\'"]?\r?\n(.*?)\r?\nEOT;/s', $chgRaw, $mc)) {
+            $fullChg = trim($mc[1]);
+            $blocks = preg_split('/\r?\n\r?\nv(?=\d)/', $fullChg, 2);
+            $changelogSnippet = trim($blocks[0] ?? $fullChg);
+            if (strlen($changelogSnippet) > 900) {
+                $changelogSnippet = substr($changelogSnippet, 0, 900) . '...';
+            }
+        }
+
+        $proto = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/api.php')), '/');
+        $baseServerUrl = $proto . '://' . $host . ($dir ? $dir : '');
+
+        $downloadUrls = [
+            'https://raw.githubusercontent.com/leirson/phplayer/main/' . $pkgFile,
+            'https://github.com/leirson/phplayer/raw/main/' . $pkgFile,
+            'https://github.com/leirson/phplayer/releases/latest/download/' . $pkgFile,
+            $baseServerUrl . '/' . $pkgFile
+        ];
+
+        $hasUpdate = ($currentVer !== '') ? version_compare($remoteVer, $currentVer, '>') : false;
+
+        echo json_encode([
+            'ok' => true,
+            'success' => true,
+            'platform' => $platform,
+            'source' => $fromGithub ? 'github' : 'server',
+            'current_version' => $currentVer,
+            'latest_version' => $remoteVer,
+            'has_update' => $hasUpdate,
+            'file' => $pkgFile,
+            'github_url' => 'https://github.com/leirson/phplayer/' . $pkgFile,
+            'download_url' => $downloadUrls[0],
+            'download_urls' => $downloadUrls,
+            'changelog' => $changelogSnippet
         ]);
         break;
 
@@ -12351,6 +12622,621 @@ try {
         }
         header('Content-Type: application/zip');
         header('Content-Disposition: attachment; filename="PHPlayer_Android_TV_API_Project.zip"');
+        header('Content-Length: ' . filesize($tmpZip));
+        readfile($tmpZip);
+        @unlink($tmpZip);
+        exit;
+
+    case 'download_webos_tv_app':
+        if (!class_exists('ZipArchive')) {
+            http_response_code(500);
+            echo json_encode(['error' => 'A extensão ZipArchive do PHP não está habilitada neste servidor.']);
+            break;
+        }
+
+        $proto = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/api.php')), '/');
+        $detectedUrl = $proto . '://' . $host . ($dir ? $dir : '');
+        $rawServerUrl = trim((string)($_GET['server_url'] ?? ''));
+        $rawServerUrl = preg_replace('/[\x00-\x1F\x7F]/', '', $rawServerUrl);
+        $rawServerUrl = rtrim(preg_replace('#/(api|index|mobile)\.php$#i', '', $rawServerUrl), '/');
+
+        $customServerUrl = $detectedUrl;
+        if ($rawServerUrl !== '' && filter_var($rawServerUrl, FILTER_VALIDATE_URL)) {
+            $parsedScheme = strtolower((string)parse_url($rawServerUrl, PHP_URL_SCHEME));
+            if ($parsedScheme === 'http' || $parsedScheme === 'https') {
+                $customServerUrl = $rawServerUrl;
+            }
+        }
+        $jsSafeUrl = str_replace(['\\', '"', "\r", "\n"], ['\\\\', '\\"', '', ''], $customServerUrl);
+
+        $webOsDir = realpath(__DIR__ . '/lg-webos');
+        if ($webOsDir === false || !is_dir($webOsDir)) {
+            http_response_code(404);
+            echo json_encode(['error' => 'Pasta do projeto LG webOS (/lg-webos) não encontrada no servidor.']);
+            break;
+        }
+
+        $tmpZip = tempnam(sys_get_temp_dir(), 'phplayer_lg_webos_') . '.zip';
+        $zip = new ZipArchive();
+        if ($zip->open($tmpZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            http_response_code(500);
+            echo json_encode(['error' => 'Não foi possível criar o arquivo ZIP temporário do LG webOS.']);
+            break;
+        }
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($webOsDir, RecursiveDirectoryIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::SELF_FIRST
+        );
+        $rootPrefix = rtrim($webOsDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        foreach ($iterator as $fileInfo) {
+            $fullPath = $fileInfo->getRealPath();
+            if ($fullPath === false || strpos($fullPath, $rootPrefix) !== 0) {
+                continue;
+            }
+            $relPath = 'PHPlayerLGwebOS/' . ltrim(str_replace('\\', '/', substr($fullPath, strlen($webOsDir))), '/');
+            if ($fileInfo->isDir()) {
+                $zip->addEmptyDir($relPath);
+            } else {
+                $content = @file_get_contents($fullPath);
+                if (basename($fullPath) === 'config.js' && $content !== false) {
+                    $content = preg_replace(
+                        '/var DEFAULT_SERVER_URL = "[^"]*"/',
+                        'var DEFAULT_SERVER_URL = "' . $jsSafeUrl . '"',
+                        $content
+                    );
+                }
+                $zip->addFromString($relPath, $content !== false ? $content : '');
+            }
+        }
+        $zip->close();
+
+        if (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
+        header('Content-Type: application/zip');
+        header('Content-Disposition: attachment; filename="PHPlayer_LG_webOS_TV_Project.zip"');
+        header('Content-Length: ' . filesize($tmpZip));
+        readfile($tmpZip);
+        @unlink($tmpZip);
+        exit;
+
+    case 'download_webos_ipk':
+        $proto = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/api.php')), '/');
+        $detectedUrl = $proto . '://' . $host . ($dir ? $dir : '');
+        $rawServerUrl = trim((string)($_GET['server_url'] ?? ''));
+        $rawServerUrl = preg_replace('/[\x00-\x1F\x7F]/', '', $rawServerUrl);
+        $rawServerUrl = rtrim(preg_replace('#/(api|index|mobile)\.php$#i', '', $rawServerUrl), '/');
+
+        $customServerUrl = $detectedUrl;
+        if ($rawServerUrl !== '' && filter_var($rawServerUrl, FILTER_VALIDATE_URL)) {
+            $parsedScheme = strtolower((string)parse_url($rawServerUrl, PHP_URL_SCHEME));
+            if ($parsedScheme === 'http' || $parsedScheme === 'https') {
+                $customServerUrl = $rawServerUrl;
+            }
+        }
+        $jsSafeUrl = str_replace(['\\', '"', "\r", "\n"], ['\\\\', '\\"', '', ''], $customServerUrl);
+
+        $webOsDir = realpath(__DIR__ . '/lg-webos');
+        if ($webOsDir !== false && is_dir($webOsDir) && function_exists('gzencode')) {
+            $appInfoPath = $webOsDir . DIRECTORY_SEPARATOR . 'appinfo.json';
+            $appInfo = is_file($appInfoPath) ? json_decode((string)@file_get_contents($appInfoPath), true) : [];
+            if (!is_array($appInfo)) $appInfo = [];
+            $appId = preg_replace('/[^a-zA-Z0-9._-]/', '', (string)($appInfo['id'] ?? 'com.phplayer.webostv')) ?: 'com.phplayer.webostv';
+            $appVer = preg_replace('/[^0-9.]/', '', (string)($appInfo['version'] ?? (defined('PHPLAYER_VERSION') ? PHPLAYER_VERSION : '1.9.2'))) ?: '1.9.2';
+
+            $buildTarGz = function(array $entries) {
+                $tar = '';
+                $now = time();
+                foreach ($entries as $e) {
+                    $name = (string)$e['name'];
+                    $isDir = !empty($e['isDir']);
+                    $data = $isDir ? '' : (string)($e['data'] ?? '');
+                    $size = strlen($data);
+                    $hdr = str_pad(substr($name, 0, 100), 100, "\0");
+                    $hdr .= str_pad(decoct($isDir ? 0755 : 0644), 7, '0', STR_PAD_LEFT) . "\0";
+                    $hdr .= str_pad('0', 7, '0', STR_PAD_LEFT) . "\0";
+                    $hdr .= str_pad('0', 7, '0', STR_PAD_LEFT) . "\0";
+                    $hdr .= str_pad(decoct($isDir ? 0 : $size), 11, '0', STR_PAD_LEFT) . "\0";
+                    $hdr .= str_pad(decoct($now), 11, '0', STR_PAD_LEFT) . "\0";
+                    $hdr .= '        ';
+                    $hdr .= $isDir ? '5' : '0';
+                    $hdr .= str_repeat("\0", 100);
+                    $hdr .= "ustar\0" . "00";
+                    $hdr .= str_pad('root', 32, "\0");
+                    $hdr .= str_pad('root', 32, "\0");
+                    $hdr .= str_repeat("\0", 183);
+                    $sum = 0;
+                    for ($i = 0; $i < 512; $i++) $sum += ord($hdr[$i]);
+                    $chk = str_pad(decoct($sum), 6, '0', STR_PAD_LEFT) . "\0 ";
+                    $hdr = substr_replace($hdr, $chk, 148, 8);
+                    $tar .= $hdr;
+                    if (!$isDir && $size > 0) {
+                        $tar .= $data;
+                        $rem = $size % 512;
+                        if ($rem !== 0) $tar .= str_repeat("\0", 512 - $rem);
+                    }
+                }
+                $tar .= str_repeat("\0", 1024);
+                return gzencode($tar, 9);
+            };
+
+            $entries = [
+                ['name' => './usr/', 'isDir' => true],
+                ['name' => './usr/palm/', 'isDir' => true],
+                ['name' => './usr/palm/applications/', 'isDir' => true],
+                ['name' => './usr/palm/applications/' . $appId . '/', 'isDir' => true]
+            ];
+            $exclude = ['pack-ipk.mjs', 'package.json', 'README_LG_WEBOS.md', '.DS_Store'];
+            $totalBytes = 0;
+            $it = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator($webOsDir, RecursiveDirectoryIterator::SKIP_DOTS),
+                RecursiveIteratorIterator::SELF_FIRST
+            );
+            $rootPrefix = rtrim($webOsDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+            foreach ($it as $fi) {
+                $full = $fi->getRealPath();
+                if ($full === false || strpos($full, $rootPrefix) !== 0) continue;
+                $base = $fi->getFilename();
+                if (in_array($base, $exclude, true) || substr($base, -4) === '.ipk') continue;
+                $rel = ltrim(str_replace('\\', '/', substr($full, strlen($webOsDir))), '/');
+                $tarPath = './usr/palm/applications/' . $appId . '/' . $rel;
+                if ($fi->isDir()) {
+                    $entries[] = ['name' => $tarPath . '/', 'isDir' => true];
+                } else {
+                    $content = (string)@file_get_contents($full);
+                    if ($base === 'config.js') {
+                        $content = preg_replace(
+                            '/var DEFAULT_SERVER_URL = "[^"]*"/',
+                            'var DEFAULT_SERVER_URL = "' . $jsSafeUrl . '"',
+                            $content
+                        );
+                    }
+                    $totalBytes += strlen($content);
+                    $entries[] = ['name' => $tarPath, 'isDir' => false, 'data' => $content];
+                }
+            }
+
+            $controlTxt = "Package: {$appId}\n"
+                . "Version: {$appVer}\n"
+                . "Section: misc\n"
+                . "Priority: optional\n"
+                . "Architecture: all\n"
+                . "Installed-Size: " . max(1, (int)ceil($totalBytes / 1024)) . "\n"
+                . "Maintainer: " . (string)($appInfo['vendor'] ?? 'PHPlayer') . "\n"
+                . "Description: " . (string)($appInfo['appDescription'] ?? 'PHPlayer TV') . "\n"
+                . "webOS-Package-Format-Version: 2\n"
+                . "webOS-Packager-Version: 1.12.4\n";
+
+            $members = [
+                ['name' => 'debian-binary', 'data' => "2.0\n"],
+                ['name' => 'control.tar.gz', 'data' => $buildTarGz([['name' => './control', 'isDir' => false, 'data' => $controlTxt]])],
+                ['name' => 'data.tar.gz', 'data' => $buildTarGz($entries)]
+            ];
+            $ipk = "!<arch>\n";
+            $mtime = (string)time();
+            foreach ($members as $m) {
+                $len = strlen($m['data']);
+                $ipk .= str_pad($m['name'], 16, ' ')
+                    . str_pad($mtime, 12, ' ')
+                    . str_pad('0', 6, ' ')
+                    . str_pad('0', 6, ' ')
+                    . str_pad('100644', 8, ' ')
+                    . str_pad((string)$len, 10, ' ')
+                    . "`\n"
+                    . $m['data'];
+                if ($len % 2 === 1) $ipk .= "\n";
+            }
+
+            if (ob_get_level() > 0) @ob_end_clean();
+            header('Content-Type: application/octet-stream');
+            header('Content-Disposition: attachment; filename="phplayerlg.ipk"');
+            header('Content-Length: ' . strlen($ipk));
+            echo $ipk;
+            exit;
+        }
+
+        $staticIpk = __DIR__ . '/phplayerlg.ipk';
+        if (is_file($staticIpk)) {
+            if (ob_get_level() > 0) @ob_end_clean();
+            header('Content-Type: application/octet-stream');
+            header('Content-Disposition: attachment; filename="phplayerlg.ipk"');
+            header('Content-Length: ' . filesize($staticIpk));
+            readfile($staticIpk);
+            exit;
+        }
+        http_response_code(404);
+        echo json_encode(['error' => 'Pacote phplayerlg.ipk e pasta /lg-webos não encontrados no servidor.']);
+        exit;
+
+    case 'download_tizen_tv_app':
+        if (!class_exists('ZipArchive')) {
+            http_response_code(500);
+            echo json_encode(['error' => 'A extensão ZipArchive do PHP não está habilitada neste servidor.']);
+            break;
+        }
+
+        $proto = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/api.php')), '/');
+        $detectedUrl = $proto . '://' . $host . ($dir ? $dir : '');
+        $rawServerUrl = trim((string)($_GET['server_url'] ?? ''));
+        $rawServerUrl = preg_replace('/[\x00-\x1F\x7F]/', '', $rawServerUrl);
+        $rawServerUrl = rtrim(preg_replace('#/(api|index|mobile)\.php$#i', '', $rawServerUrl), '/');
+
+        $customServerUrl = $detectedUrl;
+        if ($rawServerUrl !== '' && filter_var($rawServerUrl, FILTER_VALIDATE_URL)) {
+            $parsedScheme = strtolower((string)parse_url($rawServerUrl, PHP_URL_SCHEME));
+            if ($parsedScheme === 'http' || $parsedScheme === 'https') {
+                $customServerUrl = $rawServerUrl;
+            }
+        }
+        $jsSafeUrl = str_replace(['\\', '"', "\r", "\n"], ['\\\\', '\\"', '', ''], $customServerUrl);
+
+        $tizenDir = realpath(__DIR__ . '/samsung-tizen');
+        if ($tizenDir === false || !is_dir($tizenDir)) {
+            http_response_code(404);
+            echo json_encode(['error' => 'Pasta do projeto Samsung Tizen (/samsung-tizen) não encontrada no servidor.']);
+            break;
+        }
+
+        $tmpZip = tempnam(sys_get_temp_dir(), 'phplayer_tizen_') . '.zip';
+        $zip = new ZipArchive();
+        if ($zip->open($tmpZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            http_response_code(500);
+            echo json_encode(['error' => 'Não foi possível criar o arquivo ZIP temporário do Samsung Tizen.']);
+            break;
+        }
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($tizenDir, RecursiveDirectoryIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::SELF_FIRST
+        );
+        $rootPrefix = rtrim($tizenDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        foreach ($iterator as $fileInfo) {
+            $fullPath = $fileInfo->getRealPath();
+            if ($fullPath === false || strpos($fullPath, $rootPrefix) !== 0) {
+                continue;
+            }
+            $base = $fileInfo->getFilename();
+            if (substr($base, -4) === '.wgt' || $base === '.DS_Store') {
+                continue;
+            }
+            $relPath = 'PHPlayerSamsungTizen/' . ltrim(str_replace('\\', '/', substr($fullPath, strlen($tizenDir))), '/');
+            if ($fileInfo->isDir()) {
+                $zip->addEmptyDir($relPath);
+            } else {
+                $content = @file_get_contents($fullPath);
+                if ($base === 'config.js' && $content !== false) {
+                    $content = preg_replace(
+                        '/var DEFAULT_SERVER_URL = "[^"]*"/',
+                        'var DEFAULT_SERVER_URL = "' . $jsSafeUrl . '"',
+                        $content
+                    );
+                }
+                $zip->addFromString($relPath, $content !== false ? $content : '');
+            }
+        }
+        $zip->close();
+
+        if (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
+        header('Content-Type: application/zip');
+        header('Content-Disposition: attachment; filename="PHPlayer_Samsung_Tizen_TV_Project.zip"');
+        header('Content-Length: ' . filesize($tmpZip));
+        readfile($tmpZip);
+        @unlink($tmpZip);
+        exit;
+
+    case 'download_tizen_wgt':
+        $proto = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/api.php')), '/');
+        $detectedUrl = $proto . '://' . $host . ($dir ? $dir : '');
+        $rawServerUrl = trim((string)($_GET['server_url'] ?? ''));
+        $rawServerUrl = preg_replace('/[\x00-\x1F\x7F]/', '', $rawServerUrl);
+        $rawServerUrl = rtrim(preg_replace('#/(api|index|mobile)\.php$#i', '', $rawServerUrl), '/');
+
+        $customServerUrl = $detectedUrl;
+        if ($rawServerUrl !== '' && filter_var($rawServerUrl, FILTER_VALIDATE_URL)) {
+            $parsedScheme = strtolower((string)parse_url($rawServerUrl, PHP_URL_SCHEME));
+            if ($parsedScheme === 'http' || $parsedScheme === 'https') {
+                $customServerUrl = $rawServerUrl;
+            }
+        }
+        $jsSafeUrl = str_replace(['\\', '"', "\r", "\n"], ['\\\\', '\\"', '', ''], $customServerUrl);
+
+        $tizenDir = realpath(__DIR__ . '/samsung-tizen');
+        if ($tizenDir !== false && is_dir($tizenDir) && class_exists('ZipArchive')) {
+            $tmpWgt = tempnam(sys_get_temp_dir(), 'phplayer_tizen_wgt_') . '.wgt';
+            $zip = new ZipArchive();
+            if ($zip->open($tmpWgt, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {
+                $exclude = ['pack-wgt.mjs', 'package.json', 'README_SAMSUNG_TIZEN.md', '.project', '.tproject', '.DS_Store'];
+                $it = new RecursiveIteratorIterator(
+                    new RecursiveDirectoryIterator($tizenDir, RecursiveDirectoryIterator::SKIP_DOTS),
+                    RecursiveIteratorIterator::SELF_FIRST
+                );
+                $rootPrefix = rtrim($tizenDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+                foreach ($it as $fi) {
+                    $full = $fi->getRealPath();
+                    if ($full === false || strpos($full, $rootPrefix) !== 0) continue;
+                    $base = $fi->getFilename();
+                    if (in_array($base, $exclude, true) || substr($base, -4) === '.wgt' || $base[0] === '.') continue;
+                    $rel = ltrim(str_replace('\\', '/', substr($full, strlen($tizenDir))), '/');
+                    if ($fi->isDir()) {
+                        $zip->addEmptyDir($rel);
+                    } else {
+                        $content = (string)@file_get_contents($full);
+                        if ($base === 'config.js') {
+                            $content = preg_replace(
+                                '/var DEFAULT_SERVER_URL = "[^"]*"/',
+                                'var DEFAULT_SERVER_URL = "' . $jsSafeUrl . '"',
+                                $content
+                            );
+                        }
+                        $zip->addFromString($rel, $content);
+                    }
+                }
+                $zip->close();
+
+                if (ob_get_level() > 0) @ob_end_clean();
+                header('Content-Type: application/widget');
+                header('Content-Disposition: attachment; filename="phplayertizen.wgt"');
+                header('Content-Length: ' . filesize($tmpWgt));
+                readfile($tmpWgt);
+                @unlink($tmpWgt);
+                exit;
+            }
+        }
+
+        $staticWgt = __DIR__ . '/phplayertizen.wgt';
+        if (is_file($staticWgt)) {
+            if (ob_get_level() > 0) @ob_end_clean();
+            header('Content-Type: application/widget');
+            header('Content-Disposition: attachment; filename="phplayertizen.wgt"');
+            header('Content-Length: ' . filesize($staticWgt));
+            readfile($staticWgt);
+            exit;
+        }
+        http_response_code(404);
+        echo json_encode(['error' => 'Pacote phplayertizen.wgt e pasta /samsung-tizen não encontrados no servidor.']);
+        exit;
+
+    case 'alexa_config':
+        try {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS settings (
+                setting_key VARCHAR(100) PRIMARY KEY,
+                setting_value TEXT DEFAULT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        } catch (Throwable $e) {}
+
+        $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+        if ($method === 'POST') {
+            if (!is_admin_user($pdo)) {
+                http_response_code(403);
+                echo json_encode(['success' => false, 'error' => 'Apenas administradores podem alterar a configuração da Skill Amazon Alexa.']);
+                break;
+            }
+            $body = json_decode((string)file_get_contents('php://input'), true);
+            if (!is_array($body)) {
+                $body = $_POST;
+            }
+
+            $enabled = !empty($body['enabled']) ? '1' : '0';
+            $verifySig = !array_key_exists('verify_signature', $body) ? '1' : (!empty($body['verify_signature']) ? '1' : '0');
+            $transcodeMp3 = !array_key_exists('transcode_mp3', $body) ? '1' : (!empty($body['transcode_mp3']) ? '1' : '0');
+
+            $skillId = trim((string)($body['skill_id'] ?? ''));
+            $skillId = preg_replace('/[^a-zA-Z0-9._:-]/', '', $skillId);
+
+            $defaultUser = trim((string)($body['default_user'] ?? 'admin'));
+            if ($defaultUser === '') {
+                $defaultUser = 'admin';
+            }
+
+            $publicUrl = trim((string)($body['public_url'] ?? ''));
+            $publicUrl = preg_replace('/[\x00-\x1F\x7F]/', '', $publicUrl);
+            $publicUrl = rtrim(preg_replace('#/(alexa|api|index|mobile)\.php$#i', '', $publicUrl), '/');
+            if ($publicUrl !== '') {
+                if (!filter_var($publicUrl, FILTER_VALIDATE_URL)) {
+                    http_response_code(400);
+                    echo json_encode(['success' => false, 'error' => 'Informe uma URL pública válida (ex: https://musica.seudominio.com).']);
+                    break;
+                }
+                $scheme = strtolower((string)parse_url($publicUrl, PHP_URL_SCHEME));
+                if ($scheme !== 'https' && $scheme !== 'http') {
+                    http_response_code(400);
+                    echo json_encode(['success' => false, 'error' => 'A URL pública deve começar com https:// (recomendado pela Amazon Alexa).']);
+                    break;
+                }
+            }
+
+            $toSave = [
+                'alexa_enabled' => $enabled,
+                'alexa_skill_id' => $skillId,
+                'alexa_public_url' => $publicUrl,
+                'alexa_default_user' => $defaultUser,
+                'alexa_verify_signature' => $verifySig,
+                'alexa_transcode_mp3' => $transcodeMp3
+            ];
+
+            $upsert = $pdo->prepare("INSERT INTO settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)");
+            foreach ($toSave as $k => $v) {
+                $upsert->execute([$k, $v]);
+            }
+
+            // Garante segredo HMAC caso ainda não exista
+            $chkSec = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'alexa_stream_secret'");
+            $chkSec->execute();
+            $secVal = (string)$chkSec->fetchColumn();
+            if (strlen($secVal) < 32) {
+                $upsert->execute(['alexa_stream_secret', bin2hex(random_bytes(32))]);
+            }
+        }
+
+        $keys = [
+            'alexa_enabled', 'alexa_skill_id', 'alexa_public_url',
+            'alexa_default_user', 'alexa_verify_signature', 'alexa_transcode_mp3',
+            'videos_ffmpeg_path'
+        ];
+        $ph = implode(',', array_fill(0, count($keys), '?'));
+        $stmt = $pdo->prepare("SELECT setting_key, setting_value FROM settings WHERE setting_key IN ($ph)");
+        $stmt->execute($keys);
+        $rows = $stmt->fetchAll(PDO::FETCH_KEY_PAIR) ?: [];
+
+        $isHttpsReq = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https')
+            || ((int)($_SERVER['SERVER_PORT'] ?? 80) === 443);
+        $proto = $isHttpsReq ? 'https' : 'http';
+        $host = (string)($_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost');
+        $dir = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/api.php'))), '/');
+        $detectedBase = $proto . '://' . $host . ($dir !== '' && $dir !== '.' ? $dir : '');
+
+        $savedPublicUrl = trim((string)($rows['alexa_public_url'] ?? ''));
+        $effectiveBase = $savedPublicUrl !== '' ? rtrim($savedPublicUrl, '/') : $detectedBase;
+        $webhookUrl = $effectiveBase . '/alexa.php';
+
+        $usersList = [];
+        try {
+            $uStmt = $pdo->query("SELECT username, role FROM users ORDER BY username ASC");
+            if ($uStmt) {
+                $usersList = $uStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            }
+        } catch (Throwable $e) {}
+
+        $songsCount = get_songs_count($pdo, "LOWER(COALESCE(genre,'')) != 'podcast'");
+        $radiosCount = 0;
+        $playlistsCount = 0;
+        try {
+            $radiosCount = (int)$pdo->query("SELECT COUNT(*) FROM radios")->fetchColumn();
+            $playlistsCount = (int)$pdo->query("SELECT COUNT(*) FROM playlists")->fetchColumn();
+        } catch (Throwable $e) {}
+
+        $ffmpegBin = function_exists('phplayer_find_media_binary')
+            ? phplayer_find_media_binary('ffmpeg', (string)($rows['videos_ffmpeg_path'] ?? ''))
+            : '';
+
+        echo json_encode([
+            'success' => true,
+            'is_admin' => is_admin_user($pdo),
+            'config' => [
+                'enabled' => !isset($rows['alexa_enabled']) ? true : ($rows['alexa_enabled'] === '1' || strtolower((string)$rows['alexa_enabled']) === 'true'),
+                'skill_id' => trim((string)($rows['alexa_skill_id'] ?? '')),
+                'public_url' => $savedPublicUrl,
+                'default_user' => trim((string)($rows['alexa_default_user'] ?? 'admin')) ?: 'admin',
+                'verify_signature' => !isset($rows['alexa_verify_signature']) ? true : ($rows['alexa_verify_signature'] === '1' || strtolower((string)$rows['alexa_verify_signature']) === 'true'),
+                'transcode_mp3' => !isset($rows['alexa_transcode_mp3']) ? true : ($rows['alexa_transcode_mp3'] === '1' || strtolower((string)$rows['alexa_transcode_mp3']) === 'true')
+            ],
+            'webhook_url' => $webhookUrl,
+            'detected_base_url' => $detectedBase,
+            'users' => $usersList,
+            'diagnostics' => [
+                'webhook_file_exists' => is_file(__DIR__ . '/alexa.php'),
+                'https_ready' => stripos($webhookUrl, 'https://') === 0,
+                'openssl_available' => function_exists('openssl_verify') && function_exists('openssl_x509_parse'),
+                'curl_available' => function_exists('curl_init'),
+                'ffmpeg_available' => $ffmpegBin !== '',
+                'songs_count' => $songsCount,
+                'radios_count' => $radiosCount,
+                'playlists_count' => $playlistsCount
+            ]
+        ]);
+        break;
+
+    case 'alexa_interaction_model':
+        $modelPath = realpath(__DIR__ . '/alexa-skill/skill-package/interactionModels/custom/pt-BR.json');
+        if ($modelPath === false || !is_file($modelPath)) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'error' => 'Arquivo do modelo Alexa (pt-BR.json) não encontrado no servidor.']);
+            break;
+        }
+        $rawModel = (string)@file_get_contents($modelPath);
+        if (!empty($_GET['download'])) {
+            if (ob_get_level() > 0) @ob_end_clean();
+            header('Content-Type: application/json; charset=utf-8');
+            header('Content-Disposition: attachment; filename="PHPlayer_Alexa_Model_pt-BR.json"');
+            header('Content-Length: ' . strlen($rawModel));
+            echo $rawModel;
+            exit;
+        }
+        header('Content-Type: application/json; charset=utf-8');
+        echo $rawModel;
+        exit;
+
+    case 'download_alexa_skill':
+        if (!class_exists('ZipArchive')) {
+            http_response_code(500);
+            echo json_encode(['error' => 'A extensão ZipArchive do PHP não está habilitada neste servidor.']);
+            break;
+        }
+
+        $savedPublicUrl = '';
+        try {
+            $st = $pdo->prepare("SELECT setting_value FROM settings WHERE setting_key = 'alexa_public_url'");
+            $st->execute();
+            $savedPublicUrl = trim((string)$st->fetchColumn());
+        } catch (Throwable $e) {}
+
+        $rawServerUrl = trim((string)($_GET['server_url'] ?? ''));
+        $rawServerUrl = preg_replace('/[\x00-\x1F\x7F]/', '', $rawServerUrl);
+        $rawServerUrl = rtrim(preg_replace('#/(alexa|api|index|mobile)\.php$#i', '', $rawServerUrl), '/');
+
+        $targetBase = 'https://SEU-DOMINIO-HTTPS';
+        if ($savedPublicUrl !== '' && filter_var($savedPublicUrl, FILTER_VALIDATE_URL)) {
+            $targetBase = rtrim($savedPublicUrl, '/');
+        } elseif ($rawServerUrl !== '' && filter_var($rawServerUrl, FILTER_VALIDATE_URL)) {
+            $targetBase = rtrim($rawServerUrl, '/');
+        }
+        $webhookEndpoint = $targetBase . '/alexa.php';
+
+        $alexaDir = realpath(__DIR__ . '/alexa-skill');
+        if ($alexaDir === false || !is_dir($alexaDir)) {
+            http_response_code(404);
+            echo json_encode(['error' => 'Pasta da Skill Amazon Alexa (/alexa-skill) não encontrada no servidor.']);
+            break;
+        }
+
+        $tmpZip = tempnam(sys_get_temp_dir(), 'phplayer_alexa_') . '.zip';
+        $zip = new ZipArchive();
+        if ($zip->open($tmpZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            http_response_code(500);
+            echo json_encode(['error' => 'Não foi possível criar o arquivo ZIP da Skill Alexa.']);
+            break;
+        }
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($alexaDir, RecursiveDirectoryIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::SELF_FIRST
+        );
+        $rootPrefix = rtrim($alexaDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        foreach ($iterator as $fileInfo) {
+            $fullPath = $fileInfo->getRealPath();
+            if ($fullPath === false || strpos($fullPath, $rootPrefix) !== 0) {
+                continue;
+            }
+            $base = $fileInfo->getFilename();
+            if ($base === '.DS_Store') continue;
+            $relPath = 'PHPlayerAlexaSkill/' . ltrim(str_replace('\\', '/', substr($fullPath, strlen($alexaDir))), '/');
+            if ($fileInfo->isDir()) {
+                $zip->addEmptyDir($relPath);
+            } else {
+                $content = @file_get_contents($fullPath);
+                if ($content !== false && ($base === 'skill.json' || $base === 'README_ALEXA_SKILL.md')) {
+                    $content = str_replace('https://SEU-DOMINIO-HTTPS/alexa.php', $webhookEndpoint, $content);
+                }
+                $zip->addFromString($relPath, $content !== false ? $content : '');
+            }
+        }
+        $zip->close();
+
+        if (ob_get_level() > 0) @ob_end_clean();
+        header('Content-Type: application/zip');
+        header('Content-Disposition: attachment; filename="PHPlayer_Alexa_Skill_Package.zip"');
         header('Content-Length: ' . filesize($tmpZip));
         readfile($tmpZip);
         @unlink($tmpZip);
