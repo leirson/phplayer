@@ -1,0 +1,213 @@
+name: PlayStation 4 CI (PHPlayer PKG)
+
+on:
+  push:
+    branches: [ "main", "master" ]
+    paths:
+      - 'ps4/**'
+      - 'version.php'
+      - '.github/workflows/ps4.yml'
+  pull_request:
+    branches: [ "main", "master" ]
+    paths:
+      - 'ps4/**'
+      - '.github/workflows/ps4.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ps4-pkg:
+    name: Build PlayStation 4 PKG (OpenOrbis)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Clang, LLD and OpenOrbis runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld make curl tar unzip jq libicu-dev
+
+      - name: Setup OpenOrbis PS4 Toolchain
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$HOME/openorbis-dist"
+          AUTH_HEADER=()
+          if [ -n "${GH_TOKEN:-}" ]; then
+            AUTH_HEADER=(-H "Authorization: Bearer ${GH_TOKEN}")
+          fi
+
+          mapfile -t ASSET_URLS < <(
+            curl -fsSL "${AUTH_HEADER[@]}" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/OpenOrbis/OpenOrbis-PS4-Toolchain/releases?per_page=10" \
+              | jq -r '
+                [.[] | select(.draft == false) | .assets[]?
+                  | select(.name | test("\\.(tar\\.gz|tgz|zip)$"; "i"))
+                  | select(.name | test("win|windows|macos|darwin"; "i") | not)
+                ]
+                | sort_by(if (.name | test("\\.tar\\.gz$"; "i")) then 0 else 1 end)
+                | .[].browser_download_url
+              '
+          )
+
+          TOOLCHAIN_ROOT=""
+          for ASSET_URL in "${ASSET_URLS[@]}"; do
+            [ -z "$ASSET_URL" ] && continue
+            echo "Tentando asset OpenOrbis: $ASSET_URL"
+            rm -rf "$HOME/openorbis-dist"/* "$HOME/openorbis-asset"
+            if ! curl -fSL "$ASSET_URL" -o "$HOME/openorbis-asset"; then
+              continue
+            fi
+            if echo "$ASSET_URL" | grep -qiE '\.zip$'; then
+              unzip -qo "$HOME/openorbis-asset" -d "$HOME/openorbis-dist" || continue
+            else
+              tar -xzf "$HOME/openorbis-asset" -C "$HOME/openorbis-dist" || continue
+            fi
+            TOOLCHAIN_ROOT=$(find "$HOME/openorbis-dist" -maxdepth 5 -name "link.x" -printf "%h\n" | head -n 1)
+            if [ -n "$TOOLCHAIN_ROOT" ] && [ -d "$TOOLCHAIN_ROOT/bin/linux" ]; then
+              echo "Toolchain Linux valido encontrado em: $TOOLCHAIN_ROOT"
+              break
+            fi
+            TOOLCHAIN_ROOT=""
+          done
+
+          if [ -z "$TOOLCHAIN_ROOT" ]; then
+            echo "Erro: nenhum pacote Linux valido do OpenOrbis PS4 Toolchain foi encontrado nos releases."
+            exit 1
+          fi
+
+          chmod +x "$TOOLCHAIN_ROOT/bin/linux/"* || true
+          echo "OO_PS4_TOOLCHAIN=${TOOLCHAIN_ROOT}" >> "$GITHUB_ENV"
+          echo "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1" >> "$GITHUB_ENV"
+          ls -la "$TOOLCHAIN_ROOT/bin/linux"
+          echo "OpenOrbis Toolchain pronto em: ${TOOLCHAIN_ROOT}"
+
+      - name: Generate PS4 icons & build phplayerps4.pkg
+        run: |
+          PS4_DIR=""
+          if [ -f "ps4/Makefile" ]; then
+            PS4_DIR="ps4"
+          else
+            PS4_DIR=$(find . -maxdepth 3 -path "*/ps4/Makefile" -printf "%h\n" | head -n 1 || true)
+          fi
+
+          if [ -z "$PS4_DIR" ] || [ ! -f "$PS4_DIR/Makefile" ]; then
+            echo "ERRO: A pasta ps4/ (com Makefile e src/main.cpp) nao foi encontrada neste repositorio GitHub."
+            echo "Arquivos encontrados na raiz do repositorio:"
+            ls -la
+            echo "Envie a pasta ps4/ do projeto PHPlayer para a branch main deste repositorio e execute novamente."
+            exit 1
+          fi
+
+          VERSION_FILE=$(find . -maxdepth 3 -name "version.php" | head -n 1 || true)
+          VER=""
+          if [ -n "$VERSION_FILE" ] && [ -f "$VERSION_FILE" ]; then
+            VER=$(grep -oE "[0-9]+\.[0-9]+\.[0-9]+" "$VERSION_FILE" | head -n 1 || true)
+          fi
+          if [ -z "$VER" ] && [ -f "$PS4_DIR/package.json" ]; then
+            VER=$(grep -oE "[0-9]+\.[0-9]+\.[0-9]+" "$PS4_DIR/package.json" | head -n 1 || true)
+          fi
+          VER="${VER:-2.2.5}"
+
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$VER"
+          MAJOR="${MAJOR:-2}"
+          MINOR="${MINOR:-2}"
+          PATCH="${PATCH:-5}"
+          SFO_VER=$(printf "%02d.%02d" "$((10#$MAJOR))" "$(( (10#$MINOR * 10 + 10#$PATCH) % 100 ))")
+
+          echo "Compilando PHPlayer PS4 v${VER} (SFO ${SFO_VER}) em ${PS4_DIR}..."
+          node "$PS4_DIR/generate-assets.mjs"
+          make -C "$PS4_DIR" clean
+          make -C "$PS4_DIR" pkg APP_VERSION="$VER" PS4_SFO_VER="$SFO_VER"
+
+          PKG_OUT=$(realpath "$PS4_DIR/../phplayerps4.pkg")
+          if [ "$PKG_OUT" != "$(pwd)/phplayerps4.pkg" ] && [ -f "$PKG_OUT" ]; then
+            cp -f "$PKG_OUT" ./phplayerps4.pkg
+          fi
+          ls -lh ./phplayerps4.pkg
+
+      - name: Upload PlayStation 4 PKG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PHPlayer-PS4-PKG
+          path: phplayerps4.pkg
+
+  publish-ps4-pkg:
+    name: Publicar phplayerps4.pkg no repositório e Release
+    needs: [build-ps4-pkg]
+    if: github.event_name == 'workflow_dispatch' || (github.event_name != 'pull_request' && !contains(github.event.head_commit.message, '[skip ci]'))
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download PlayStation 4 PKG artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: PHPlayer-PS4-PKG
+          path: dist-ps4
+
+      - name: Commit updated phplayerps4.pkg & version manifest
+        run: |
+          cp -f dist-ps4/phplayerps4.pkg ./phplayerps4.pkg
+          VERSION_FILE=$(find . -maxdepth 3 -name "version.php" | head -n 1 || true)
+          VER=""
+          if [ -n "$VERSION_FILE" ] && [ -f "$VERSION_FILE" ]; then
+            VER=$(grep -oE "[0-9]+\.[0-9]+\.[0-9]+" "$VERSION_FILE" | head -n 1 || true)
+          fi
+          VER="${VER:-2.2.5}"
+          NOW_UTC=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          cat > phplayerps4-version.json <<EOF
+          {
+            "versionName": "${VER}",
+            "titleId": "PHPL00001",
+            "contentId": "IV0000-PHPL00001_00-PHPLAYERPS400001",
+            "pkgFile": "phplayerps4.pkg",
+            "releaseUrl": "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/phplayerps4.pkg",
+            "rawUrl": "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/phplayerps4.pkg",
+            "updatedAt": "${NOW_UTC}"
+          }
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add phplayerps4.pkg phplayerps4-version.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(ps4): atualizar phplayerps4.pkg v${VER} [skip ci]"
+            git push
+          else
+            echo "Nenhuma alteracao no phplayerps4.pkg."
+          fi
+
+      - name: Publish phplayerps4.pkg to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION_FILE=$(find . -maxdepth 3 -name "version.php" | head -n 1 || true)
+          VER=""
+          if [ -n "$VERSION_FILE" ] && [ -f "$VERSION_FILE" ]; then
+            VER=$(grep -oE "[0-9]+\.[0-9]+\.[0-9]+" "$VERSION_FILE" | head -n 1 || true)
+          fi
+          VER="${VER:-2.2.5}"
+          TAG="v${VER}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ./phplayerps4.pkg --clobber
+          else
+            gh release create "$TAG" ./phplayerps4.pkg \
+              --title "PHPlayer v${VER}" \
+              --latest \
+              --notes "PHPlayer v${VER} — Pacote PlayStation 4 (phplayerps4.pkg, Title ID PHPL00001)."
+          fi
