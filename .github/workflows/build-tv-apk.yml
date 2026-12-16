@@ -1,0 +1,75 @@
+name: Build PHPlayer Android TV APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build-tv-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.9'
+
+      - name: Detect Android TV Project Directory
+        id: detect_dir
+        run: |
+          if [ -f "settings.gradle.kts" ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+          elif [ -f "android-tv/settings.gradle.kts" ]; then
+            echo "dir=android-tv" >> "$GITHUB_OUTPUT"
+          elif [ -f "PHPlayerAndroidTV/settings.gradle.kts" ]; then
+            echo "dir=PHPlayerAndroidTV" >> "$GITHUB_OUTPUT"
+          else
+            echo "Erro: settings.gradle.kts nao encontrado no repositorio."
+            exit 1
+          fi
+
+      - name: Prepare consistent signing & build Release APK
+        working-directory: ${{ steps.detect_dir.outputs.dir }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          BASE_CODE=$(grep -oE "versionCode\s*=\s*[0-9]+" app/build.gradle.kts | grep -oE "[0-9]+" | head -n 1 || echo "219")
+          RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
+          export PHPLAYER_VERSION_CODE=$((BASE_CODE * 1000 + (RUN_NUM % 1000)))
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > app/release-secret.keystore
+            export PHPLAYER_KEYSTORE_FILE=release-secret.keystore
+            export PHPLAYER_KEYSTORE_PASSWORD="${ANDROID_KEYSTORE_PASSWORD}"
+            export PHPLAYER_KEY_ALIAS="${ANDROID_KEY_ALIAS:-phplayertv}"
+            export PHPLAYER_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          elif [ -f "app/phplayertv-update.keystore" ]; then
+            export PHPLAYER_KEYSTORE_FILE=phplayertv-update.keystore
+            export PHPLAYER_KEYSTORE_PASSWORD=android
+            export PHPLAYER_KEY_ALIAS=androiddebugkey
+            export PHPLAYER_KEY_PASSWORD=android
+          fi
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleRelease --no-daemon
+          else
+            gradle assembleRelease --no-daemon
+          fi
+
+      - name: Upload Android TV APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PHPlayer-Android-TV-APK
+          path: |
+            ${{ steps.detect_dir.outputs.dir }}/app/build/outputs/apk/release/*.apk
