@@ -1,0 +1,10 @@
+{
+  "name": "phplayer-ps4",
+  "version": "2.2.8",
+  "private": true,
+  "description": "PHPlayer para PlayStation 4 (OpenOrbis fPKG + Interface 1080p DualShock 4)",
+  "scripts": {
+    "assets": "node generate-assets.mjs",
+    "build:pkg": "bash build-pkg.sh"
+  }
+}
