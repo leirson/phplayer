@@ -1,0 +1,877 @@
+#include "audio_engine.hpp"
+#include "http_client.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <condition_variable>
+#include <cstring>
+#include <memory>
+#include <vector>
+
+#include <orbis/AudioOut.h>
+#include <orbis/UserService.h>
+#include <orbis/libkernel.h>
+
+#define DR_MP3_IMPLEMENTATION
+#define DR_MP3_NO_STDIO
+#include "third_party/dr_mp3.h"
+
+#define DR_FLAC_IMPLEMENTATION
+#define DR_FLAC_NO_STDIO
+#include "third_party/dr_flac.h"
+
+#define DR_WAV_IMPLEMENTATION
+#define DR_WAV_NO_STDIO
+#include "third_party/dr_wav.h"
+
+namespace phaudio {
+
+namespace {
+
+constexpr uint32_t kOutSampleRate = 48000;
+constexpr uint32_t kOutGrainFrames = 512; // ~10.67 ms por bloco (multiplo de 256 exigido pelo PS4)
+constexpr size_t kMaxTrackBytes = 128 * 1024 * 1024;
+constexpr size_t kPrebufferBytes = 96 * 1024;
+
+inline int16_t clampS16(float v) {
+    if (v > 32767.0f) return 32767;
+    if (v < -32768.0f) return -32768;
+    return static_cast<int16_t>(v);
+}
+
+// Buffer progressivo thread-safe: permite tocar quase imediatamente e fazer seek (-10s / +10s)
+struct ProgressiveBuffer {
+    std::mutex mu;
+    std::condition_variable cv;
+    std::vector<uint8_t> data;
+    uint64_t expectedSize = 0;
+    bool finished = false;
+    bool failed = false;
+    bool aborted = false;
+    std::string error;
+
+    void append(const uint8_t* ptr, size_t n) {
+        std::lock_guard<std::mutex> lock(mu);
+        if (aborted) return;
+        if (data.size() + n > kMaxTrackBytes) {
+            n = (data.size() < kMaxTrackBytes) ? (kMaxTrackBytes - data.size()) : 0;
+        }
+        if (n > 0) {
+            data.insert(data.end(), ptr, ptr + n);
+        }
+        cv.notify_all();
+    }
+
+    void markFinished() {
+        std::lock_guard<std::mutex> lock(mu);
+        finished = true;
+        cv.notify_all();
+    }
+
+    void markFailed(const std::string& err) {
+        std::lock_guard<std::mutex> lock(mu);
+        failed = true;
+        finished = true;
+        error = err;
+        cv.notify_all();
+    }
+
+    void markAborted() {
+        std::lock_guard<std::mutex> lock(mu);
+        aborted = true;
+        finished = true;
+        cv.notify_all();
+    }
+
+    bool waitForAtLeast(size_t targetBytes) {
+        std::unique_lock<std::mutex> lock(mu);
+        cv.wait(lock, [&]() {
+            return aborted || finished || data.size() >= targetBytes;
+        });
+        return !aborted && (!failed || !data.empty());
+    }
+
+    size_t readAt(size_t offset, void* dst, size_t bytesWanted) {
+        std::unique_lock<std::mutex> lock(mu);
+        cv.wait(lock, [&]() {
+            return aborted || finished || data.size() > offset;
+        });
+        if (aborted) return 0;
+        if (offset >= data.size()) return 0;
+        size_t avail = data.size() - offset;
+        size_t toRead = std::min(avail, bytesWanted);
+        std::memcpy(dst, data.data() + offset, toRead);
+        return toRead;
+    }
+
+    bool seekTo(size_t& cursor, int64_t offset, int origin) {
+        std::unique_lock<std::mutex> lock(mu);
+        int64_t target = 0;
+        if (origin == 0) { // SEEK_SET
+            target = offset;
+        } else if (origin == 1) { // SEEK_CUR
+            target = static_cast<int64_t>(cursor) + offset;
+        } else if (origin == 2) { // SEEK_END
+            // Aguarda terminar apenas se nao soubermos o tamanho total
+            if (expectedSize > 0) {
+                target = static_cast<int64_t>(expectedSize) + offset;
+            } else {
+                cv.wait(lock, [&]() { return aborted || finished; });
+                if (aborted) return false;
+                target = static_cast<int64_t>(data.size()) + offset;
+            }
+        }
+        if (target < 0) return false;
+        size_t targetU = static_cast<size_t>(target);
+        cv.wait(lock, [&]() {
+            return aborted || finished || data.size() >= targetU;
+        });
+        if (aborted) return false;
+        if (targetU > data.size()) targetU = data.size();
+        cursor = targetU;
+        return true;
+    }
+};
+
+struct ProgCursor {
+    std::shared_ptr<ProgressiveBuffer> buf;
+    size_t pos = 0;
+};
+
+// Callbacks dr_mp3 sobre ProgressiveBuffer
+size_t mp3ProgRead(void* pUserData, void* pBufferOut, size_t bytesToRead) {
+    auto* c = static_cast<ProgCursor*>(pUserData);
+    size_t n = c->buf->readAt(c->pos, pBufferOut, bytesToRead);
+    c->pos += n;
+    return n;
+}
+
+drmp3_bool32 mp3ProgSeek(void* pUserData, int offset, drmp3_seek_origin origin) {
+    auto* c = static_cast<ProgCursor*>(pUserData);
+    int o = 0;
+    if (origin == DRMP3_SEEK_CUR) o = 1;
+    else if (origin == DRMP3_SEEK_END) o = 2;
+    return c->buf->seekTo(c->pos, offset, o) ? DRMP3_TRUE : DRMP3_FALSE;
+}
+
+drmp3_bool32 mp3ProgTell(void* pUserData, drmp3_int64* pCursor) {
+    auto* c = static_cast<ProgCursor*>(pUserData);
+    if (pCursor) *pCursor = static_cast<drmp3_int64>(c->pos);
+    return DRMP3_TRUE;
+}
+
+// Callbacks dr_flac sobre ProgressiveBuffer
+size_t flacProgRead(void* pUserData, void* pBufferOut, size_t bytesToRead) {
+    auto* c = static_cast<ProgCursor*>(pUserData);
+    size_t n = c->buf->readAt(c->pos, pBufferOut, bytesToRead);
+    c->pos += n;
+    return n;
+}
+
+drflac_bool32 flacProgSeek(void* pUserData, int offset, drflac_seek_origin origin) {
+    auto* c = static_cast<ProgCursor*>(pUserData);
+    int o = 0;
+    if (origin == DRFLAC_SEEK_CUR) o = 1;
+    else if (origin == DRFLAC_SEEK_END) o = 2;
+    return c->buf->seekTo(c->pos, offset, o) ? DRFLAC_TRUE : DRFLAC_FALSE;
+}
+
+drflac_bool32 flacProgTell(void* pUserData, drflac_int64* pCursor) {
+    auto* c = static_cast<ProgCursor*>(pUserData);
+    if (pCursor) *pCursor = static_cast<drflac_int64>(c->pos);
+    return DRFLAC_TRUE;
+}
+
+// Callbacks dr_wav sobre ProgressiveBuffer
+size_t wavProgRead(void* pUserData, void* pBufferOut, size_t bytesToRead) {
+    auto* c = static_cast<ProgCursor*>(pUserData);
+    size_t n = c->buf->readAt(c->pos, pBufferOut, bytesToRead);
+    c->pos += n;
+    return n;
+}
+
+drwav_bool32 wavProgSeek(void* pUserData, int offset, drwav_seek_origin origin) {
+    auto* c = static_cast<ProgCursor*>(pUserData);
+    int o = 0;
+    if (origin == DRWAV_SEEK_CUR) o = 1;
+    else if (origin == DRWAV_SEEK_END) o = 2;
+    return c->buf->seekTo(c->pos, offset, o) ? DRWAV_TRUE : DRWAV_FALSE;
+}
+
+drwav_bool32 wavProgTell(void* pUserData, drwav_int64* pCursor) {
+    auto* c = static_cast<ProgCursor*>(pUserData);
+    if (pCursor) *pCursor = static_cast<drwav_int64>(c->pos);
+    return DRWAV_TRUE;
+}
+
+// Stream direto para rádios ao vivo (sem acumular RAM)
+struct LiveStreamCtx {
+    phnet::HttpStream* stream = nullptr;
+    std::atomic<uint64_t>* globalGen = nullptr;
+    uint64_t jobGen = 0;
+    std::atomic<bool>* quit = nullptr;
+    uint64_t totalRead = 0;
+};
+
+size_t mp3LiveRead(void* pUserData, void* pBufferOut, size_t bytesToRead) {
+    auto* ctx = static_cast<LiveStreamCtx*>(pUserData);
+    if (!ctx || !ctx->stream || ctx->quit->load() || ctx->globalGen->load() != ctx->jobGen) {
+        return 0;
+    }
+    uint8_t* dst = static_cast<uint8_t*>(pBufferOut);
+    size_t got = 0;
+    while (got < bytesToRead) {
+        if (ctx->quit->load() || ctx->globalGen->load() != ctx->jobGen) break;
+        uint32_t want = static_cast<uint32_t>(std::min<size_t>(bytesToRead - got, 16384));
+        int n = ctx->stream->read(dst + got, want);
+        if (n <= 0) break;
+        got += static_cast<size_t>(n);
+        ctx->totalRead += static_cast<uint64_t>(n);
+        if (got >= 4096) break; // Entrega rápido para baixa latência
+    }
+    return got;
+}
+
+drmp3_bool32 mp3LiveSeek(void* /*pUserData*/, int /*offset*/, drmp3_seek_origin /*origin*/) {
+    return DRMP3_FALSE;
+}
+
+enum class AudioCodec { Mp3, Flac, Wav };
+
+AudioCodec detectCodec(const std::vector<uint8_t>& header, const std::string& fileHint) {
+    if (header.size() >= 4) {
+        if (header[0] == 'f' && header[1] == 'L' && header[2] == 'a' && header[3] == 'C') {
+            return AudioCodec::Flac;
+        }
+        if (header.size() >= 12 &&
+            header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F' &&
+            header[8] == 'W' && header[9] == 'A' && header[10] == 'V' && header[11] == 'E') {
+            return AudioCodec::Wav;
+        }
+    }
+    std::string low = fileHint;
+    for (char& ch : low) {
+        if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch - 'A' + 'a');
+    }
+    if (low.size() >= 5 && low.substr(low.size() - 5) == ".flac") return AudioCodec::Flac;
+    if (low.size() >= 4 && low.substr(low.size() - 4) == ".wav") return AudioCodec::Wav;
+    return AudioCodec::Mp3;
+}
+
+// Reamostrador linear para 48000 Hz estéreo S16 compatível com libSceAudioOut do PS4
+class LinearResampler {
+public:
+    void reset(uint32_t inRate, uint32_t inChannels) {
+        inRate_ = (inRate > 0) ? inRate : kOutSampleRate;
+        inChannels_ = (inChannels > 0) ? inChannels : 2;
+        step_ = static_cast<double>(inRate_) / static_cast<double>(kOutSampleRate);
+        frac_ = 0.0;
+        hasPrev_ = false;
+        prevL_ = 0.0f;
+        prevR_ = 0.0f;
+        outBuf_.clear();
+        outBuf_.reserve(kOutGrainFrames * 2);
+    }
+
+    template <typename EmitFn>
+    void pushFrames(const int16_t* interleaved, size_t frameCount, float volume, EmitFn&& emitBlock) {
+        if (frameCount == 0) return;
+
+        auto getL = [&](size_t idx) -> float {
+            return static_cast<float>(interleaved[idx * inChannels_]);
+        };
+        auto getR = [&](size_t idx) -> float {
+            if (inChannels_ >= 2) return static_cast<float>(interleaved[idx * inChannels_ + 1]);
+            return static_cast<float>(interleaved[idx * inChannels_]);
+        };
+
+        if (inRate_ == kOutSampleRate) {
+            for (size_t i = 0; i < frameCount; ++i) {
+                outBuf_.push_back(clampS16(getL(i) * volume));
+                outBuf_.push_back(clampS16(getR(i) * volume));
+                if (outBuf_.size() >= kOutGrainFrames * 2) {
+                    emitBlock(outBuf_.data(), kOutGrainFrames);
+                    outBuf_.clear();
+                }
+            }
+            return;
+        }
+
+        double pos = frac_;
+        while (pos < static_cast<double>(frameCount)) {
+            float l = 0.0f;
+            float r = 0.0f;
+            if (pos < 0.0) {
+                double t = pos + 1.0;
+                float l0 = hasPrev_ ? prevL_ : getL(0);
+                float r0 = hasPrev_ ? prevR_ : getR(0);
+                l = static_cast<float>(l0 + (getL(0) - l0) * t);
+                r = static_cast<float>(r0 + (getR(0) - r0) * t);
+            } else {
+                size_t i0 = static_cast<size_t>(pos);
+                size_t i1 = std::min(i0 + 1, frameCount - 1);
+                double t = pos - static_cast<double>(i0);
+                l = static_cast<float>(getL(i0) + (getL(i1) - getL(i0)) * t);
+                r = static_cast<float>(getR(i0) + (getR(i1) - getR(i0)) * t);
+            }
+
+            outBuf_.push_back(clampS16(l * volume));
+            outBuf_.push_back(clampS16(r * volume));
+            if (outBuf_.size() >= kOutGrainFrames * 2) {
+                emitBlock(outBuf_.data(), kOutGrainFrames);
+                outBuf_.clear();
+            }
+            pos += step_;
+        }
+
+        prevL_ = getL(frameCount - 1);
+        prevR_ = getR(frameCount - 1);
+        hasPrev_ = true;
+        frac_ = pos - static_cast<double>(frameCount);
+    }
+
+    template <typename EmitFn>
+    void flush(EmitFn&& emitBlock) {
+        if (!outBuf_.empty()) {
+            while (outBuf_.size() < kOutGrainFrames * 2) {
+                outBuf_.push_back(0);
+            }
+            emitBlock(outBuf_.data(), kOutGrainFrames);
+            outBuf_.clear();
+        }
+    }
+
+private:
+    uint32_t inRate_ = kOutSampleRate;
+    uint32_t inChannels_ = 2;
+    double step_ = 1.0;
+    double frac_ = 0.0;
+    bool hasPrev_ = false;
+    float prevL_ = 0.0f;
+    float prevR_ = 0.0f;
+    std::vector<int16_t> outBuf_;
+};
+
+} // namespace
+
+AudioEngine::AudioEngine() = default;
+
+AudioEngine::~AudioEngine() {
+    shutdown();
+}
+
+bool AudioEngine::init() {
+    if (initialized_.load()) return true;
+
+    if (sceAudioOutInit() < 0) {
+        return false;
+    }
+
+    audioPort_ = sceAudioOutOpen(
+        ORBIS_USER_SERVICE_USER_ID_SYSTEM,
+        ORBIS_AUDIO_OUT_PORT_TYPE_MAIN,
+        0,
+        kOutGrainFrames,
+        kOutSampleRate,
+        ORBIS_AUDIO_OUT_PARAM_FORMAT_S16_STEREO
+    );
+    if (audioPort_ <= 0) {
+        audioPort_ = -1;
+        return false;
+    }
+
+    quit_.store(false);
+    initialized_.store(true);
+    workerThread_ = std::thread(&AudioEngine::workerLoop, this);
+    return true;
+}
+
+void AudioEngine::shutdown() {
+    if (!initialized_.load()) return;
+    quit_.store(true);
+    generation_.fetch_add(1);
+    if (workerThread_.joinable()) {
+        workerThread_.join();
+    }
+    if (audioPort_ > 0) {
+        sceAudioOutOutput(audioPort_, nullptr);
+        sceAudioOutClose(audioPort_);
+        audioPort_ = -1;
+    }
+    initialized_.store(false);
+}
+
+void AudioEngine::playTrack(const std::string& url, const std::string& fallbackUrl, const std::string& fileHint, double durationHintSec) {
+    uint64_t nextGen = generation_.fetch_add(1) + 1;
+    isPaused_.store(false);
+    trackEnded_.store(false);
+    isActive_.store(true);
+    isBuffering_.store(true);
+    isPlaying_.store(false);
+    isLive_.store(false);
+    positionSec_.store(0.0);
+    durationSec_.store(durationHintSec > 0.0 ? durationHintSec : 0.0);
+    pendingSeekDelta_.store(0.0);
+    {
+        std::lock_guard<std::mutex> lock(stateMutex_);
+        errorMessage_.clear();
+        codecName_.clear();
+    }
+    {
+        std::lock_guard<std::mutex> lock(jobMutex_);
+        pendingJob_ = JobRequest{nextGen, url, fallbackUrl, fileHint, durationHintSec, false};
+        hasPendingJob_ = true;
+    }
+}
+
+void AudioEngine::playRadio(const std::string& primaryUrl, const std::string& proxyFallbackUrl) {
+    uint64_t nextGen = generation_.fetch_add(1) + 1;
+    isPaused_.store(false);
+    trackEnded_.store(false);
+    isActive_.store(true);
+    isBuffering_.store(true);
+    isPlaying_.store(false);
+    isLive_.store(true);
+    positionSec_.store(0.0);
+    durationSec_.store(0.0);
+    pendingSeekDelta_.store(0.0);
+    {
+        std::lock_guard<std::mutex> lock(stateMutex_);
+        errorMessage_.clear();
+        codecName_ = "RADIO MP3";
+    }
+    {
+        std::lock_guard<std::mutex> lock(jobMutex_);
+        pendingJob_ = JobRequest{nextGen, primaryUrl, proxyFallbackUrl, ".mp3", 0.0, true};
+        hasPendingJob_ = true;
+    }
+}
+
+void AudioEngine::stop() {
+    generation_.fetch_add(1);
+    isActive_.store(false);
+    isPlaying_.store(false);
+    isPaused_.store(false);
+    isBuffering_.store(false);
+    trackEnded_.store(false);
+    positionSec_.store(0.0);
+    vuLeft_.store(0.0f);
+    vuRight_.store(0.0f);
+}
+
+void AudioEngine::togglePause() {
+    if (!isActive_.load()) return;
+    bool next = !isPaused_.load();
+    isPaused_.store(next);
+}
+
+void AudioEngine::setPaused(bool paused) {
+    if (!isActive_.load()) return;
+    isPaused_.store(paused);
+}
+
+void AudioEngine::seekRelative(double deltaSec) {
+    if (!isActive_.load() || isLive_.load()) return;
+    double cur = pendingSeekDelta_.load();
+    pendingSeekDelta_.store(cur + deltaSec);
+}
+
+void AudioEngine::setVolume(float vol) {
+    if (vol < 0.0f) vol = 0.0f;
+    if (vol > 1.0f) vol = 1.0f;
+    volume_.store(vol);
+}
+
+PlaybackSnapshot AudioEngine::getSnapshot() const {
+    PlaybackSnapshot s;
+    s.isActive = isActive_.load();
+    s.isPlaying = isPlaying_.load();
+    s.isPaused = isPaused_.load();
+    s.isBuffering = isBuffering_.load();
+    s.isLive = isLive_.load();
+    s.trackEnded = trackEnded_.load();
+    s.positionSec = positionSec_.load();
+    s.durationSec = durationSec_.load();
+    s.vuLeft = vuLeft_.load();
+    s.vuRight = vuRight_.load();
+    s.sampleRate = sampleRate_.load();
+    s.generation = generation_.load();
+    {
+        std::lock_guard<std::mutex> lock(stateMutex_);
+        s.codecName = codecName_;
+        s.errorMessage = errorMessage_;
+    }
+    return s;
+}
+
+void AudioEngine::workerLoop() {
+    while (!quit_.load()) {
+        JobRequest job;
+        bool hasJob = false;
+        {
+            std::lock_guard<std::mutex> lock(jobMutex_);
+            if (hasPendingJob_) {
+                job = pendingJob_;
+                hasPendingJob_ = false;
+                hasJob = true;
+            }
+        }
+        if (hasJob) {
+            if (job.generation == generation_.load()) {
+                runJob(job);
+            }
+        } else {
+            sceKernelUsleep(16000);
+        }
+    }
+}
+
+void AudioEngine::runJob(const JobRequest& job) {
+    if (job.isLive) {
+        runLiveRadioJob(job);
+    } else {
+        runTrackJob(job);
+    }
+    vuLeft_.store(0.0f);
+    vuRight_.store(0.0f);
+}
+
+void AudioEngine::runTrackJob(const JobRequest& job) {
+    auto buf = std::make_shared<ProgressiveBuffer>();
+    auto stream = std::make_shared<phnet::HttpStream>();
+
+    std::thread downloader([this, job, buf, stream]() {
+        std::string err;
+        uint64_t clen = 0;
+        bool opened = stream->open(job.primaryUrl, err, &clen);
+        if (!opened && !job.fallbackUrl.empty() && generation_.load() == job.generation && !quit_.load()) {
+            std::string err2;
+            opened = stream->open(job.fallbackUrl, err2, &clen);
+            if (!opened && err.empty()) err = err2;
+        }
+        if (!opened) {
+            buf->markFailed(err.empty() ? "Falha ao baixar audio do servidor" : err);
+            return;
+        }
+        {
+            std::lock_guard<std::mutex> lock(buf->mu);
+            buf->expectedSize = clen;
+            if (clen > 0 && clen <= kMaxTrackBytes) {
+                buf->data.reserve(static_cast<size_t>(clen));
+            }
+        }
+
+        uint8_t chunk[32768];
+        while (!quit_.load() && generation_.load() == job.generation) {
+            int n = stream->read(chunk, sizeof(chunk));
+            if (n < 0) {
+                if (generation_.load() == job.generation) {
+                    buf->markFailed("Conexao interrompida durante o download");
+                }
+                break;
+            }
+            if (n == 0) {
+                buf->markFinished();
+                break;
+            }
+            buf->append(chunk, static_cast<size_t>(n));
+        }
+        stream->close();
+    });
+
+    auto abortDownload = [&]() {
+        buf->markAborted();
+        stream->abort();
+        if (downloader.joinable()) {
+            downloader.join();
+        }
+    };
+
+    // Monitora cancelamento durante pre-buffer
+    while (!quit_.load() && generation_.load() == job.generation) {
+        bool ready = false;
+        {
+            std::lock_guard<std::mutex> lock(buf->mu);
+            if (buf->finished || buf->data.size() >= kPrebufferBytes) {
+                ready = true;
+            }
+        }
+        if (ready) break;
+        sceKernelUsleep(15000);
+    }
+
+    if (quit_.load() || generation_.load() != job.generation) {
+        abortDownload();
+        return;
+    }
+
+    std::vector<uint8_t> headerCopy;
+    bool downloadFailed = false;
+    std::string dlErr;
+    {
+        std::lock_guard<std::mutex> lock(buf->mu);
+        downloadFailed = buf->failed && buf->data.empty();
+        dlErr = buf->error;
+        size_t hlen = std::min<size_t>(buf->data.size(), 64);
+        headerCopy.assign(buf->data.begin(), buf->data.begin() + hlen);
+    }
+
+    if (downloadFailed || headerCopy.empty()) {
+        abortDownload();
+        if (generation_.load() == job.generation) {
+            isBuffering_.store(false);
+            isPlaying_.store(false);
+            std::lock_guard<std::mutex> lock(stateMutex_);
+            errorMessage_ = dlErr.empty() ? "Arquivo de audio vazio ou inacessivel" : dlErr;
+        }
+        return;
+    }
+
+    AudioCodec codec = detectCodec(headerCopy, job.fileHint);
+    ProgCursor cursor{buf, 0};
+
+    drmp3 mp3{};
+    drflac* flac = nullptr;
+    drwav wav{};
+    bool mp3Init = false;
+    bool wavInit = false;
+    uint32_t inRate = 44100;
+    uint32_t inChannels = 2;
+    uint64_t totalFrames = 0;
+
+    if (codec == AudioCodec::Flac) {
+        flac = drflac_open(flacProgRead, flacProgSeek, flacProgTell, &cursor, nullptr);
+        if (flac) {
+            inRate = flac->sampleRate;
+            inChannels = flac->channels;
+            totalFrames = flac->totalPCMFrameCount;
+            std::lock_guard<std::mutex> lock(stateMutex_);
+            codecName_ = "FLAC";
+        }
+    } else if (codec == AudioCodec::Wav) {
+        if (drwav_init(&wav, wavProgRead, wavProgSeek, wavProgTell, &cursor, nullptr)) {
+            wavInit = true;
+            inRate = wav.sampleRate;
+            inChannels = wav.channels;
+            totalFrames = wav.totalPCMFrameCount;
+            std::lock_guard<std::mutex> lock(stateMutex_);
+            codecName_ = "WAV";
+        }
+    }
+
+    // Fallback ou padrão MP3
+    if (!flac && !wavInit) {
+        cursor.pos = 0;
+        if (drmp3_init(&mp3, mp3ProgRead, mp3ProgSeek, mp3ProgTell, nullptr, &cursor, nullptr)) {
+            mp3Init = true;
+            inRate = mp3.sampleRate;
+            inChannels = mp3.channels;
+            std::lock_guard<std::mutex> lock(stateMutex_);
+            codecName_ = "MP3";
+        }
+    }
+
+    if (!mp3Init && !flac && !wavInit) {
+        abortDownload();
+        if (generation_.load() == job.generation) {
+            isBuffering_.store(false);
+            isPlaying_.store(false);
+            std::lock_guard<std::mutex> lock(stateMutex_);
+            errorMessage_ = "Formato de audio nao suportado (use MP3, FLAC ou WAV)";
+        }
+        return;
+    }
+
+    sampleRate_.store(inRate);
+    if (totalFrames > 0 && inRate > 0) {
+        durationSec_.store(static_cast<double>(totalFrames) / static_cast<double>(inRate));
+    } else if (job.durationHintSec > 0.0) {
+        durationSec_.store(job.durationHintSec);
+    }
+
+    LinearResampler resampler;
+    resampler.reset(inRate, inChannels);
+
+    std::vector<int16_t> decodeBuf(2048 * std::max<uint32_t>(inChannels, 2));
+    uint64_t playedInFrames = 0;
+
+    isBuffering_.store(false);
+    isPlaying_.store(true);
+
+    auto emitToPs4 = [&](const int16_t* stereoS16, uint32_t frames) {
+        if (quit_.load() || generation_.load() != job.generation) return;
+        double sumL = 0.0;
+        double sumR = 0.0;
+        for (uint32_t i = 0; i < frames; ++i) {
+            float l = static_cast<float>(stereoS16[i * 2]) / 32768.0f;
+            float r = static_cast<float>(stereoS16[i * 2 + 1]) / 32768.0f;
+            sumL += l * l;
+            sumR += r * r;
+        }
+        vuLeft_.store(std::min(1.0f, static_cast<float>(std::sqrt(sumL / frames) * 2.6)));
+        vuRight_.store(std::min(1.0f, static_cast<float>(std::sqrt(sumR / frames) * 2.6)));
+        sceAudioOutOutput(audioPort_, stereoS16);
+    };
+
+    bool naturalEnd = false;
+    while (!quit_.load() && generation_.load() == job.generation) {
+        if (isPaused_.load()) {
+            isPlaying_.store(false);
+            vuLeft_.store(0.0f);
+            vuRight_.store(0.0f);
+            sceKernelUsleep(20000);
+            continue;
+        }
+        isPlaying_.store(true);
+
+        // Processa seek relativo (-10s / +10s) se solicitado
+        double seekDelta = pendingSeekDelta_.exchange(0.0);
+        if (std::fabs(seekDelta) > 0.05 && inRate > 0) {
+            double curSec = static_cast<double>(playedInFrames) / static_cast<double>(inRate);
+            double newSec = std::max(0.0, curSec + seekDelta);
+            double dur = durationSec_.load();
+            if (dur > 2.0 && newSec > dur - 1.0) newSec = dur - 1.0;
+            uint64_t targetFrame = static_cast<uint64_t>(newSec * static_cast<double>(inRate));
+            bool okSeek = false;
+            if (mp3Init) okSeek = (drmp3_seek_to_pcm_frame(&mp3, targetFrame) == DRMP3_TRUE);
+            else if (flac) okSeek = (drflac_seek_to_pcm_frame(flac, targetFrame) == DRFLAC_TRUE);
+            else if (wavInit) okSeek = (drwav_seek_to_pcm_frame(&wav, targetFrame) == DRWAV_TRUE);
+            if (okSeek) {
+                playedInFrames = targetFrame;
+                positionSec_.store(newSec);
+                resampler.reset(inRate, inChannels);
+            }
+        }
+
+        uint64_t framesRead = 0;
+        if (mp3Init) {
+            framesRead = drmp3_read_pcm_frames_s16(&mp3, 1152, decodeBuf.data());
+        } else if (flac) {
+            framesRead = drflac_read_pcm_frames_s16(flac, 1152, decodeBuf.data());
+        } else if (wavInit) {
+            framesRead = drwav_read_pcm_frames_s16(&wav, 1152, decodeBuf.data());
+        }
+
+        if (framesRead == 0) {
+            naturalEnd = true;
+            break;
+        }
+
+        playedInFrames += framesRead;
+        if (inRate > 0) {
+            positionSec_.store(static_cast<double>(playedInFrames) / static_cast<double>(inRate));
+        }
+
+        resampler.pushFrames(decodeBuf.data(), static_cast<size_t>(framesRead), volume_.load(), emitToPs4);
+    }
+
+    if (naturalEnd && !quit_.load() && generation_.load() == job.generation) {
+        resampler.flush(emitToPs4);
+    }
+
+    if (mp3Init) drmp3_uninit(&mp3);
+    if (flac) drflac_close(flac);
+    if (wavInit) drwav_uninit(&wav);
+
+    abortDownload();
+
+    if (generation_.load() == job.generation) {
+        isPlaying_.store(false);
+        isBuffering_.store(false);
+        if (naturalEnd) {
+            trackEnded_.store(true);
+        }
+    }
+}
+
+void AudioEngine::runLiveRadioJob(const JobRequest& job) {
+    phnet::HttpStream stream;
+    std::string err;
+    bool opened = stream.open(job.primaryUrl, err, nullptr);
+    if (!opened && !job.fallbackUrl.empty() && !quit_.load() && generation_.load() == job.generation) {
+        std::string err2;
+        opened = stream.open(job.fallbackUrl, err2, nullptr);
+        if (!opened && err.empty()) err = err2;
+    }
+
+    if (!opened) {
+        if (generation_.load() == job.generation) {
+            isBuffering_.store(false);
+            isPlaying_.store(false);
+            std::lock_guard<std::mutex> lock(stateMutex_);
+            errorMessage_ = err.empty() ? "Radio offline ou incompativel" : err;
+        }
+        return;
+    }
+
+    LiveStreamCtx ctx{&stream, &generation_, job.generation, &quit_, 0};
+    drmp3 mp3{};
+    if (!drmp3_init(&mp3, mp3LiveRead, mp3LiveSeek, nullptr, nullptr, &ctx, nullptr)) {
+        stream.close();
+        if (generation_.load() == job.generation) {
+            isBuffering_.store(false);
+            isPlaying_.store(false);
+            std::lock_guard<std::mutex> lock(stateMutex_);
+            errorMessage_ = "Stream da radio nao e MP3 compativel";
+        }
+        return;
+    }
+
+    uint32_t inRate = mp3.sampleRate > 0 ? mp3.sampleRate : 44100;
+    uint32_t inChannels = mp3.channels > 0 ? mp3.channels : 2;
+    sampleRate_.store(inRate);
+
+    LinearResampler resampler;
+    resampler.reset(inRate, inChannels);
+
+    std::vector<int16_t> decodeBuf(2048 * std::max<uint32_t>(inChannels, 2));
+    uint64_t playedInFrames = 0;
+
+    isBuffering_.store(false);
+    isPlaying_.store(true);
+
+    auto emitToPs4 = [&](const int16_t* stereoS16, uint32_t frames) {
+        if (quit_.load() || generation_.load() != job.generation) return;
+        double sumL = 0.0;
+        double sumR = 0.0;
+        for (uint32_t i = 0; i < frames; ++i) {
+            float l = static_cast<float>(stereoS16[i * 2]) / 32768.0f;
+            float r = static_cast<float>(stereoS16[i * 2 + 1]) / 32768.0f;
+            sumL += l * l;
+            sumR += r * r;
+        }
+        vuLeft_.store(std::min(1.0f, static_cast<float>(std::sqrt(sumL / frames) * 2.6)));
+        vuRight_.store(std::min(1.0f, static_cast<float>(std::sqrt(sumR / frames) * 2.6)));
+        sceAudioOutOutput(audioPort_, stereoS16);
+    };
+
+    while (!quit_.load() && generation_.load() == job.generation) {
+        if (isPaused_.load()) {
+            isPlaying_.store(false);
+            vuLeft_.store(0.0f);
+            vuRight_.store(0.0f);
+            sceKernelUsleep(20000);
+            continue;
+        }
+        isPlaying_.store(true);
+
+        uint64_t framesRead = drmp3_read_pcm_frames_s16(&mp3, 1152, decodeBuf.data());
+        if (framesRead == 0) {
+            break;
+        }
+        playedInFrames += framesRead;
+        positionSec_.store(static_cast<double>(playedInFrames) / static_cast<double>(inRate));
+        resampler.pushFrames(decodeBuf.data(), static_cast<size_t>(framesRead), volume_.load(), emitToPs4);
+    }
+
+    drmp3_uninit(&mp3);
+    stream.abort();
+    stream.close();
+
+    if (generation_.load() == job.generation) {
+        isPlaying_.store(false);
+        isBuffering_.store(false);
+    }
+}
+
+} // namespace phaudio

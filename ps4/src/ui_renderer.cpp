@@ -1,0 +1,654 @@
+#include "ui_renderer.hpp"
+#include "http_client.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+
+#include <SDL2/SDL.h>
+#include <orbis/libkernel.h>
+
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_NO_STDIO
+#define STBI_ONLY_JPEG
+#define STBI_ONLY_PNG
+#define STBI_ONLY_BMP
+#define STBI_ONLY_GIF
+#include "third_party/stb_image.h"
+
+#define STB_TRUETYPE_IMPLEMENTATION
+#include "third_party/stb_truetype.h"
+
+namespace phui {
+
+namespace {
+
+inline uint32_t packColor(Color c) {
+    return (static_cast<uint32_t>(c.a) << 24) |
+           (static_cast<uint32_t>(c.r) << 16) |
+           (static_cast<uint32_t>(c.g) << 8) |
+           static_cast<uint32_t>(c.b);
+}
+
+inline uint32_t blendPixel(uint32_t dst, uint8_t sr, uint8_t sg, uint8_t sb, uint8_t sa) {
+    if (sa == 0) return dst;
+    if (sa == 255) {
+        return 0xFF000000u | (static_cast<uint32_t>(sr) << 16) | (static_cast<uint32_t>(sg) << 8) | sb;
+    }
+    uint32_t inv = 255u - sa;
+    uint32_t dr = (dst >> 16) & 0xFFu;
+    uint32_t dg = (dst >> 8) & 0xFFu;
+    uint32_t db = dst & 0xFFu;
+    uint32_t r = (sr * sa + dr * inv) / 255u;
+    uint32_t g = (sg * sa + dg * inv) / 255u;
+    uint32_t b = (sb * sa + db * inv) / 255u;
+    return 0xFF000000u | (r << 16) | (g << 8) | b;
+}
+
+inline uint32_t nextUtf8Codepoint(const std::string& s, size_t& i) {
+    if (i >= s.size()) return 0;
+    unsigned char c0 = static_cast<unsigned char>(s[i++]);
+    if (c0 < 0x80) return c0;
+    if ((c0 & 0xE0) == 0xC0 && i < s.size()) {
+        unsigned char c1 = static_cast<unsigned char>(s[i++]);
+        return ((c0 & 0x1Fu) << 6) | (c1 & 0x3Fu);
+    }
+    if ((c0 & 0xF0) == 0xE0 && i + 1 < s.size()) {
+        unsigned char c1 = static_cast<unsigned char>(s[i++]);
+        unsigned char c2 = static_cast<unsigned char>(s[i++]);
+        return ((c0 & 0x0Fu) << 12) | ((c1 & 0x3Fu) << 6) | (c2 & 0x3Fu);
+    }
+    if ((c0 & 0xF8) == 0xF0 && i + 2 < s.size()) {
+        unsigned char c1 = static_cast<unsigned char>(s[i++]);
+        unsigned char c2 = static_cast<unsigned char>(s[i++]);
+        unsigned char c3 = static_cast<unsigned char>(s[i++]);
+        return ((c0 & 0x07u) << 18) | ((c1 & 0x3Fu) << 12) | ((c2 & 0x3Fu) << 6) | (c3 & 0x3Fu);
+    }
+    return '?';
+}
+
+bool readFileAll(const std::string& path, std::vector<uint8_t>& out) {
+    out.clear();
+    FILE* f = std::fopen(path.c_str(), "rb");
+    if (!f) return false;
+    std::fseek(f, 0, SEEK_END);
+    long sz = std::ftell(f);
+    if (sz <= 0 || sz > 16 * 1024 * 1024) {
+        std::fclose(f);
+        return false;
+    }
+    std::fseek(f, 0, SEEK_SET);
+    out.resize(static_cast<size_t>(sz));
+    size_t n = std::fread(out.data(), 1, static_cast<size_t>(sz), f);
+    std::fclose(f);
+    return n == static_cast<size_t>(sz);
+}
+
+inline bool insideRoundRect(int lx, int ly, int w, int h, int r) {
+    if (r <= 0) return true;
+    int rx = 0, ry = 0;
+    if (lx < r) rx = r - lx;
+    else if (lx >= w - r) rx = lx - (w - r - 1);
+    if (ly < r) ry = r - ly;
+    else if (ly >= h - r) ry = ly - (h - r - 1);
+    if (rx == 0 || ry == 0) return true;
+    return (rx * rx + ry * ry) <= (r * r);
+}
+
+} // namespace
+
+struct UiRenderer::Glyph {
+    int w = 0;
+    int h = 0;
+    int xoff = 0;
+    int yoff = 0;
+    int advance = 0;
+    std::vector<uint8_t> alpha;
+};
+
+struct UiRenderer::FontBank {
+    std::vector<uint8_t> ttfData;
+    stbtt_fontinfo info{};
+    bool valid = false;
+    int ascent = 0;
+    int descent = 0;
+    int lineGap = 0;
+    std::unordered_map<uint64_t, Glyph> cache;
+
+    bool load(const std::string& path) {
+        if (!readFileAll(path, ttfData)) return false;
+        int offset = stbtt_GetFontOffsetForIndex(ttfData.data(), 0);
+        if (offset < 0) return false;
+        if (!stbtt_InitFont(&info, ttfData.data(), offset)) return false;
+        stbtt_GetFontVMetrics(&info, &ascent, &descent, &lineGap);
+        valid = true;
+        return true;
+    }
+
+    const Glyph* get(int sizePx, uint32_t cp) {
+        if (!valid) return nullptr;
+        uint64_t key = (static_cast<uint64_t>(sizePx) << 32) | cp;
+        auto it = cache.find(key);
+        if (it != cache.end()) return &it->second;
+
+        // Evita crescimento infinito de cache de glifos
+        if (cache.size() > 4096) {
+            cache.clear();
+        }
+
+        float scale = stbtt_ScaleForPixelHeight(&info, static_cast<float>(sizePx));
+        int glyphIdx = stbtt_FindGlyphIndex(&info, static_cast<int>(cp));
+        if (glyphIdx == 0 && cp != ' ') {
+            glyphIdx = stbtt_FindGlyphIndex(&info, '?');
+        }
+
+        int adv = 0, lsb = 0;
+        stbtt_GetGlyphHMetrics(&info, glyphIdx, &adv, &lsb);
+
+        int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+        stbtt_GetGlyphBitmapBox(&info, glyphIdx, scale, scale, &x0, &y0, &x1, &y1);
+
+        Glyph g;
+        g.w = std::max(0, x1 - x0);
+        g.h = std::max(0, y1 - y0);
+        g.xoff = x0;
+        g.yoff = y0 + static_cast<int>(std::round(ascent * scale));
+        g.advance = static_cast<int>(std::round(adv * scale));
+
+        if (g.w > 0 && g.h > 0) {
+            g.alpha.resize(static_cast<size_t>(g.w * g.h), 0);
+            stbtt_MakeGlyphBitmap(&info, g.alpha.data(), g.w, g.h, g.w, scale, scale, glyphIdx);
+        }
+
+        auto res = cache.emplace(key, std::move(g));
+        return &res.first->second;
+    }
+};
+
+UiRenderer::UiRenderer() = default;
+
+UiRenderer::~UiRenderer() {
+    shutdown();
+}
+
+bool UiRenderer::init(const std::string& regularFontPath, const std::string& boldFontPath) {
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) {
+        return false;
+    }
+
+    window_ = SDL_CreateWindow("PHPlayer", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, kScreenW, kScreenH, 0);
+    if (!window_) {
+        SDL_Quit();
+        return false;
+    }
+
+    surface_ = SDL_GetWindowSurface(window_);
+    if (!surface_) {
+        SDL_DestroyWindow(window_);
+        window_ = nullptr;
+        SDL_Quit();
+        return false;
+    }
+
+    pixels_ = static_cast<uint32_t*>(surface_->pixels);
+    pitchPixels_ = surface_->pitch / 4;
+
+    regularFont_ = std::make_unique<FontBank>();
+    regularFont_->load(regularFontPath);
+
+    boldFont_ = std::make_unique<FontBank>();
+    if (!boldFont_->load(boldFontPath)) {
+        boldFont_->load(regularFontPath);
+    }
+
+    // Pré-renderiza o gradiente PlayStation Midnight Blue em cache (cópia instantânea a cada frame!)
+    bgCache_.resize(static_cast<size_t>(kScreenW * kScreenH));
+    for (int y = 0; y < kScreenH; ++y) {
+        float yn = static_cast<float>(y) / static_cast<float>(kScreenH);
+        for (int x = 0; x < kScreenW; ++x) {
+            float xn = static_cast<float>(x) / static_cast<float>(kScreenW);
+            float dx = (xn - 0.72f) * 1.4f;
+            float dy = (yn - 0.18f) * 1.1f;
+            float glow = std::max(0.0f, 1.0f - std::sqrt(dx * dx + dy * dy));
+            int r = static_cast<int>(5 + xn * 5 + glow * 10);
+            int g = static_cast<int>(10 + yn * 12 + glow * 34);
+            int b = static_cast<int>(24 + (1.0f - yn) * 26 + glow * 82);
+            bgCache_[static_cast<size_t>(y * kScreenW + x)] =
+                0xFF000000u | (static_cast<uint32_t>(std::min(255, r)) << 16) |
+                (static_cast<uint32_t>(std::min(255, g)) << 8) |
+                static_cast<uint32_t>(std::min(255, b));
+        }
+    }
+
+    coverQuit_.store(false);
+    coverThread_ = std::thread(&UiRenderer::coverWorkerLoop, this);
+    return true;
+}
+
+void UiRenderer::shutdown() {
+    coverQuit_.store(true);
+    if (coverThread_.joinable()) {
+        coverThread_.join();
+    }
+    regularFont_.reset();
+    boldFont_.reset();
+    if (window_) {
+        SDL_DestroyWindow(window_);
+        window_ = nullptr;
+        surface_ = nullptr;
+        pixels_ = nullptr;
+        SDL_Quit();
+    }
+}
+
+void UiRenderer::beginFrame() {
+    if (!surface_) return;
+    if (SDL_MUSTLOCK(surface_)) SDL_LockSurface(surface_);
+    pixels_ = static_cast<uint32_t*>(surface_->pixels);
+    pitchPixels_ = surface_->pitch / 4;
+}
+
+void UiRenderer::endFrame() {
+    if (!surface_ || !window_) return;
+    if (SDL_MUSTLOCK(surface_)) SDL_UnlockSurface(surface_);
+    SDL_UpdateWindowSurface(window_);
+}
+
+void UiRenderer::clearGradientBg() {
+    if (!pixels_ || bgCache_.empty()) return;
+    if (pitchPixels_ == kScreenW) {
+        std::memcpy(pixels_, bgCache_.data(), bgCache_.size() * sizeof(uint32_t));
+    } else {
+        for (int y = 0; y < kScreenH; ++y) {
+            std::memcpy(pixels_ + y * pitchPixels_, bgCache_.data() + y * kScreenW, kScreenW * sizeof(uint32_t));
+        }
+    }
+}
+
+void UiRenderer::fillRect(int x, int y, int w, int h, Color c) {
+    if (!pixels_ || w <= 0 || h <= 0 || c.a == 0) return;
+    int x0 = std::max(0, x);
+    int y0 = std::max(0, y);
+    int x1 = std::min(kScreenW, x + w);
+    int y1 = std::min(kScreenH, y + h);
+    if (x0 >= x1 || y0 >= y1) return;
+
+    if (c.a == 255) {
+        uint32_t col = packColor(c);
+        for (int py = y0; py < y1; ++py) {
+            uint32_t* row = pixels_ + py * pitchPixels_;
+            for (int px = x0; px < x1; ++px) {
+                row[px] = col;
+            }
+        }
+    } else {
+        for (int py = y0; py < y1; ++py) {
+            uint32_t* row = pixels_ + py * pitchPixels_;
+            for (int px = x0; px < x1; ++px) {
+                row[px] = blendPixel(row[px], c.r, c.g, c.b, c.a);
+            }
+        }
+    }
+}
+
+void UiRenderer::fillRoundRect(int x, int y, int w, int h, int radius, Color c) {
+    if (!pixels_ || w <= 0 || h <= 0 || c.a == 0) return;
+    int r = std::min(radius, std::min(w / 2, h / 2));
+    if (r <= 1) {
+        fillRect(x, y, w, h, c);
+        return;
+    }
+
+    int x0 = std::max(0, x);
+    int y0 = std::max(0, y);
+    int x1 = std::min(kScreenW, x + w);
+    int y1 = std::min(kScreenH, y + h);
+    if (x0 >= x1 || y0 >= y1) return;
+
+    uint32_t solid = packColor(c);
+    for (int py = y0; py < y1; ++py) {
+        int ly = py - y;
+        uint32_t* row = pixels_ + py * pitchPixels_;
+        bool inCornerY = (ly < r || ly >= h - r);
+        if (!inCornerY) {
+            if (c.a == 255) {
+                for (int px = x0; px < x1; ++px) row[px] = solid;
+            } else {
+                for (int px = x0; px < x1; ++px) row[px] = blendPixel(row[px], c.r, c.g, c.b, c.a);
+            }
+        } else {
+            for (int px = x0; px < x1; ++px) {
+                if (insideRoundRect(px - x, ly, w, h, r)) {
+                    row[px] = (c.a == 255) ? solid : blendPixel(row[px], c.r, c.g, c.b, c.a);
+                }
+            }
+        }
+    }
+}
+
+void UiRenderer::drawRoundRectBorder(int x, int y, int w, int h, int radius, int thickness, Color c) {
+    if (!pixels_ || w <= 0 || h <= 0 || thickness <= 0 || c.a == 0) return;
+    int r = std::min(radius, std::min(w / 2, h / 2));
+    int innerR = std::max(0, r - thickness);
+    int x0 = std::max(0, x);
+    int y0 = std::max(0, y);
+    int x1 = std::min(kScreenW, x + w);
+    int y1 = std::min(kScreenH, y + h);
+    if (x0 >= x1 || y0 >= y1) return;
+
+    for (int py = y0; py < y1; ++py) {
+        int ly = py - y;
+        uint32_t* row = pixels_ + py * pitchPixels_;
+        bool topBottomBand = (ly < thickness || ly >= h - thickness);
+        for (int px = x0; px < x1; ++px) {
+            int lx = px - x;
+            if (!topBottomBand && lx >= thickness && lx < w - thickness && ly >= r && ly < h - r) {
+                px = std::min(x1, x + w - thickness) - 1;
+                continue;
+            }
+            if (!insideRoundRect(lx, ly, w, h, r)) continue;
+            bool insideInner = (lx >= thickness && lx < w - thickness &&
+                                ly >= thickness && ly < h - thickness &&
+                                insideRoundRect(lx - thickness, ly - thickness, w - 2 * thickness, h - 2 * thickness, innerR));
+            if (!insideInner) {
+                row[px] = blendPixel(row[px], c.r, c.g, c.b, c.a);
+            }
+        }
+    }
+}
+
+void UiRenderer::fillCircle(int cx, int cy, int r, Color c) {
+    if (!pixels_ || r <= 0 || c.a == 0) return;
+    int x0 = std::max(0, cx - r);
+    int y0 = std::max(0, cy - r);
+    int x1 = std::min(kScreenW, cx + r + 1);
+    int y1 = std::min(kScreenH, cy + r + 1);
+    int r2 = r * r;
+    for (int py = y0; py < y1; ++py) {
+        int dy = py - cy;
+        uint32_t* row = pixels_ + py * pitchPixels_;
+        for (int px = x0; px < x1; ++px) {
+            int dx = px - cx;
+            if (dx * dx + dy * dy <= r2) {
+                row[px] = blendPixel(row[px], c.r, c.g, c.b, c.a);
+            }
+        }
+    }
+}
+
+void UiRenderer::drawPlayTriangle(int cx, int cy, int size, Color c) {
+    if (!pixels_ || size <= 2) return;
+    int halfH = size / 2;
+    int leftX = cx - size / 3;
+    int rightX = cx + (size * 2) / 3;
+    int width = std::max(1, rightX - leftX);
+    for (int dy = -halfH; dy <= halfH; ++dy) {
+        float frac = 1.0f - (static_cast<float>(std::abs(dy)) / static_cast<float>(halfH + 1));
+        int span = static_cast<int>(width * frac);
+        fillRect(leftX, cy + dy, span, 1, c);
+    }
+}
+
+void UiRenderer::drawPauseBars(int cx, int cy, int size, Color c) {
+    int barW = std::max(4, size / 4);
+    int gap = std::max(4, size / 4);
+    int h = size;
+    fillRoundRect(cx - gap / 2 - barW, cy - h / 2, barW, h, 2, c);
+    fillRoundRect(cx + gap / 2, cy - h / 2, barW, h, 2, c);
+}
+
+const UiRenderer::Glyph* UiRenderer::getGlyph(bool bold, int sizePx, uint32_t cp) {
+    FontBank* bank = bold ? boldFont_.get() : regularFont_.get();
+    if (!bank || !bank->valid) bank = regularFont_.get();
+    if (!bank || !bank->valid) return nullptr;
+    return bank->get(sizePx, cp);
+}
+
+int UiRenderer::measureText(const std::string& utf8, int sizePx, bool bold) {
+    int width = 0;
+    size_t i = 0;
+    while (i < utf8.size()) {
+        uint32_t cp = nextUtf8Codepoint(utf8, i);
+        if (cp == 0) break;
+        const Glyph* g = getGlyph(bold, sizePx, cp);
+        if (g) width += g->advance;
+    }
+    return width;
+}
+
+int UiRenderer::drawText(int x, int y, const std::string& utf8, int sizePx, bool bold, Color c, int maxWidth) {
+    if (!pixels_ || utf8.empty() || c.a == 0) return 0;
+
+    std::string toDraw = utf8;
+    if (maxWidth > 0 && measureText(toDraw, sizePx, bold) > maxWidth) {
+        int dotsW = measureText("...", sizePx, bold);
+        int limit = std::max(0, maxWidth - dotsW);
+        std::string cut;
+        int curW = 0;
+        size_t i = 0;
+        while (i < utf8.size()) {
+            size_t prev = i;
+            uint32_t cp = nextUtf8Codepoint(utf8, i);
+            const Glyph* g = getGlyph(bold, sizePx, cp);
+            int adv = g ? g->advance : 0;
+            if (curW + adv > limit) break;
+            curW += adv;
+            cut.append(utf8, prev, i - prev);
+        }
+        toDraw = cut + "...";
+    }
+
+    int penX = x;
+    size_t i = 0;
+    while (i < toDraw.size()) {
+        uint32_t cp = nextUtf8Codepoint(toDraw, i);
+        if (cp == 0) break;
+        const Glyph* g = getGlyph(bold, sizePx, cp);
+        if (!g) continue;
+
+        if (g->w > 0 && g->h > 0 && !g->alpha.empty()) {
+            int gx0 = penX + g->xoff;
+            int gy0 = y + g->yoff;
+            for (int sy = 0; sy < g->h; ++sy) {
+                int py = gy0 + sy;
+                if (py < 0 || py >= kScreenH) continue;
+                uint32_t* row = pixels_ + py * pitchPixels_;
+                const uint8_t* srcRow = g->alpha.data() + sy * g->w;
+                for (int sx = 0; sx < g->w; ++sx) {
+                    int px = gx0 + sx;
+                    if (px < 0 || px >= kScreenW) continue;
+                    uint8_t a = srcRow[sx];
+                    if (a == 0) continue;
+                    uint8_t effA = static_cast<uint8_t>((static_cast<uint32_t>(a) * c.a) / 255u);
+                    row[px] = blendPixel(row[px], c.r, c.g, c.b, effA);
+                }
+            }
+        }
+        penX += g->advance;
+    }
+    return penX - x;
+}
+
+void UiRenderer::drawTextCentered(int cx, int y, const std::string& utf8, int sizePx, bool bold, Color c, int maxWidth) {
+    int w = measureText(utf8, sizePx, bold);
+    if (maxWidth > 0 && w > maxWidth) w = maxWidth;
+    drawText(cx - w / 2, y, utf8, sizePx, bold, c, maxWidth);
+}
+
+void UiRenderer::drawWrappedText(int x, int y, int maxWidth, int maxHeight, const std::string& utf8, int sizePx, bool bold, Color c, int lineHeight) {
+    int curY = y;
+    size_t pos = 0;
+    while (pos < utf8.size() && (curY + lineHeight) <= (y + maxHeight)) {
+        size_t nl = utf8.find('\n', pos);
+        std::string para = (nl == std::string::npos) ? utf8.substr(pos) : utf8.substr(pos, nl - pos);
+        if (!para.empty() && para.back() == '\r') para.pop_back();
+
+        if (para.empty()) {
+            curY += lineHeight / 2;
+        } else {
+            size_t start = 0;
+            while (start < para.size() && (curY + lineHeight) <= (y + maxHeight)) {
+                std::string line;
+                size_t scan = start;
+                size_t lastSpace = std::string::npos;
+                while (scan < para.size()) {
+                    size_t nextSp = para.find(' ', scan);
+                    size_t endWord = (nextSp == std::string::npos) ? para.size() : nextSp;
+                    std::string cand = line.empty() ? para.substr(scan, endWord - scan) : (line + " " + para.substr(scan, endWord - scan));
+                    if (measureText(cand, sizePx, bold) > maxWidth && !line.empty()) {
+                        break;
+                    }
+                    line = cand;
+                    lastSpace = endWord;
+                    scan = (nextSp == std::string::npos) ? para.size() : (nextSp + 1);
+                    if (nextSp == std::string::npos) break;
+                }
+                drawText(x, curY, line, sizePx, bold, c, maxWidth);
+                curY += lineHeight;
+                if (lastSpace == std::string::npos || lastSpace >= para.size()) break;
+                start = lastSpace + 1;
+            }
+        }
+        if (nl == std::string::npos) break;
+        pos = nl + 1;
+    }
+}
+
+void UiRenderer::requestCover(const std::string& url) {
+    if (url.empty()) return;
+    std::lock_guard<std::mutex> lock(coverMutex_);
+    if (coverCache_.count(url) || coverFailed_.count(url) || coverQueuedSet_.count(url)) {
+        return;
+    }
+    if (coverQueue_.size() >= 24) {
+        std::string dropped = coverQueue_.front();
+        coverQueue_.pop_front();
+        coverQueuedSet_.erase(dropped);
+    }
+    coverQueue_.push_back(url);
+    coverQueuedSet_.insert(url);
+}
+
+void UiRenderer::coverWorkerLoop() {
+    while (!coverQuit_.load()) {
+        std::string url;
+        {
+            std::lock_guard<std::mutex> lock(coverMutex_);
+            if (!coverQueue_.empty()) {
+                url = coverQueue_.front();
+                coverQueue_.pop_front();
+                coverQueuedSet_.erase(url);
+            }
+        }
+        if (url.empty()) {
+            sceKernelUsleep(40000);
+            continue;
+        }
+
+        std::vector<uint8_t> rawBytes;
+        auto res = phnet::HttpClient::getBytes(url, rawBytes, 6 * 1024 * 1024);
+        if (!res.ok() || rawBytes.empty()) {
+            std::lock_guard<std::mutex> lock(coverMutex_);
+            coverFailed_.insert(url);
+            continue;
+        }
+
+        int iw = 0, ih = 0, ic = 0;
+        unsigned char* rgba = stbi_load_from_memory(rawBytes.data(), static_cast<int>(rawBytes.size()), &iw, &ih, &ic, 4);
+        if (!rgba || iw <= 0 || ih <= 0) {
+            if (rgba) stbi_image_free(rgba);
+            std::lock_guard<std::mutex> lock(coverMutex_);
+            coverFailed_.insert(url);
+            continue;
+        }
+
+        // Redimensiona para no máximo 256x256 mantendo memória leve e blitting instantâneo
+        constexpr int kTarget = 256;
+        auto bmp = std::make_shared<CoverBitmap>();
+        bmp->w = kTarget;
+        bmp->h = kTarget;
+        bmp->pixels.resize(kTarget * kTarget);
+        for (int dy = 0; dy < kTarget; ++dy) {
+            int sy = (dy * ih) / kTarget;
+            for (int dx = 0; dx < kTarget; ++dx) {
+                int sx = (dx * iw) / kTarget;
+                const unsigned char* p = rgba + (sy * iw + sx) * 4;
+                bmp->pixels[static_cast<size_t>(dy * kTarget + dx)] =
+                    0xFF000000u | (static_cast<uint32_t>(p[0]) << 16) |
+                    (static_cast<uint32_t>(p[1]) << 8) |
+                    static_cast<uint32_t>(p[2]);
+            }
+        }
+        stbi_image_free(rgba);
+
+        std::lock_guard<std::mutex> lock(coverMutex_);
+        if (coverLru_.size() >= 64) {
+            std::string oldest = coverLru_.front();
+            coverLru_.pop_front();
+            coverCache_.erase(oldest);
+        }
+        coverCache_[url] = bmp;
+        coverLru_.push_back(url);
+    }
+}
+
+void UiRenderer::clearCoverCache() {
+    std::lock_guard<std::mutex> lock(coverMutex_);
+    coverCache_.clear();
+    coverFailed_.clear();
+    coverQueue_.clear();
+    coverQueuedSet_.clear();
+    coverLru_.clear();
+}
+
+void UiRenderer::drawCover(const std::string& url, int x, int y, int w, int h, int radius, const std::string& fallbackLabel) {
+    if (!pixels_ || w <= 0 || h <= 0) return;
+
+    std::shared_ptr<CoverBitmap> bmp;
+    if (!url.empty()) {
+        {
+            std::lock_guard<std::mutex> lock(coverMutex_);
+            auto it = coverCache_.find(url);
+            if (it != coverCache_.end()) {
+                bmp = it->second;
+            }
+        }
+        if (!bmp) {
+            requestCover(url);
+        }
+    }
+
+    if (bmp && bmp->w > 0 && bmp->h > 0) {
+        int r = std::min(radius, std::min(w / 2, h / 2));
+        int x0 = std::max(0, x);
+        int y0 = std::max(0, y);
+        int x1 = std::min(kScreenW, x + w);
+        int y1 = std::min(kScreenH, y + h);
+        for (int py = y0; py < y1; ++py) {
+            int ly = py - y;
+            int sy = (ly * bmp->h) / h;
+            uint32_t* row = pixels_ + py * pitchPixels_;
+            const uint32_t* srcRow = bmp->pixels.data() + sy * bmp->w;
+            for (int px = x0; px < x1; ++px) {
+                int lx = px - x;
+                if (r > 0 && !insideRoundRect(lx, ly, w, h, r)) continue;
+                int sx = (lx * bmp->w) / w;
+                row[px] = srcRow[sx];
+            }
+        }
+        return;
+    }
+
+    // Placeholder PlayStation estilizado enquanto a capa carrega
+    fillRoundRect(x, y, w, h, radius, Color{15, 36, 74, 255});
+    drawRoundRectBorder(x, y, w, h, radius, 2, Color{38, 102, 185, 190});
+    int discR = std::min(w, h) / 4;
+    fillCircle(x + w / 2, y + h / 2, discR, Color{0, 112, 209, 175});
+    std::string mono = fallbackLabel.empty() ? "PH" : fallbackLabel.substr(0, 1);
+    if (mono[0] >= 'a' && mono[0] <= 'z') mono[0] = static_cast<char>(mono[0] - 'a' + 'A');
+    int fontSz = std::max(18, std::min(w, h) / 3);
+    drawTextCentered(x + w / 2, y + h / 2 - fontSz / 2, mono, fontSz, true, Color{235, 245, 255, 255});
+}
+
+} // namespace phui

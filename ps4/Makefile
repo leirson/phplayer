@@ -2,8 +2,8 @@
 # Requer OO_PS4_TOOLCHAIN apontando para o OpenOrbis PS4 Toolchain (v0.5.3+)
 
 TOOLCHAIN   ?= $(OO_PS4_TOOLCHAIN)
-APP_VERSION ?= 2.2.8
-PS4_SFO_VER ?= 02.28
+APP_VERSION ?= 2.2.9
+PS4_SFO_VER ?= 02.29
 TITLE       := PHPlayer
 TITLE_ID    := PHPL00001
 CONTENT_ID  := IV0000-$(TITLE_ID)_00-PHPLAYERPS400001
@@ -19,12 +19,12 @@ PKG_DIR     := $(BUILD_DIR)/pkg
 OUT_PKG     := ../phplayerps4.pkg
 
 CXXFLAGS := --target=x86_64-pc-freebsd12-elf \
+            -std=c++17 \
             -fPIC \
             -funwind-tables \
-            -fno-exceptions \
-            -fno-rtti \
             -O2 \
             -Wall \
+            -Wno-unused-function \
             -isysroot $(TOOLCHAIN) \
             -isystem $(TOOLCHAIN)/include \
             -isystem $(TOOLCHAIN)/include/c++/v1
@@ -35,7 +35,16 @@ LDFLAGS  := -m elf_x86_64 \
             --eh-frame-hdr \
             -L$(TOOLCHAIN)/lib
 
-LIBS     := -lc -lkernel -lSceUserService -lSceSystemService -lSceSysmodule -lScePad -lSceCommonDialog -lSceMsgDialog -lSceImeDialog
+LIBS     := -lSDL2 -lc++ -lc -lkernel \
+            -lSceUserService -lSceSystemService -lSceSysmodule \
+            -lSceVideoOut -lSceAudioOut -lScePad \
+            -lSceCommonDialog -lSceImeDialog \
+            -lSceNet -lSceSsl -lSceHttp
+
+OBJS     := $(BUILD_DIR)/main.o \
+            $(BUILD_DIR)/http_client.o \
+            $(BUILD_DIR)/audio_engine.o \
+            $(BUILD_DIR)/ui_renderer.o
 
 .PHONY: all clean assets pkg
 
@@ -47,11 +56,11 @@ assets:
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR) $(PKG_DIR)/sce_sys/about $(PKG_DIR)/sce_module $(PKG_DIR)/assets
 
-$(BUILD_DIR)/main.o: src/main.cpp | $(BUILD_DIR)
-	$(CC) $(CXXFLAGS) -c src/main.cpp -o $(BUILD_DIR)/main.o
+$(BUILD_DIR)/%.o: src/%.cpp | $(BUILD_DIR)
+	$(CC) $(CXXFLAGS) -c $< -o $@
 
-$(BUILD_DIR)/phplayer.elf: $(BUILD_DIR)/main.o
-	$(LD) $(BUILD_DIR)/main.o -o $(BUILD_DIR)/phplayer.elf $(LDFLAGS) $(LIBS) $(TOOLCHAIN)/lib/crt1.o
+$(BUILD_DIR)/phplayer.elf: $(OBJS)
+	$(LD) $(OBJS) -o $(BUILD_DIR)/phplayer.elf $(LDFLAGS) $(LIBS) $(TOOLCHAIN)/lib/crt1.o
 
 $(PKG_DIR)/eboot.bin: $(BUILD_DIR)/phplayer.elf
 	$(CREATE_FSELF) -in=$(BUILD_DIR)/phplayer.elf -out=$(BUILD_DIR)/phplayer.oelf --eboot "$(PKG_DIR)/eboot.bin" --paid 0x3800000000000011
@@ -74,6 +83,8 @@ pkg: assets $(PKG_DIR)/eboot.bin $(PKG_DIR)/sce_sys/param.sfo
 	cp -f sce_sys/pic0.png $(PKG_DIR)/sce_sys/pic0.png
 	cp -f sce_sys/pic1.png $(PKG_DIR)/sce_sys/pic1.png
 	cp -f assets/server.url $(PKG_DIR)/assets/server.url
+	cp -f assets/font.ttf $(PKG_DIR)/assets/font.ttf
+	cp -f assets/font_bold.ttf $(PKG_DIR)/assets/font_bold.ttf
 	@set -e; \
 	LIBC_PRX="$$(find "$(TOOLCHAIN)" -name 'libc.prx' 2>/dev/null | head -n 1)"; \
 	FIOS_PRX="$$(find "$(TOOLCHAIN)" -name 'libSceFios2.prx' 2>/dev/null | head -n 1)"; \
@@ -88,7 +99,7 @@ pkg: assets $(PKG_DIR)/eboot.bin $(PKG_DIR)/sce_sys/param.sfo
 	echo "Modulos PS4 incluidos: sce_module/libc.prx, sce_module/libSceFios2.prx, sce_sys/about/right.sprx"; \
 	SSL_LIB_DIR="$$(sh ./ensure-libssl.sh "$(CURDIR)/$(BUILD_DIR)/libssl11")"; \
 	cd $(PKG_DIR) && \
-	$(CREATE_GP4) -out package.gp4 --content-id=$(CONTENT_ID) --files "eboot.bin sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png sce_sys/pic0.png sce_sys/pic1.png sce_module/libc.prx sce_module/libSceFios2.prx assets/server.url" && \
+	$(CREATE_GP4) -out package.gp4 --content-id=$(CONTENT_ID) --files "eboot.bin sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png sce_sys/pic0.png sce_sys/pic1.png sce_module/libc.prx sce_module/libSceFios2.prx assets/server.url assets/font.ttf assets/font_bold.ttf" && \
 	if [ -n "$$SSL_LIB_DIR" ]; then \
 		LD_LIBRARY_PATH="$$SSL_LIB_DIR:$${LD_LIBRARY_PATH:-}" CLR_OPENSSL_VERSION_OVERRIDE=1.1 $(PKGTOOL) pkg_build package.gp4 ..; \
 	else \
