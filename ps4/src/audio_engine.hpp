@@ -5,6 +5,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace phaudio {
 
@@ -39,8 +40,8 @@ public:
     // Inicia reprodução de faixa (MP3 / FLAC / WAV) via streaming progressivo
     void playTrack(const std::string& url, const std::string& fallbackUrl, const std::string& fileHint, double durationHintSec);
 
-    // Inicia reprodução de rádio ao vivo (streaming MP3 contínuo)
-    void playRadio(const std::string& primaryUrl, const std::string& proxyFallbackUrl);
+    // Inicia reprodução de rádio ao vivo (streaming MP3 contínuo com múltiplos fallbacks)
+    void playRadio(const std::string& primaryUrl, const std::string& fallbackUrl1, const std::string& fallbackUrl2 = "");
 
     void stop();
     void togglePause();
@@ -49,6 +50,10 @@ public:
     void setVolume(float vol);
     float getVolume() const { return volume_.load(); }
 
+    // Permite que o VideoEngine compartilhe a mesma porta libSceAudioOut (48kHz estéreo)
+    void writePcm48kStereo(const int16_t* stereoS16, size_t frameCount);
+    void flushExternalPcm();
+
     PlaybackSnapshot getSnapshot() const;
 
 private:
@@ -56,6 +61,7 @@ private:
         uint64_t generation = 0;
         std::string primaryUrl;
         std::string fallbackUrl;
+        std::string fallbackUrl2;
         std::string fileHint;
         double durationHintSec = 0.0;
         bool isLive = false;
@@ -67,6 +73,9 @@ private:
     void runLiveRadioJob(const JobRequest& job);
 
     int32_t audioPort_ = -1;
+    std::mutex audioOutMutex_;
+    std::vector<int16_t> extPcmAccum_;
+
     std::atomic<bool> initialized_{false};
     std::atomic<bool> quit_{false};
     std::atomic<uint64_t> generation_{0};

@@ -64,6 +64,9 @@ public:
     void drawCover(const std::string& url, int x, int y, int w, int h, int radius, const std::string& fallbackLabel);
     void clearCoverCache();
 
+    // Desenha um quadro de vídeo BGRA/ARGB8888 em tela cheia (1920x1080) preservando proporção
+    void drawVideoFrame(const uint32_t* bgraPixels, int vw, int vh);
+
 private:
     struct FontBank;
     struct Glyph;

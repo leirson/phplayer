@@ -10,6 +10,7 @@
 #include "http_client.hpp"
 #include "json_mini.hpp"
 #include "ui_renderer.hpp"
+#include "video_engine.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -38,7 +39,7 @@
 #include <orbis/UserService.h>
 #include <orbis/libkernel.h>
 
-#define PHPLAYER_PS4_VERSION "2.2.10"
+#define PHPLAYER_PS4_VERSION "2.2.11"
 #define PHPLAYER_DEFAULT_URL "http://192.168.8.100:8085"
 #define PHPLAYER_DATA_DIR    "/data/phplayer"
 #define PHPLAYER_CONFIG_PATH "/data/phplayer/server.url"
@@ -75,12 +76,14 @@ struct Track {
     std::string title;
     std::string artist;
     std::string album;
+    std::string albumYear;
     std::string genre;
     std::string fileName;
     std::string coverUrl;
     std::string remoteUrl;
     double duration = 0.0;
     int trackNumber = 0;
+    int playCount = 0;
     bool isPodcast = false;
 };
 
@@ -88,12 +91,14 @@ struct ArtistGroup {
     std::string name;
     std::string coverUrl;
     std::vector<int> trackIndices;
+    std::vector<int> albumIndices;
     int albumCount = 0;
 };
 
 struct AlbumGroup {
     std::string name;
     std::string artist;
+    std::string year;
     std::string coverUrl;
     std::vector<int> trackIndices;
 };
@@ -118,15 +123,28 @@ struct PodcastShow {
     std::vector<Track> episodes;
 };
 
+struct VideoItem {
+    std::string title;
+    std::string artist;
+    std::string type; // "shows" ou "clips"
+    std::string file;
+    std::string ext;
+    std::string posterUrl;
+    std::string streamUrl;
+    std::string infoUrl;
+    std::string subtitleUrl;
+    int chaptersCount = 0;
+};
+
 enum class Tab {
     Home = 0,
-    Tracks,
     Artists,
     Albums,
     Favorites,
     Playlists,
     Radios,
     Podcasts,
+    Videos,
     NowPlaying,
     Settings,
     Count
@@ -343,6 +361,8 @@ bool showPs4Keyboard(int32_t userId, const std::string& title, const std::string
 
 class PHPlayerPs4App {
 public:
+    PHPlayerPs4App() : video_(&audio_) {}
+
     bool init() {
         OrbisUserServiceInitializeParams userInit{};
         userInit.priority = ORBIS_KERNEL_PRIO_FIFO_LOWEST;
@@ -383,6 +403,7 @@ public:
 
         stopSyncThread();
         stopLyricsThread();
+        video_.stop();
         audio_.shutdown();
         ui_.shutdown();
         phnet::HttpClient::shutdown();
@@ -494,6 +515,7 @@ private:
             std::vector<PlaylistItem> newPlaylists;
             std::vector<RadioStation> newRadios;
             std::vector<PodcastShow> newPodcasts;
+            std::vector<VideoItem> newVideos;
             std::unordered_set<std::string> serverFavs;
             bool gotServerFavs = false;
 
@@ -518,10 +540,12 @@ private:
                         if (t.artist.empty()) t.artist = "Artista Desconhecido";
                         t.album = trimStr(o.getString("album"));
                         if (t.album.empty()) t.album = "Single";
+                        t.albumYear = trimStr(o.getString("album_year"));
                         t.genre = trimStr(o.getString("genre"));
                         t.fileName = o.getString("file_name", o.getString("fileName"));
                         t.duration = o.getNumber("duration", 0.0);
                         t.trackNumber = o.getInt("track_number", 0);
+                        t.playCount = o.getInt("play_count", 0);
                         std::string coverRaw = o.getString("cover_url", o.getString("coverUrl"));
                         t.coverUrl = buildMediaUrl(srv, coverRaw);
                         t.isPodcast = (toLowerAscii(t.genre) == "podcast");
@@ -640,9 +664,56 @@ private:
                 }
             }
 
+            // 6) Vídeos do Servidor (Shows + Clipes)
+            const char* videoTypes[2] = {"shows", "clips"};
+            for (const char* vType : videoTypes) {
+                std::string u = srv + "/api.php?route=videos_list&type=" + std::string(vType);
+                if (!user.empty()) u += "&admin_username=" + phjson::urlEncode(user);
+                auto r = phnet::HttpClient::get(u, 8 * 1024 * 1024);
+                if (!alive()) return;
+                phjson::Value root;
+                if (r.ok() && phjson::parse(r.body, root) && root.isObject()) {
+                    if (const auto* vids = root.get("videos"); vids && vids->isArray()) {
+                        for (const auto& vo : vids->aval) {
+                            if (!vo.isObject()) continue;
+                            std::string relFile = trimStr(vo.getString("file"));
+                            if (relFile.empty()) continue;
+                            VideoItem vi;
+                            vi.title = trimStr(vo.getString("title", vo.getString("file_name", "Video")));
+                            vi.artist = trimStr(vo.getString("artist", "Videos"));
+                            vi.type = vType;
+                            vi.file = relFile;
+                            vi.ext = trimStr(vo.getString("ext", "MP4"));
+                            vi.chaptersCount = vo.getInt("chapters_count", 0);
+
+                            std::string pRaw = trimStr(vo.getString("poster"));
+                            if (pRaw.empty()) pRaw = trimStr(vo.getString("fallback_poster"));
+                            vi.posterUrl = buildMediaUrl(srv, pRaw);
+
+                            std::string sRaw = trimStr(vo.getString("stream_url"));
+                            if (sRaw.empty()) {
+                                sRaw = "api.php?route=video_stream&type=" + std::string(vType) + "&file=" + phjson::urlEncode(relFile);
+                            }
+                            vi.streamUrl = buildMediaUrl(srv, sRaw);
+                            if (!user.empty()) vi.streamUrl += "&admin_username=" + phjson::urlEncode(user);
+
+                            vi.infoUrl = srv + "/api.php?route=video_info&type=" + std::string(vType) +
+                                         "&file=" + phjson::urlEncode(relFile);
+                            if (!user.empty()) vi.infoUrl += "&admin_username=" + phjson::urlEncode(user);
+
+                            std::string subRaw = trimStr(vo.getString("subtitle"));
+                            if (!subRaw.empty()) {
+                                vi.subtitleUrl = buildMediaUrl(srv, subRaw);
+                                if (!user.empty()) vi.subtitleUrl += "&admin_username=" + phjson::urlEncode(user);
+                            }
+                            newVideos.push_back(std::move(vi));
+                        }
+                    }
+                }
+            }
+
             // Agrupa Artistas e Álbuns
             std::map<std::string, ArtistGroup> artistMap;
-            std::map<std::string, std::set<std::string>> artistAlbums;
             std::map<std::string, AlbumGroup> albumMap;
 
             for (int i = 0; i < static_cast<int>(newTracks.size()); ++i) {
@@ -654,27 +725,19 @@ private:
                 if (ag.name.empty()) ag.name = t.artist;
                 if (ag.coverUrl.empty() && !t.coverUrl.empty()) ag.coverUrl = t.coverUrl;
                 ag.trackIndices.push_back(i);
-                artistAlbums[aKey].insert(toLowerAscii(t.album));
 
                 std::string albKey = toLowerAscii(t.album) + "|" + aKey;
                 auto& al = albumMap[albKey];
                 if (al.name.empty()) {
                     al.name = t.album;
                     al.artist = t.artist;
+                    al.year = t.albumYear;
+                } else if (al.year.empty() && !t.albumYear.empty()) {
+                    al.year = t.albumYear;
                 }
                 if (al.coverUrl.empty() && !t.coverUrl.empty()) al.coverUrl = t.coverUrl;
                 al.trackIndices.push_back(i);
             }
-
-            std::vector<ArtistGroup> newArtists;
-            newArtists.reserve(artistMap.size());
-            for (auto& kv : artistMap) {
-                kv.second.albumCount = static_cast<int>(artistAlbums[kv.first].size());
-                newArtists.push_back(std::move(kv.second));
-            }
-            std::sort(newArtists.begin(), newArtists.end(), [](const ArtistGroup& a, const ArtistGroup& b) {
-                return toLowerAscii(a.name) < toLowerAscii(b.name);
-            });
 
             std::vector<AlbumGroup> newAlbums;
             newAlbums.reserve(albumMap.size());
@@ -691,6 +754,25 @@ private:
                 return toLowerAscii(a.name) < toLowerAscii(b.name);
             });
 
+            // Vincula os índices de álbuns a cada artista
+            for (int ai = 0; ai < static_cast<int>(newAlbums.size()); ++ai) {
+                std::string aKey = toLowerAscii(newAlbums[ai].artist);
+                auto it = artistMap.find(aKey);
+                if (it != artistMap.end()) {
+                    it->second.albumIndices.push_back(ai);
+                }
+            }
+
+            std::vector<ArtistGroup> newArtists;
+            newArtists.reserve(artistMap.size());
+            for (auto& kv : artistMap) {
+                kv.second.albumCount = static_cast<int>(kv.second.albumIndices.size());
+                newArtists.push_back(std::move(kv.second));
+            }
+            std::sort(newArtists.begin(), newArtists.end(), [](const ArtistGroup& a, const ArtistGroup& b) {
+                return toLowerAscii(a.name) < toLowerAscii(b.name);
+            });
+
             {
                 std::lock_guard<std::mutex> lock(dataMutex_);
                 serverOnline_ = true;
@@ -702,6 +784,7 @@ private:
                 playlists_ = std::move(newPlaylists);
                 radios_ = std::move(newRadios);
                 podcasts_ = std::move(newPodcasts);
+                videos_ = std::move(newVideos);
                 if (gotServerFavs) {
                     favoriteIds_ = std::move(serverFavs);
                 }
@@ -712,7 +795,9 @@ private:
             }
 
             isSyncing_.store(false);
-            setToast("Biblioteca carregada: " + std::to_string(tracks_.size()) + " musicas", kColGreen, 180);
+            setToast("Biblioteca pronta: " + std::to_string(artists_.size()) + " artistas, " +
+                     std::to_string(albums_.size()) + " albuns, " + std::to_string(videos_.size()) + " videos",
+                     kColGreen, 200);
         });
     }
 
@@ -779,6 +864,10 @@ private:
     }
 
     void playRadioStation(const RadioStation& st) {
+        if (inVideoPlayer_) {
+            video_.stop();
+            inVideoPlayer_ = false;
+        }
         playingRadio_ = true;
         currentRadioName_ = st.name;
         currentTrack_ = Track{};
@@ -788,9 +877,34 @@ private:
         currentTrack_.album = "Transmissao Streaming";
 
         std::string target = !st.resolvedUrl.empty() ? st.resolvedUrl : st.url;
-        std::string proxy = apiUrl("proxy_radio", "url=" + phjson::urlEncode(target) + "&name=" + phjson::urlEncode(st.name));
-        audio_.playRadio(target, proxy);
-        setToast("Conectando radio: " + st.name, kColPsCyan);
+        std::string encUrl = phjson::urlEncode(target);
+        std::string encName = phjson::urlEncode(st.name);
+        // Prioridade 1: proxy_radio com format=mp3 (transcodifica AAC/HLS/OGG para MP3 48kHz via FFmpeg)
+        // Prioridade 2: proxy_radio direto (resolve .m3u/.pls/HTTPS/ICY no servidor)
+        // Prioridade 3: URL direta da rádio
+        std::string proxyMp3 = apiUrl("proxy_radio", "format=mp3&url=" + encUrl + "&name=" + encName);
+        std::string proxyRaw = apiUrl("proxy_radio", "url=" + encUrl + "&name=" + encName);
+        audio_.playRadio(proxyMp3, proxyRaw, target);
+        setToast("Conectando radio: " + st.name, kColPsCyan, 200);
+    }
+
+    void startVideoItem(const VideoItem& vi) {
+        audio_.stop();
+        playingRadio_ = false;
+        currentVideo_ = vi;
+        inVideoPlayer_ = true;
+        videoOsdFrames_ = 280;
+        lastVideoErrGen_ = 0;
+        video_.startVideo(vi.streamUrl, vi.infoUrl, vi.subtitleUrl, 0.0);
+        setToast("Carregando video: " + vi.title, kColPsCyan, 160);
+    }
+
+    void exitVideoPlayer() {
+        video_.stop();
+        inVideoPlayer_ = false;
+        videoFrameBuf_.clear();
+        videoFrameW_ = 0;
+        videoFrameH_ = 0;
     }
 
     void playNextTrack(bool fromAutoAdvance = false) {
@@ -963,6 +1077,12 @@ private:
 
         if (pressed == 0) return;
 
+        // Modo Player de Vídeo em Tela Cheia
+        if (inVideoPlayer_) {
+            handleVideoPlayerInput(pressed);
+            return;
+        }
+
         // Atalhos globais de mídia (funcionam em qualquer menu!)
         if (pressed & ORBIS_PAD_BUTTON_R1) {
             playNextTrack(false);
@@ -1004,12 +1124,36 @@ private:
             std::string q = searchQuery_;
             if (showPs4Keyboard(userId_, "PHPlayer - Buscar Musica, Artista ou Album", "Digite parte do nome (vazio limpa busca)", q, false)) {
                 searchQuery_ = q;
-                inDrillDown_ = false;
-                activeTab_ = Tab::Tracks;
-                focusArea_ = FocusArea::Content;
-                contentIndex_ = 0;
-                scrollOffset_ = 0;
-                setToast(q.empty() ? "Busca limpa" : ("Filtro: \"" + q + "\""), kColPsCyan);
+                if (q.empty()) {
+                    inDrillDown_ = false;
+                    drillTracks_.clear();
+                    drillTitle_.clear();
+                    setToast("Busca limpa", kColPsCyan);
+                } else {
+                    std::string ql = toLowerAscii(q);
+                    std::vector<Track> found;
+                    {
+                        std::lock_guard<std::mutex> lock(dataMutex_);
+                        for (const auto& t : tracks_) {
+                            if (t.isPodcast) continue;
+                            if (toLowerAscii(t.title).find(ql) != std::string::npos ||
+                                toLowerAscii(t.artist).find(ql) != std::string::npos ||
+                                toLowerAscii(t.album).find(ql) != std::string::npos) {
+                                found.push_back(t);
+                            }
+                        }
+                    }
+                    inArtistDetail_ = false;
+                    savedParentIndex_ = contentIndex_;
+                    savedParentScroll_ = scrollOffset_;
+                    drillTracks_ = std::move(found);
+                    drillTitle_ = "Busca: \"" + q + "\"";
+                    inDrillDown_ = true;
+                    focusArea_ = FocusArea::Content;
+                    contentIndex_ = 0;
+                    scrollOffset_ = 0;
+                    setToast("Encontradas " + std::to_string(drillTracks_.size()) + " faixas", kColPsCyan);
+                }
             }
             return;
         }
@@ -1021,15 +1165,15 @@ private:
                     toggleFavoriteTrack(currentTrack_.id, currentTrack_.title);
                 }
             } else if (focusArea_ == FocusArea::Content &&
-                       (activeTab_ == Tab::Tracks || activeTab_ == Tab::Favorites || activeTab_ == Tab::Home || inDrillDown_)) {
+                       (activeTab_ == Tab::Favorites || activeTab_ == Tab::Home || inDrillDown_)) {
                 std::string tid;
                 std::string ttitle;
                 {
                     std::lock_guard<std::mutex> lock(dataMutex_);
                     auto list = buildVisibleTracksLocked();
                     int idx = contentIndex_;
-                    if (activeTab_ == Tab::Home && !inDrillDown_) idx -= 4; // pula os 4 botões de ação do Início
-                    if (inDrillDown_) idx -= 1; // pula botão "Tocar Aleatório"
+                    if (activeTab_ == Tab::Home && !inDrillDown_) idx -= 4;
+                    if (inDrillDown_) idx -= 1;
                     if (idx >= 0 && idx < static_cast<int>(list.size())) {
                         tid = list[idx].id;
                         ttitle = list[idx].title;
@@ -1049,6 +1193,52 @@ private:
             handleNowPlayingInput(pressed);
         } else {
             handleContentInput(pressed);
+        }
+    }
+
+    void handleVideoPlayerInput(uint32_t pressed) {
+        if (pressed & ORBIS_PAD_BUTTON_CIRCLE) {
+            exitVideoPlayer();
+            return;
+        }
+        if (pressed & ORBIS_PAD_BUTTON_TRIANGLE) {
+            videoOsdFrames_ = (videoOsdFrames_ > 0) ? 0 : 280;
+            return;
+        }
+        videoOsdFrames_ = 280;
+
+        if (pressed & (ORBIS_PAD_BUTTON_CROSS | ORBIS_PAD_BUTTON_R3)) {
+            video_.togglePause();
+        } else if (pressed & ORBIS_PAD_BUTTON_R2) {
+            video_.seekRelative(15.0);
+            setToast("+15 segundos", kColPsCyan, 80);
+        } else if (pressed & ORBIS_PAD_BUTTON_L2) {
+            video_.seekRelative(-15.0);
+            setToast("-15 segundos", kColPsCyan, 80);
+        } else if (pressed & ORBIS_PAD_BUTTON_R1) {
+            video_.seekRelative(60.0);
+            setToast("+1 minuto", kColPsCyan, 80);
+        } else if (pressed & ORBIS_PAD_BUTTON_L1) {
+            video_.seekRelative(-60.0);
+            setToast("-1 minuto", kColPsCyan, 80);
+        } else if (pressed & ORBIS_PAD_BUTTON_RIGHT) {
+            video_.seekRelative(15.0);
+            setToast("+15 segundos", kColPsCyan, 80);
+        } else if (pressed & ORBIS_PAD_BUTTON_LEFT) {
+            video_.seekRelative(-15.0);
+            setToast("-15 segundos", kColPsCyan, 80);
+        } else if (pressed & ORBIS_PAD_BUTTON_UP) {
+            float v = std::min(1.0f, audio_.getVolume() + 0.1f);
+            audio_.setVolume(v);
+            setToast("Volume: " + std::to_string(static_cast<int>(std::round(v * 100))) + "%", kColPsCyan, 80);
+        } else if (pressed & ORBIS_PAD_BUTTON_DOWN) {
+            float v = std::max(0.0f, audio_.getVolume() - 0.1f);
+            audio_.setVolume(v);
+            setToast("Volume: " + std::to_string(static_cast<int>(std::round(v * 100))) + "%", kColPsCyan, 80);
+        } else if (pressed & ORBIS_PAD_BUTTON_SQUARE) {
+            bool next = !video_.getSubtitlesEnabled();
+            video_.setSubtitlesEnabled(next);
+            setToast(next ? "Legendas ativadas" : "Legendas desativadas", kColPsCyan, 100);
         }
     }
 
@@ -1075,6 +1265,8 @@ private:
         if (t != Tab::NowPlaying) prevNonPlayerTab_ = t;
         activeTab_ = t;
         inDrillDown_ = false;
+        inArtistDetail_ = false;
+        selectedArtistIndex_ = -1;
         drillTracks_.clear();
         drillTitle_.clear();
         contentIndex_ = 0;
@@ -1176,17 +1368,224 @@ private:
         }
     }
 
+    std::vector<VideoItem> buildFilteredVideosLocked() const {
+        std::vector<VideoItem> out;
+        for (const auto& v : videos_) {
+            if (videoFilter_ == 1 && v.type != "shows") continue;
+            if (videoFilter_ == 2 && v.type != "clips") continue;
+            out.push_back(v);
+        }
+        return out;
+    }
+
     void handleContentInput(uint32_t pressed) {
         if (pressed & ORBIS_PAD_BUTTON_CIRCLE) {
             if (inDrillDown_) {
                 inDrillDown_ = false;
                 drillTracks_.clear();
                 drillTitle_.clear();
+                if (inArtistDetail_) {
+                    contentIndex_ = savedArtistDetailIndex_;
+                    scrollOffset_ = savedArtistDetailScroll_;
+                } else {
+                    contentIndex_ = savedParentIndex_;
+                    scrollOffset_ = savedParentScroll_;
+                }
+            } else if (inArtistDetail_) {
+                inArtistDetail_ = false;
+                selectedArtistIndex_ = -1;
                 contentIndex_ = savedParentIndex_;
                 scrollOffset_ = savedParentScroll_;
             } else {
                 focusArea_ = FocusArea::Sidebar;
                 sidebarIndex_ = static_cast<int>(activeTab_);
+            }
+            return;
+        }
+
+        // Página de Detalhes do Artista: 3 botões de ação (0=Top 10, 1=Álbum Aleatório, 2=Todos) + Grade 4 colunas de Álbuns do Artista
+        if (activeTab_ == Tab::Artists && inArtistDetail_ && !inDrillDown_) {
+            int albCount = 0;
+            {
+                std::lock_guard<std::mutex> lock(dataMutex_);
+                if (selectedArtistIndex_ >= 0 && selectedArtistIndex_ < static_cast<int>(artists_.size())) {
+                    albCount = static_cast<int>(artists_[selectedArtistIndex_].albumIndices.size());
+                }
+            }
+            constexpr int kCols = 4;
+            if (contentIndex_ < 3) {
+                if (pressed & ORBIS_PAD_BUTTON_LEFT) {
+                    if (contentIndex_ == 0) {
+                        focusArea_ = FocusArea::Sidebar;
+                        sidebarIndex_ = static_cast<int>(activeTab_);
+                    } else {
+                        contentIndex_--;
+                    }
+                } else if (pressed & ORBIS_PAD_BUTTON_RIGHT) {
+                    if (contentIndex_ < 2) contentIndex_++;
+                } else if (pressed & ORBIS_PAD_BUTTON_DOWN) {
+                    if (albCount > 0) contentIndex_ = 3;
+                } else if (pressed & ORBIS_PAD_BUTTON_CROSS) {
+                    std::vector<Track> toPlay;
+                    std::string toastLabel;
+                    {
+                        std::lock_guard<std::mutex> lock(dataMutex_);
+                        if (selectedArtistIndex_ >= 0 && selectedArtistIndex_ < static_cast<int>(artists_.size())) {
+                            const auto& ag = artists_[selectedArtistIndex_];
+                            if (contentIndex_ == 0) {
+                                // Top 10 do artista (ordenado por playCount DESC)
+                                std::vector<Track> allArtistTracks;
+                                for (int ti : ag.trackIndices) {
+                                    if (ti >= 0 && ti < static_cast<int>(tracks_.size())) allArtistTracks.push_back(tracks_[ti]);
+                                }
+                                std::stable_sort(allArtistTracks.begin(), allArtistTracks.end(), [](const Track& a, const Track& b) {
+                                    if (a.playCount != b.playCount) return a.playCount > b.playCount;
+                                    if (a.album != b.album) return toLowerAscii(a.album) < toLowerAscii(b.album);
+                                    return a.trackNumber < b.trackNumber;
+                                });
+                                if (allArtistTracks.size() > 10) allArtistTracks.resize(10);
+                                toPlay = std::move(allArtistTracks);
+                                toastLabel = "Tocando Top 10 de " + ag.name;
+                            } else if (contentIndex_ == 1) {
+                                // Álbum Aleatório do artista
+                                if (!ag.albumIndices.empty()) {
+                                    int pick = ag.albumIndices[std::rand() % ag.albumIndices.size()];
+                                    if (pick >= 0 && pick < static_cast<int>(albums_.size())) {
+                                        const auto& al = albums_[pick];
+                                        for (int ti : al.trackIndices) {
+                                            if (ti >= 0 && ti < static_cast<int>(tracks_.size())) toPlay.push_back(tracks_[ti]);
+                                        }
+                                        toastLabel = "Album aleatorio: " + al.name + " (" + std::to_string(toPlay.size()) + " faixas)";
+                                    }
+                                }
+                            } else if (contentIndex_ == 2) {
+                                // Tocar Todos os álbuns/faixas do artista (ordenados por álbum e número da faixa)
+                                for (int ai : ag.albumIndices) {
+                                    if (ai >= 0 && ai < static_cast<int>(albums_.size())) {
+                                        for (int ti : albums_[ai].trackIndices) {
+                                            if (ti >= 0 && ti < static_cast<int>(tracks_.size())) toPlay.push_back(tracks_[ti]);
+                                        }
+                                    }
+                                }
+                                if (toPlay.empty()) {
+                                    for (int ti : ag.trackIndices) {
+                                        if (ti >= 0 && ti < static_cast<int>(tracks_.size())) toPlay.push_back(tracks_[ti]);
+                                    }
+                                }
+                                toastLabel = "Tocando todas de " + ag.name + " (" + std::to_string(toPlay.size()) + " faixas)";
+                            }
+                        }
+                    }
+                    if (!toPlay.empty()) {
+                        playTrackList(toPlay, 0, false);
+                        setToast(toastLabel, kColPsCyan, 200);
+                    } else {
+                        setToast("Nenhuma musica disponivel para este artista", kColAmber);
+                    }
+                }
+            } else {
+                int gridIdx = contentIndex_ - 3;
+                if (pressed & ORBIS_PAD_BUTTON_LEFT) {
+                    if (gridIdx % kCols == 0) {
+                        focusArea_ = FocusArea::Sidebar;
+                        sidebarIndex_ = static_cast<int>(activeTab_);
+                    } else {
+                        contentIndex_--;
+                    }
+                } else if (pressed & ORBIS_PAD_BUTTON_RIGHT) {
+                    if (gridIdx + 1 < albCount) contentIndex_++;
+                } else if (pressed & ORBIS_PAD_BUTTON_UP) {
+                    if (gridIdx < kCols) {
+                        contentIndex_ = std::min(2, gridIdx);
+                    } else {
+                        contentIndex_ -= kCols;
+                    }
+                } else if (pressed & ORBIS_PAD_BUTTON_DOWN) {
+                    if (gridIdx + kCols < albCount) contentIndex_ += kCols;
+                    else if (albCount > 0) contentIndex_ = 3 + albCount - 1;
+                } else if (pressed & ORBIS_PAD_BUTTON_CROSS) {
+                    std::lock_guard<std::mutex> lock(dataMutex_);
+                    if (selectedArtistIndex_ >= 0 && selectedArtistIndex_ < static_cast<int>(artists_.size())) {
+                        const auto& ag = artists_[selectedArtistIndex_];
+                        if (gridIdx >= 0 && gridIdx < static_cast<int>(ag.albumIndices.size())) {
+                            int ai = ag.albumIndices[gridIdx];
+                            if (ai >= 0 && ai < static_cast<int>(albums_.size())) {
+                                const auto& alb = albums_[ai];
+                                drillTracks_.clear();
+                                for (int ti : alb.trackIndices) {
+                                    if (ti >= 0 && ti < static_cast<int>(tracks_.size())) drillTracks_.push_back(tracks_[ti]);
+                                }
+                                drillTitle_ = "Album: " + alb.name + " - " + alb.artist;
+                                savedArtistDetailIndex_ = contentIndex_;
+                                savedArtistDetailScroll_ = scrollOffset_;
+                                inDrillDown_ = true;
+                                contentIndex_ = 0;
+                                scrollOffset_ = 0;
+                            }
+                        }
+                    }
+                }
+            }
+            return;
+        }
+
+        // Tela de Vídeos: 3 filtros (0=Todos, 1=Shows, 2=Clipes) + Grade 4 colunas
+        if (activeTab_ == Tab::Videos && !inDrillDown_) {
+            int vCount = 0;
+            {
+                std::lock_guard<std::mutex> lock(dataMutex_);
+                vCount = static_cast<int>(buildFilteredVideosLocked().size());
+            }
+            constexpr int kCols = 4;
+            if (contentIndex_ < 3) {
+                if (pressed & ORBIS_PAD_BUTTON_LEFT) {
+                    if (contentIndex_ == 0) {
+                        focusArea_ = FocusArea::Sidebar;
+                        sidebarIndex_ = static_cast<int>(activeTab_);
+                    } else {
+                        contentIndex_--;
+                    }
+                } else if (pressed & ORBIS_PAD_BUTTON_RIGHT) {
+                    if (contentIndex_ < 2) contentIndex_++;
+                } else if (pressed & ORBIS_PAD_BUTTON_DOWN) {
+                    if (vCount > 0) contentIndex_ = 3;
+                } else if (pressed & ORBIS_PAD_BUTTON_CROSS) {
+                    videoFilter_ = contentIndex_;
+                    scrollOffset_ = 0;
+                }
+            } else {
+                int gridIdx = contentIndex_ - 3;
+                if (pressed & ORBIS_PAD_BUTTON_LEFT) {
+                    if (gridIdx % kCols == 0) {
+                        focusArea_ = FocusArea::Sidebar;
+                        sidebarIndex_ = static_cast<int>(activeTab_);
+                    } else {
+                        contentIndex_--;
+                    }
+                } else if (pressed & ORBIS_PAD_BUTTON_RIGHT) {
+                    if (gridIdx + 1 < vCount) contentIndex_++;
+                } else if (pressed & ORBIS_PAD_BUTTON_UP) {
+                    if (gridIdx < kCols) {
+                        contentIndex_ = std::min(2, gridIdx);
+                    } else {
+                        contentIndex_ -= kCols;
+                    }
+                } else if (pressed & ORBIS_PAD_BUTTON_DOWN) {
+                    if (gridIdx + kCols < vCount) contentIndex_ += kCols;
+                    else if (vCount > 0) contentIndex_ = 3 + vCount - 1;
+                } else if (pressed & ORBIS_PAD_BUTTON_CROSS) {
+                    VideoItem chosen;
+                    bool ok = false;
+                    {
+                        std::lock_guard<std::mutex> lock(dataMutex_);
+                        auto list = buildFilteredVideosLocked();
+                        if (gridIdx >= 0 && gridIdx < static_cast<int>(list.size())) {
+                            chosen = list[gridIdx];
+                            ok = true;
+                        }
+                    }
+                    if (ok) startVideoItem(chosen);
+                }
             }
             return;
         }
@@ -1261,13 +1660,14 @@ private:
                         }
                         playShuffle20(allMusic);
                     } else if (contentIndex_ == 1) {
-                        selectTab(Tab::Tracks);
-                        sidebarIndex_ = static_cast<int>(Tab::Tracks);
+                        selectTab(Tab::Artists);
+                        sidebarIndex_ = static_cast<int>(Tab::Artists);
                     } else if (contentIndex_ == 2) {
                         selectTab(Tab::Radios);
                         sidebarIndex_ = static_cast<int>(Tab::Radios);
                     } else if (contentIndex_ == 3) {
-                        openServerUrlKeyboard();
+                        selectTab(Tab::Videos);
+                        sidebarIndex_ = static_cast<int>(Tab::Videos);
                     }
                 }
             } else {
@@ -1293,7 +1693,7 @@ private:
             return;
         }
 
-        // Navegação em lista padrão (Músicas, Artistas, Favoritas, Playlists, Rádios, Podcasts, Settings, Drill-down)
+        // Navegação em lista padrão (Artistas, Favoritas, Playlists, Rádios, Podcasts, Settings, Drill-down)
         if (pressed & ORBIS_PAD_BUTTON_LEFT) {
             focusArea_ = FocusArea::Sidebar;
             sidebarIndex_ = static_cast<int>(activeTab_);
@@ -1315,7 +1715,6 @@ private:
         std::lock_guard<std::mutex> lock(dataMutex_);
         if (inDrillDown_) return 1 + static_cast<int>(drillTracks_.size());
         switch (activeTab_) {
-            case Tab::Tracks:
             case Tab::Favorites:
                 return static_cast<int>(buildVisibleTracksLocked().size());
             case Tab::Artists:
@@ -1365,7 +1764,7 @@ private:
             return;
         }
 
-        if (activeTab_ == Tab::Tracks || activeTab_ == Tab::Favorites) {
+        if (activeTab_ == Tab::Favorites) {
             std::vector<Track> list;
             {
                 std::lock_guard<std::mutex> lock(dataMutex_);
@@ -1377,15 +1776,10 @@ private:
         } else if (activeTab_ == Tab::Artists) {
             std::lock_guard<std::mutex> lock(dataMutex_);
             if (contentIndex_ >= 0 && contentIndex_ < static_cast<int>(artists_.size())) {
-                const auto& ag = artists_[contentIndex_];
-                drillTracks_.clear();
-                for (int ti : ag.trackIndices) {
-                    if (ti >= 0 && ti < static_cast<int>(tracks_.size())) drillTracks_.push_back(tracks_[ti]);
-                }
-                drillTitle_ = "Artista: " + ag.name;
+                selectedArtistIndex_ = contentIndex_;
                 savedParentIndex_ = contentIndex_;
                 savedParentScroll_ = scrollOffset_;
-                inDrillDown_ = true;
+                inArtistDetail_ = true;
                 contentIndex_ = 0;
                 scrollOffset_ = 0;
             }
@@ -1471,14 +1865,30 @@ private:
     }
 
     void updateState() {
-        auto snap = audio_.getSnapshot();
-        if (snap.trackEnded && snap.generation != lastHandledEndGen_ && !playingRadio_) {
-            lastHandledEndGen_ = snap.generation;
-            playNextTrack(true);
-        }
-        if (!snap.errorMessage.empty() && snap.generation != lastErrorGen_) {
-            lastErrorGen_ = snap.generation;
-            setToast("Audio: " + snap.errorMessage, kColRed, 260);
+        if (inVideoPlayer_) {
+            auto vs = video_.getSnapshot();
+            if (!vs.errorMessage.empty() && vs.generation != lastVideoErrGen_) {
+                lastVideoErrGen_ = vs.generation;
+                videoOsdFrames_ = 360;
+                setToast("Video: " + vs.errorMessage, kColRed, 300);
+            }
+            if (vs.videoEnded && videoOsdFrames_ == 0) {
+                videoOsdFrames_ = 240;
+                setToast("Fim do video — pressione (O) para voltar", kColPsCyan, 200);
+            }
+            if (videoOsdFrames_ > 0 && !vs.isPaused && !vs.isBuffering) {
+                videoOsdFrames_--;
+            }
+        } else {
+            auto snap = audio_.getSnapshot();
+            if (snap.trackEnded && snap.generation != lastHandledEndGen_ && !playingRadio_) {
+                lastHandledEndGen_ = snap.generation;
+                playNextTrack(true);
+            }
+            if (!snap.errorMessage.empty() && snap.generation != lastErrorGen_) {
+                lastErrorGen_ = snap.generation;
+                setToast("Audio: " + snap.errorMessage, kColRed, 260);
+            }
         }
         {
             std::lock_guard<std::mutex> lock(toastMutex_);
@@ -1489,6 +1899,14 @@ private:
     // ---------- Renderização 1080p ----------
     void render(uint64_t frame) {
         ui_.beginFrame();
+
+        if (inVideoPlayer_) {
+            drawVideoPlayerScreen(frame);
+            drawToastOverlay();
+            ui_.endFrame();
+            return;
+        }
+
         ui_.clearGradientBg();
 
         auto snap = audio_.getSnapshot();
@@ -1520,17 +1938,17 @@ private:
 
         // Status do servidor
         bool online = false;
-        int nTracks = 0, nArtists = 0, nAlbums = 0, nFavs = 0, nPl = 0, nRad = 0, nPod = 0;
+        int nArtists = 0, nAlbums = 0, nFavs = 0, nPl = 0, nRad = 0, nPod = 0, nVid = 0;
         {
             std::lock_guard<std::mutex> lock(dataMutex_);
             online = serverOnline_;
-            for (const auto& t : tracks_) if (!t.isPodcast) nTracks++;
             nArtists = static_cast<int>(artists_.size());
             nAlbums = static_cast<int>(albums_.size());
             nFavs = static_cast<int>(favoriteIds_.size());
             nPl = static_cast<int>(playlists_.size());
             nRad = static_cast<int>(radios_.size());
             nPod = static_cast<int>(podcasts_.size());
+            nVid = static_cast<int>(videos_.size());
         }
 
         ui_.fillRoundRect(20, 108, 286, 56, 12, Color{14, 28, 56, 235});
@@ -1541,17 +1959,17 @@ private:
         std::string subLbl = username_.empty() ? serverUrl_ : ("Conta: " + username_);
         ui_.drawText(58, 141, subLbl, 15, false, kColMuted, 236);
 
-        // Itens de menu
+        // Itens de menu (sem aba Músicas, com aba Vídeos)
         struct NavDef { Tab tab; const char* label; int badge; };
         NavDef items[] = {
             {Tab::Home,       "Inicio",           -1},
-            {Tab::Tracks,     "Musicas",          nTracks},
             {Tab::Artists,    "Artistas",         nArtists},
             {Tab::Albums,     "Albuns",           nAlbums},
             {Tab::Favorites,  "Favoritas",        nFavs},
             {Tab::Playlists,  "Playlists",        nPl},
             {Tab::Radios,     "Radios Ao Vivo",   nRad},
             {Tab::Podcasts,   "Podcasts",         nPod},
+            {Tab::Videos,     "Videos",           nVid},
             {Tab::NowPlaying, "Tocando Agora",    -1},
             {Tab::Settings,   "Servidor & Conta", -1}
         };
@@ -1575,7 +1993,6 @@ private:
             ui_.drawText(38, y + 17, items[i].label, 23, isFocused || isActive, txtCol, 196);
 
             if (items[i].tab == Tab::NowPlaying && snap.isActive) {
-                // Barrinhas animadas ao vivo no item "Tocando Agora"
                 for (int b = 0; b < 3; ++b) {
                     float lvl = snap.isPlaying ? (0.3f + 0.7f * std::fabs(std::sin(frame * 0.16f + b * 1.3f)) * std::max(0.35f, snap.vuLeft)) : 0.25f;
                     int bh = std::max(5, static_cast<int>(lvl * 22));
@@ -1598,6 +2015,10 @@ private:
 
         if (activeTab_ == Tab::Home && !inDrillDown_) {
             drawHomeView(px, pw, snap, frame);
+        } else if (activeTab_ == Tab::Artists && inArtistDetail_ && !inDrillDown_) {
+            drawArtistDetailView(px, pw);
+        } else if (activeTab_ == Tab::Videos && !inDrillDown_) {
+            drawVideosView(px, pw);
         } else if (activeTab_ == Tab::Albums && !inDrillDown_) {
             drawAlbumsGrid(px, pw);
         } else if (activeTab_ == Tab::Settings) {
@@ -1617,9 +2038,9 @@ private:
 
     void drawHomeView(int px, int pw, const phaudio::PlaybackSnapshot& snap, uint64_t frame) {
         ui_.drawText(px, 34, "Inicio", 40, true, kColText);
-        ui_.drawText(px, 84, "Aplicativo Nativo PlayStation 4 — Audio direto pelo hardware do PS4", 21, false, kColMuted);
+        ui_.drawText(px, 84, "Aplicativo Nativo PlayStation 4 — Audio, Radios e Videos direto no PS4", 21, false, kColMuted);
 
-        int nTracks = 0, nArtists = 0, nAlbums = 0, nRadios = 0;
+        int nArtists = 0, nAlbums = 0, nRadios = 0, nVideos = 0;
         std::vector<Track> recents;
         std::string srvErr;
         bool online = false;
@@ -1627,20 +2048,20 @@ private:
             std::lock_guard<std::mutex> lock(dataMutex_);
             online = serverOnline_;
             srvErr = serverError_;
-            for (const auto& t : tracks_) if (!t.isPodcast) nTracks++;
             nArtists = static_cast<int>(artists_.size());
             nAlbums = static_cast<int>(albums_.size());
             nRadios = static_cast<int>(radios_.size());
+            nVideos = static_cast<int>(videos_.size());
             recents = buildVisibleTracksLocked();
         }
 
         // Cartões de resumo
         struct StatCard { const char* title; int value; Color accent; };
         StatCard stats[4] = {
-            {"Musicas", nTracks, kColPsCyan},
-            {"Artistas", nArtists, Color{99, 102, 241, 255}},
-            {"Albuns", nAlbums, Color{16, 185, 129, 255}},
-            {"Radios", nRadios, kColPink}
+            {"Artistas", nArtists, kColPsCyan},
+            {"Albuns", nAlbums, Color{99, 102, 241, 255}},
+            {"Radios", nRadios, kColPink},
+            {"Videos", nVideos, Color{16, 185, 129, 255}}
         };
         int cardW = (pw - 60) / 4;
         for (int i = 0; i < 4; ++i) {
@@ -1654,9 +2075,9 @@ private:
         // 4 Botões de Ação Rápida
         const char* actionLabels[4] = {
             "Tocar Aleatorio (20)",
-            "Ver Todas as Musicas",
+            "Explorar Artistas",
             "Ouvir Radios Ao Vivo",
-            "Configurar Servidor"
+            "Videos do Servidor"
         };
         for (int i = 0; i < 4; ++i) {
             int bx = px + i * (cardW + 20);
@@ -1826,6 +2247,275 @@ private:
             std::string sub = std::to_string(ag.trackIndices.size()) + " musicas  •  " + std::to_string(ag.albumCount) + " albuns";
             ui_.drawText(px + 88, ry + 44, sub, 18, false, kColMuted);
             ui_.drawText(px + pw - 96, ry + 26, "Abrir >", 19, true, focused ? kColPsCyan : kColDim);
+        }
+    }
+
+    void drawArtistDetailView(int px, int pw) {
+        ArtistGroup ag;
+        std::vector<AlbumGroup> artistAlbums;
+        bool valid = false;
+        {
+            std::lock_guard<std::mutex> lock(dataMutex_);
+            if (selectedArtistIndex_ >= 0 && selectedArtistIndex_ < static_cast<int>(artists_.size())) {
+                ag = artists_[selectedArtistIndex_];
+                for (int ai : ag.albumIndices) {
+                    if (ai >= 0 && ai < static_cast<int>(albums_.size())) {
+                        artistAlbums.push_back(albums_[ai]);
+                    }
+                }
+                valid = true;
+            }
+        }
+        if (!valid) {
+            inArtistDetail_ = false;
+            return;
+        }
+
+        // Cabeçalho do Artista
+        ui_.drawCover(ag.coverUrl, px, 28, 86, 86, 43, ag.name);
+        ui_.drawRoundRectBorder(px, 28, 86, 86, 43, 2, Color{56, 189, 248, 140});
+        ui_.drawText(px + 108, 34, ag.name, 38, true, kColText, pw - 260);
+        std::string meta = std::to_string(artistAlbums.size()) + " albuns  •  " +
+                           std::to_string(ag.trackIndices.size()) + " musicas  •  Pressione (O) para voltar";
+        ui_.drawText(px + 108, 82, meta, 20, false, kColMuted, pw - 140);
+
+        // 3 Botões de Reprodução do Artista: Top 10, Álbum Aleatório, Tocar Todos
+        const char* actLabels[3] = {
+            "Tocar Top 10",
+            "Album Aleatorio",
+            "Tocar Todos"
+        };
+        const char* actSubs[3] = {
+            "As 10 faixas mais ouvidas",
+            "Escolhe um album ao acaso",
+            "Discografia completa"
+        };
+        int btnGap = 20;
+        int btnW = (pw - btnGap * 2) / 3;
+        int btnY = 132;
+        for (int i = 0; i < 3; ++i) {
+            int bx = px + i * (btnW + btnGap);
+            bool focused = (focusArea_ == FocusArea::Content && contentIndex_ == i);
+            Color bg = focused ? kColPsBlue : Color{18, 42, 82, 235};
+            ui_.fillRoundRect(bx, btnY, btnW, 74, 14, bg);
+            if (focused) ui_.drawRoundRectBorder(bx, btnY, btnW, 74, 14, 3, kColPsCyan);
+            ui_.drawPlayTriangle(bx + 30, btnY + 37, 22, focused ? kColText : kColPsCyan);
+            ui_.drawText(bx + 62, btnY + 14, actLabels[i], 23, true, kColText, btnW - 76);
+            ui_.drawText(bx + 62, btnY + 44, actSubs[i], 16, false, focused ? kColText : kColMuted, btnW - 76);
+        }
+
+        ui_.drawText(px, 226, "Albuns de " + ag.name, 26, true, kColPsCyan, pw - 40);
+
+        int total = static_cast<int>(artistAlbums.size());
+        if (total == 0) {
+            ui_.drawText(px, 280, "Nenhum album agrupado para este artista.", 22, false, kColMuted);
+            return;
+        }
+
+        constexpr int kCols = 4;
+        constexpr int kRowsVisible = 2;
+        int gridSel = std::max(0, contentIndex_ - 3);
+        int curRow = gridSel / kCols;
+        int scrollRow = scrollOffset_;
+        if (contentIndex_ < 3) {
+            scrollRow = 0;
+        } else {
+            if (curRow < scrollRow) scrollRow = curRow;
+            if (curRow >= scrollRow + kRowsVisible) scrollRow = curRow - kRowsVisible + 1;
+        }
+        scrollOffset_ = scrollRow;
+
+        int gap = 22;
+        int cardW = (pw - gap * (kCols - 1)) / kCols;
+        int cardH = 310;
+        int covSize = std::min(cardW - 36, 206);
+
+        for (int r = 0; r < kRowsVisible; ++r) {
+            for (int c = 0; c < kCols; ++c) {
+                int idx = (scrollRow + r) * kCols + c;
+                if (idx >= total) break;
+                const auto& al = artistAlbums[idx];
+                int cx = px + c * (cardW + gap);
+                int cy = 266 + r * (cardH + gap);
+                bool focused = (focusArea_ == FocusArea::Content && contentIndex_ == (3 + idx));
+
+                ui_.fillRoundRect(cx, cy, cardW, cardH, 16, focused ? kColCardFocus : kColCard);
+                if (focused) ui_.drawRoundRectBorder(cx, cy, cardW, cardH, 16, 4, kColPsCyan);
+
+                ui_.drawCover(al.coverUrl, cx + (cardW - covSize) / 2, cy + 14, covSize, covSize, 12, al.name);
+                ui_.drawText(cx + 16, cy + covSize + 24, al.name, 21, true, kColText, cardW - 32);
+                std::string info = std::to_string(al.trackIndices.size()) + " faixas";
+                if (!al.year.empty()) info = al.year + "  •  " + info;
+                ui_.drawText(cx + 16, cy + covSize + 54, info, 17, false, kColPsCyan, cardW - 32);
+            }
+        }
+    }
+
+    void drawVideosView(int px, int pw) {
+        std::vector<VideoItem> list;
+        int totalAll = 0, totalShows = 0, totalClips = 0;
+        {
+            std::lock_guard<std::mutex> lock(dataMutex_);
+            totalAll = static_cast<int>(videos_.size());
+            for (const auto& v : videos_) {
+                if (v.type == "shows") totalShows++;
+                else if (v.type == "clips") totalClips++;
+            }
+            list = buildFilteredVideosLocked();
+        }
+
+        ui_.drawText(px, 34, "Videos do Servidor", 36, true, kColText);
+        std::string cnt = std::to_string(list.size()) + " videos";
+        ui_.drawText(px + pw - ui_.measureText(cnt, 22, true), 44, cnt, 22, true, kColPsCyan);
+
+        // 3 Botões de filtro: Todos, Shows, Clipes
+        std::string fLabels[3] = {
+            "Todos (" + std::to_string(totalAll) + ")",
+            "Shows / Videos (" + std::to_string(totalShows) + ")",
+            "Clipes (" + std::to_string(totalClips) + ")"
+        };
+        int fW = 280;
+        int fGap = 16;
+        for (int i = 0; i < 3; ++i) {
+            int bx = px + i * (fW + fGap);
+            bool focused = (focusArea_ == FocusArea::Content && contentIndex_ == i);
+            bool active = (videoFilter_ == i);
+            Color bg = focused ? kColPsBlue : (active ? Color{20, 62, 118, 240} : kColCard);
+            ui_.fillRoundRect(bx, 96, fW, 54, 12, bg);
+            if (focused) ui_.drawRoundRectBorder(bx, 96, fW, 54, 12, 3, kColPsCyan);
+            ui_.drawTextCentered(bx + fW / 2, 112, fLabels[i], 20, true, kColText, fW - 20);
+        }
+
+        int total = static_cast<int>(list.size());
+        if (total == 0) {
+            ui_.fillRoundRect(px, 174, pw, 140, 16, kColCard);
+            ui_.drawText(px + 28, 208, "Nenhum video encontrado no servidor PHPlayer.", 25, true, kColText);
+            ui_.drawText(px + 28, 248, "Habilite Shows ou Clipes nas configuracoes do servidor PHP e verifique o FFmpeg.", 20, false, kColMuted);
+            return;
+        }
+
+        constexpr int kCols = 4;
+        constexpr int kRowsVisible = 2;
+        int gridSel = std::max(0, contentIndex_ - 3);
+        int curRow = gridSel / kCols;
+        int scrollRow = scrollOffset_;
+        if (contentIndex_ < 3) {
+            scrollRow = 0;
+        } else {
+            if (curRow < scrollRow) scrollRow = curRow;
+            if (curRow >= scrollRow + kRowsVisible) scrollRow = curRow - kRowsVisible + 1;
+        }
+        scrollOffset_ = scrollRow;
+
+        int gap = 22;
+        int cardW = (pw - gap * (kCols - 1)) / kCols;
+        int cardH = 344;
+        int thumbW = cardW - 24;
+        int thumbH = 216;
+
+        for (int r = 0; r < kRowsVisible; ++r) {
+            for (int c = 0; c < kCols; ++c) {
+                int idx = (scrollRow + r) * kCols + c;
+                if (idx >= total) break;
+                const auto& v = list[idx];
+                int cx = px + c * (cardW + gap);
+                int cy = 172 + r * (cardH + gap);
+                bool focused = (focusArea_ == FocusArea::Content && contentIndex_ == (3 + idx));
+
+                ui_.fillRoundRect(cx, cy, cardW, cardH, 16, focused ? kColCardFocus : kColCard);
+                if (focused) ui_.drawRoundRectBorder(cx, cy, cardW, cardH, 16, 4, kColPsCyan);
+
+                ui_.drawCover(v.posterUrl, cx + 12, cy + 12, thumbW, thumbH, 12, v.title);
+
+                // Badge SHOW / CLIPE sobre a miniatura
+                bool isClip = (v.type == "clips");
+                ui_.fillRoundRect(cx + 22, cy + 22, 82, 28, 8, isClip ? kColPink : kColPsBlue);
+                ui_.drawTextCentered(cx + 63, cy + 27, isClip ? "CLIPE" : "SHOW", 15, true, kColText);
+
+                if (!v.ext.empty()) {
+                    ui_.fillRoundRect(cx + cardW - 76, cy + 22, 54, 28, 8, Color{8, 18, 36, 220});
+                    ui_.drawTextCentered(cx + cardW - 49, cy + 27, v.ext, 14, true, kColPsCyan);
+                }
+
+                ui_.drawText(cx + 16, cy + thumbH + 24, v.title, 21, true, kColText, cardW - 32);
+                ui_.drawText(cx + 16, cy + thumbH + 54, v.artist, 18, false, kColMuted, cardW - 32);
+                ui_.drawText(cx + 16, cy + thumbH + 82, "(X) Assistir em tela cheia", 16, true, focused ? kColPsCyan : kColDim);
+            }
+        }
+    }
+
+    void drawVideoPlayerScreen(uint64_t frame) {
+        auto vs = video_.getSnapshot();
+
+        if (video_.copyLatestFrame(videoFrameBuf_, videoFrameW_, videoFrameH_)) {
+            ui_.drawVideoFrame(videoFrameBuf_.data(), videoFrameW_, videoFrameH_);
+        } else {
+            ui_.drawVideoFrame(nullptr, 0, 0);
+        }
+
+        // Indicador central enquanto carrega ou em erro
+        if (vs.isBuffering || !vs.errorMessage.empty()) {
+            int bw = 820;
+            int bh = 160;
+            int bx = (phui::kScreenW - bw) / 2;
+            int by = (phui::kScreenH - bh) / 2;
+            ui_.fillRoundRect(bx, by, bw, bh, 18, Color{8, 18, 38, 232});
+            ui_.drawRoundRectBorder(bx, by, bw, bh, 18, 2, vs.errorMessage.empty() ? kColPsCyan : kColRed);
+            if (!vs.errorMessage.empty()) {
+                ui_.drawTextCentered(phui::kScreenW / 2, by + 34, "Erro na reproducao do video", 28, true, kColRed);
+                ui_.drawTextCentered(phui::kScreenW / 2, by + 80, vs.errorMessage, 21, false, kColText, bw - 48);
+                ui_.drawTextCentered(phui::kScreenW / 2, by + 116, "Pressione (O) para voltar", 19, true, kColMuted);
+            } else {
+                std::string dots(static_cast<size_t>((frame / 18) % 4), '.');
+                ui_.drawTextCentered(phui::kScreenW / 2, by + 40, "Carregando video" + dots, 30, true, kColText);
+                ui_.drawTextCentered(phui::kScreenW / 2, by + 90, currentVideo_.title, 22, false, kColPsCyan, bw - 48);
+            }
+        }
+
+        // Legenda WebVTT centralizada na base (quando disponível e ativada)
+        if (!vs.activeSubtitle.empty()) {
+            int subY = (videoOsdFrames_ > 0) ? 790 : 940;
+            int subW = 1400;
+            int subX = (phui::kScreenW - subW) / 2;
+            ui_.fillRoundRect(subX, subY - 12, subW, 92, 12, Color{0, 0, 0, 188});
+            ui_.drawWrappedText(subX + 24, subY, subW - 48, 76, vs.activeSubtitle, 28, true, kColText, 36);
+        }
+
+        // OSD estilo PlayStation (auto-oculta após alguns segundos)
+        if (videoOsdFrames_ > 0 || vs.isPaused || vs.isBuffering || !vs.errorMessage.empty()) {
+            // Faixa superior
+            ui_.fillRect(0, 0, phui::kScreenW, 118, Color{4, 10, 24, 212});
+            ui_.drawText(48, 26, currentVideo_.title, 34, true, kColText, 1480);
+            std::string sub = currentVideo_.artist + "  •  " + (currentVideo_.type == "clips" ? "Clipe" : "Show / Video");
+            if (vs.videoWidth > 0 && vs.videoHeight > 0) {
+                sub += "  •  " + std::to_string(vs.videoWidth) + "x" + std::to_string(vs.videoHeight);
+            }
+            ui_.drawText(48, 72, sub, 21, false, kColPsCyan, 1480);
+
+            std::string stBadge = vs.isPaused ? "PAUSADO" : (vs.isBuffering ? "CARREGANDO" : "REPRODUZINDO");
+            ui_.fillRoundRect(phui::kScreenW - 240, 36, 196, 44, 10, vs.isPaused ? kColAmber : kColPsBlue);
+            ui_.drawTextCentered(phui::kScreenW - 142, 47, stBadge, 19, true, kColText);
+
+            // Faixa inferior com barra de progresso e atalhos DualShock 4
+            ui_.fillRect(0, 916, phui::kScreenW, 164, Color{4, 10, 24, 224});
+            int barX = 48;
+            int barY = 944;
+            int barW = phui::kScreenW - 96;
+            ui_.fillRoundRect(barX, barY, barW, 14, 7, Color{30, 52, 92, 235});
+            double ratio = (vs.durationSec > 1.0) ? std::clamp(vs.positionSec / vs.durationSec, 0.0, 1.0) : 0.0;
+            if (ratio > 0.0) {
+                ui_.fillRoundRect(barX, barY, static_cast<int>(barW * ratio), 14, 7, kColPsCyan);
+            }
+
+            std::string tLeft = formatTime(vs.positionSec);
+            std::string tRight = (vs.durationSec > 1.0) ? formatTime(vs.durationSec) : "--:--";
+            ui_.drawText(barX, 972, tLeft, 24, true, kColText);
+            ui_.drawText(barX + barW - ui_.measureText(tRight, 24, true), 972, tRight, 24, true, kColMuted);
+
+            int volPct = static_cast<int>(std::round(audio_.getVolume() * 100.0f));
+            std::string legend = "(X) Play/Pause   •   [L2/R2] -15s/+15s   •   [L1/R1] -1m/+1m   •   [Cima/Baixo] Vol " +
+                                 std::to_string(volPct) + "%   •   ([]) Legendas   •   (/\\) OSD   •   (O) Sair";
+            ui_.drawTextCentered(phui::kScreenW / 2, 1022, legend, 20, false, kColMuted, barW);
         }
     }
 
@@ -2016,7 +2706,7 @@ private:
 
         std::string info = std::string("PHPlayer PS4 Nativo v") + PHPLAYER_PS4_VERSION +
                            "  •  Audio: " + (audioReady_ ? "libSceAudioOut 48kHz Estereo (OK)" : "Erro") +
-                           "  •  Codecs: MP3 / FLAC / WAV";
+                           "  •  Codecs: MP3 / FLAC / WAV + Video MPEG-PS";
         ui_.drawText(px, 706, info, 19, false, kColDim);
     }
 
@@ -2028,7 +2718,7 @@ private:
         if (!snap.isActive && currentTrack_.title.empty()) {
             ui_.fillRoundRect(px, 120, 1500, 180, 18, kColCard);
             ui_.drawText(px + 34, 178, "Nenhuma musica em reproducao no momento.", 28, true, kColText);
-            ui_.drawText(px + 34, 224, "Va em Inicio, Musicas ou Radios para iniciar a reproducao nativa no PS4.", 21, false, kColMuted);
+            ui_.drawText(px + 34, 224, "Va em Inicio, Artistas, Albuns ou Radios para iniciar a reproducao nativa no PS4.", 21, false, kColMuted);
             return;
         }
 
@@ -2256,6 +2946,7 @@ private:
 
     phui::UiRenderer ui_;
     phaudio::AudioEngine audio_;
+    phvideo::VideoEngine video_;
 
     std::string serverUrl_ = PHPLAYER_DEFAULT_URL;
     std::string username_;
@@ -2272,6 +2963,7 @@ private:
     std::vector<PlaylistItem> playlists_;
     std::vector<RadioStation> radios_;
     std::vector<PodcastShow> podcasts_;
+    std::vector<VideoItem> videos_;
     std::unordered_set<std::string> favoriteIds_;
 
     std::atomic<bool> isSyncing_{false};
@@ -2286,13 +2978,29 @@ private:
     int contentIndex_ = 0;
     int scrollOffset_ = 0;
     std::string searchQuery_;
+    int videoFilter_ = 0; // 0=Todos, 1=Shows, 2=Clipes
 
-    // Drill-down (Artista / Álbum / Playlist / Podcast)
+    // Página de Detalhes do Artista (Álbuns + Top 10 / Álbum Aleatório / Todos)
+    bool inArtistDetail_ = false;
+    int selectedArtistIndex_ = -1;
+    int savedArtistDetailIndex_ = 0;
+    int savedArtistDetailScroll_ = 0;
+
+    // Drill-down (Álbum / Playlist / Podcast / Busca)
     bool inDrillDown_ = false;
     std::string drillTitle_;
     std::vector<Track> drillTracks_;
     int savedParentIndex_ = 0;
     int savedParentScroll_ = 0;
+
+    // Player de Vídeo em Tela Cheia
+    bool inVideoPlayer_ = false;
+    VideoItem currentVideo_;
+    int videoOsdFrames_ = 0;
+    uint64_t lastVideoErrGen_ = 0;
+    std::vector<uint32_t> videoFrameBuf_;
+    int videoFrameW_ = 0;
+    int videoFrameH_ = 0;
 
     // Estado do player
     std::vector<Track> queue_;

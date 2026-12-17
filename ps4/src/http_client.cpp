@@ -12,7 +12,7 @@ namespace phnet {
 
 namespace {
 
-constexpr const char* kUserAgent = "PHPlayer-PS4/2.2.9 (PlayStation 4)";
+constexpr const char* kUserAgent = "PHPlayer-PS4/2.2.11 (PlayStation 4)";
 constexpr size_t kNetPoolSize = 256 * 1024;
 constexpr size_t kSslPoolSize = 512 * 1024;
 constexpr size_t kHttpPoolSize = 512 * 1024;
@@ -25,6 +25,15 @@ int32_t gHttpCtxId = -1;
 
 int32_t skipSslCallback(int32_t /*libsslCtxId*/, uint32_t /*verifyErr*/, void* const /*sslCert*/[], int32_t /*certNum*/, void* /*userArg*/) {
     return 0; // Aceita certificados locais/autoassinados em redes domésticas
+}
+
+void configureTemplate(int32_t tpl, uint32_t recvTimeoutUs) {
+    sceHttpsSetSslCallback(tpl, skipSslCallback, nullptr);
+    reinterpret_cast<int32_t (*)(int32_t, int32_t)>(sceHttpSetAutoRedirect)(tpl, 1);
+    sceHttpSetResolveTimeOut(tpl, 12000000);
+    sceHttpSetConnectTimeOut(tpl, 15000000);
+    sceHttpSetSendTimeOut(tpl, 15000000);
+    reinterpret_cast<int32_t (*)(int32_t, uint32_t)>(sceHttpSetRecvTimeOut)(tpl, recvTimeoutUs);
 }
 
 } // namespace
@@ -95,9 +104,7 @@ HttpResponse HttpClient::getBytes(const std::string& url, std::vector<uint8_t>& 
         res.error = "Erro ao criar template HTTP";
         return res;
     }
-    sceHttpsSetSslCallback(tpl, skipSslCallback, nullptr);
-    sceHttpSetConnectTimeOut(tpl, 12000000);
-    sceHttpSetSendTimeOut(tpl, 12000000);
+    configureTemplate(tpl, 15000000);
 
     int32_t conn = sceHttpCreateConnectionWithURL(tpl, url.c_str(), true);
     if (conn < 0) {
@@ -173,9 +180,7 @@ HttpResponse HttpClient::postJson(const std::string& url, const std::string& jso
         res.error = "Erro ao criar template HTTP";
         return res;
     }
-    sceHttpsSetSslCallback(tpl, skipSslCallback, nullptr);
-    sceHttpSetConnectTimeOut(tpl, 12000000);
-    sceHttpSetSendTimeOut(tpl, 12000000);
+    configureTemplate(tpl, 15000000);
 
     int32_t conn = sceHttpCreateConnectionWithURL(tpl, url.c_str(), true);
     if (conn < 0) {
@@ -239,9 +244,7 @@ bool HttpStream::open(const std::string& url, std::string& errOut, uint64_t* out
         errOut = "Erro HTTP (template)";
         return false;
     }
-    sceHttpsSetSslCallback(tpl, skipSslCallback, nullptr);
-    sceHttpSetConnectTimeOut(tpl, 12000000);
-    sceHttpSetSendTimeOut(tpl, 12000000);
+    configureTemplate(tpl, 25000000);
 
     int32_t conn = sceHttpCreateConnectionWithURL(tpl, url.c_str(), true);
     if (conn < 0) {
@@ -283,7 +286,7 @@ bool HttpStream::open(const std::string& url, std::string& errOut, uint64_t* out
 
     int32_t status = 0;
     if (sceHttpGetStatusCode(req, &status) >= 0) {
-        if (status < 200 || status >= 400) {
+        if (status < 200 || status >= 300) {
             char buf[64];
             std::snprintf(buf, sizeof(buf), "Stream retornou HTTP %d", status);
             errOut = buf;

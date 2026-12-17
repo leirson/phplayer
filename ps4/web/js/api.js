@@ -666,7 +666,7 @@
 
     PhPlayerApi.prototype.checkAppUpdate = function (currentVersion) {
         var self = this;
-        var curVer = String(currentVersion || (global.PHPlayerConfig ? global.PHPlayerConfig.APP_VERSION : '2.2.10'));
+        var curVer = String(currentVersion || (global.PHPlayerConfig ? global.PHPlayerConfig.APP_VERSION : '2.2.11'));
         var ts = Date.now();
         var rawBase = 'https://raw.githubusercontent.com/leirson/phplayer/main';
         var defaultUrls = [

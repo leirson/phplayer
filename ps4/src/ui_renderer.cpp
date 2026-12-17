@@ -651,4 +651,60 @@ void UiRenderer::drawCover(const std::string& url, int x, int y, int w, int h, i
     drawTextCentered(x + w / 2, y + h / 2 - fontSz / 2, mono, fontSz, true, Color{235, 245, 255, 255});
 }
 
+void UiRenderer::drawVideoFrame(const uint32_t* bgraPixels, int vw, int vh) {
+    if (!pixels_) return;
+
+    // Limpa fundo preto para barras letterbox/pillarbox
+    for (int y = 0; y < kScreenH; ++y) {
+        uint32_t* row = pixels_ + y * pitchPixels_;
+        for (int x = 0; x < kScreenW; ++x) {
+            row[x] = 0xFF000000u;
+        }
+    }
+
+    if (!bgraPixels || vw <= 0 || vh <= 0) return;
+
+    // Calcula área mantendo proporção exata dentro de 1920x1080
+    double scaleX = static_cast<double>(kScreenW) / static_cast<double>(vw);
+    double scaleY = static_cast<double>(kScreenH) / static_cast<double>(vh);
+    double scale = (scaleX < scaleY) ? scaleX : scaleY;
+
+    int dstW = std::min(kScreenW, std::max(1, static_cast<int>(vw * scale + 0.5)));
+    int dstH = std::min(kScreenH, std::max(1, static_cast<int>(vh * scale + 0.5)));
+    int dstX = (kScreenW - dstW) / 2;
+    int dstY = (kScreenH - dstH) / 2;
+
+    // Caminho ultrarrápido 2x exato (ex.: 960x540 -> 1920x1080)
+    if (dstW == vw * 2 && dstH == vh * 2 && dstX >= 0 && dstY >= 0) {
+        for (int sy = 0; sy < vh; ++sy) {
+            const uint32_t* srcRow = bgraPixels + sy * vw;
+            uint32_t* dRow0 = pixels_ + (dstY + sy * 2) * pitchPixels_ + dstX;
+            uint32_t* dRow1 = pixels_ + (dstY + sy * 2 + 1) * pitchPixels_ + dstX;
+            for (int sx = 0; sx < vw; ++sx) {
+                uint32_t px = srcRow[sx] | 0xFF000000u;
+                int dx = sx * 2;
+                dRow0[dx] = px;
+                dRow0[dx + 1] = px;
+                dRow1[dx] = px;
+                dRow1[dx + 1] = px;
+            }
+        }
+        return;
+    }
+
+    // Escala rápida genérica com tabela de índices X pré-calculada
+    std::vector<int> xMap(static_cast<size_t>(dstW));
+    for (int dx = 0; dx < dstW; ++dx) {
+        xMap[static_cast<size_t>(dx)] = (dx * vw) / dstW;
+    }
+    for (int dy = 0; dy < dstH; ++dy) {
+        int sy = (dy * vh) / dstH;
+        const uint32_t* srcRow = bgraPixels + sy * vw;
+        uint32_t* dRow = pixels_ + (dstY + dy) * pitchPixels_ + dstX;
+        for (int dx = 0; dx < dstW; ++dx) {
+            dRow[dx] = srcRow[xMap[static_cast<size_t>(dx)]] | 0xFF000000u;
+        }
+    }
+}
+
 } // namespace phui

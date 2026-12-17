@@ -2,8 +2,8 @@
 # Requer OO_PS4_TOOLCHAIN apontando para o OpenOrbis PS4 Toolchain (v0.5.3+)
 
 TOOLCHAIN   ?= $(OO_PS4_TOOLCHAIN)
-APP_VERSION ?= 2.2.10
-PS4_SFO_VER ?= 02.30
+APP_VERSION ?= 2.2.11
+PS4_SFO_VER ?= 02.31
 TITLE       := PHPlayer
 TITLE_ID    := PHPL00001
 CONTENT_ID  := IV0000-$(TITLE_ID)_00-PHPLAYERPS400001
@@ -45,6 +45,7 @@ LIBS     := -lSDL2 -lc++ -lc -lkernel \
 OBJS     := $(BUILD_DIR)/main.o \
             $(BUILD_DIR)/http_client.o \
             $(BUILD_DIR)/audio_engine.o \
+            $(BUILD_DIR)/video_engine.o \
             $(BUILD_DIR)/ui_renderer.o
 
 .PHONY: all clean assets pkg

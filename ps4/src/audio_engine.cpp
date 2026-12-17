@@ -204,30 +204,111 @@ drwav_bool32 wavProgTell(void* pUserData, drwav_int64* pCursor) {
     return DRWAV_TRUE;
 }
 
-// Stream direto para rádios ao vivo (sem acumular RAM)
+// Buffer circular thread-safe para rádios ao vivo (absorve jitter de rede e cancela instantaneamente)
+struct LiveRingBuffer {
+    static constexpr size_t kCap = 512 * 1024;
+    std::mutex mu;
+    std::condition_variable cvRead;
+    std::condition_variable cvWrite;
+    std::vector<uint8_t> buf;
+    size_t head = 0;
+    size_t tail = 0;
+    size_t count = 0;
+    bool finished = false;
+    bool failed = false;
+    bool aborted = false;
+    std::string error;
+
+    LiveRingBuffer() : buf(kCap) {}
+
+    bool push(const uint8_t* src, size_t n) {
+        size_t off = 0;
+        while (off < n) {
+            std::unique_lock<std::mutex> lock(mu);
+            cvWrite.wait(lock, [&]() { return aborted || count < kCap; });
+            if (aborted) return false;
+            size_t freeSpace = kCap - count;
+            size_t chunk = std::min(n - off, freeSpace);
+            size_t first = std::min(chunk, kCap - tail);
+            std::memcpy(buf.data() + tail, src + off, first);
+            if (chunk > first) {
+                std::memcpy(buf.data(), src + off + first, chunk - first);
+            }
+            tail = (tail + chunk) % kCap;
+            count += chunk;
+            off += chunk;
+            cvRead.notify_all();
+        }
+        return true;
+    }
+
+    size_t pop(uint8_t* dst, size_t maxBytes) {
+        std::unique_lock<std::mutex> lock(mu);
+        cvRead.wait(lock, [&]() { return aborted || finished || count > 0; });
+        if (aborted || count == 0) return 0;
+        size_t chunk = std::min(maxBytes, count);
+        size_t first = std::min(chunk, kCap - head);
+        std::memcpy(dst, buf.data() + head, first);
+        if (chunk > first) {
+            std::memcpy(dst + first, buf.data(), chunk - first);
+        }
+        head = (head + chunk) % kCap;
+        count -= chunk;
+        cvWrite.notify_all();
+        return chunk;
+    }
+
+    bool waitForPrebuffer(size_t minBytes) {
+        std::unique_lock<std::mutex> lock(mu);
+        cvRead.wait(lock, [&]() { return aborted || finished || count >= minBytes; });
+        return !aborted && count > 0;
+    }
+
+    void markFinished() {
+        std::lock_guard<std::mutex> lock(mu);
+        finished = true;
+        cvRead.notify_all();
+        cvWrite.notify_all();
+    }
+
+    void markFailed(const std::string& err) {
+        std::lock_guard<std::mutex> lock(mu);
+        failed = true;
+        finished = true;
+        error = err;
+        cvRead.notify_all();
+        cvWrite.notify_all();
+    }
+
+    void markAborted() {
+        std::lock_guard<std::mutex> lock(mu);
+        aborted = true;
+        finished = true;
+        cvRead.notify_all();
+        cvWrite.notify_all();
+    }
+};
+
 struct LiveStreamCtx {
-    phnet::HttpStream* stream = nullptr;
+    std::shared_ptr<LiveRingBuffer> ring;
     std::atomic<uint64_t>* globalGen = nullptr;
     uint64_t jobGen = 0;
     std::atomic<bool>* quit = nullptr;
-    uint64_t totalRead = 0;
 };
 
 size_t mp3LiveRead(void* pUserData, void* pBufferOut, size_t bytesToRead) {
     auto* ctx = static_cast<LiveStreamCtx*>(pUserData);
-    if (!ctx || !ctx->stream || ctx->quit->load() || ctx->globalGen->load() != ctx->jobGen) {
+    if (!ctx || !ctx->ring || ctx->quit->load() || ctx->globalGen->load() != ctx->jobGen) {
         return 0;
     }
     uint8_t* dst = static_cast<uint8_t*>(pBufferOut);
     size_t got = 0;
     while (got < bytesToRead) {
         if (ctx->quit->load() || ctx->globalGen->load() != ctx->jobGen) break;
-        uint32_t want = static_cast<uint32_t>(std::min<size_t>(bytesToRead - got, 16384));
-        int n = ctx->stream->read(dst + got, want);
-        if (n <= 0) break;
-        got += static_cast<size_t>(n);
-        ctx->totalRead += static_cast<uint64_t>(n);
-        if (got >= 4096) break; // Entrega rápido para baixa latência
+        size_t n = ctx->ring->pop(dst + got, bytesToRead - got);
+        if (n == 0) break;
+        got += n;
+        if (got >= 2048) break;
     }
     return got;
 }
@@ -419,12 +500,12 @@ void AudioEngine::playTrack(const std::string& url, const std::string& fallbackU
     }
     {
         std::lock_guard<std::mutex> lock(jobMutex_);
-        pendingJob_ = JobRequest{nextGen, url, fallbackUrl, fileHint, durationHintSec, false};
+        pendingJob_ = JobRequest{nextGen, url, fallbackUrl, "", fileHint, durationHintSec, false};
         hasPendingJob_ = true;
     }
 }
 
-void AudioEngine::playRadio(const std::string& primaryUrl, const std::string& proxyFallbackUrl) {
+void AudioEngine::playRadio(const std::string& primaryUrl, const std::string& fallbackUrl1, const std::string& fallbackUrl2) {
     uint64_t nextGen = generation_.fetch_add(1) + 1;
     isPaused_.store(false);
     trackEnded_.store(false);
@@ -442,7 +523,7 @@ void AudioEngine::playRadio(const std::string& primaryUrl, const std::string& pr
     }
     {
         std::lock_guard<std::mutex> lock(jobMutex_);
-        pendingJob_ = JobRequest{nextGen, primaryUrl, proxyFallbackUrl, ".mp3", 0.0, true};
+        pendingJob_ = JobRequest{nextGen, primaryUrl, fallbackUrl1, fallbackUrl2, ".mp3", 0.0, true};
         hasPendingJob_ = true;
     }
 }
@@ -480,6 +561,27 @@ void AudioEngine::setVolume(float vol) {
     if (vol < 0.0f) vol = 0.0f;
     if (vol > 1.0f) vol = 1.0f;
     volume_.store(vol);
+}
+
+void AudioEngine::writePcm48kStereo(const int16_t* stereoS16, size_t frameCount) {
+    if (!initialized_.load() || audioPort_ <= 0 || !stereoS16 || frameCount == 0) return;
+    std::lock_guard<std::mutex> lock(audioOutMutex_);
+    float vol = volume_.load();
+    extPcmAccum_.reserve(kOutGrainFrames * 2);
+    for (size_t i = 0; i < frameCount; ++i) {
+        extPcmAccum_.push_back(clampS16(static_cast<float>(stereoS16[i * 2]) * vol));
+        extPcmAccum_.push_back(clampS16(static_cast<float>(stereoS16[i * 2 + 1]) * vol));
+        if (extPcmAccum_.size() >= kOutGrainFrames * 2) {
+            sceAudioOutOutput(audioPort_, extPcmAccum_.data());
+            extPcmAccum_.clear();
+        }
+    }
+}
+
+void AudioEngine::flushExternalPcm() {
+    if (!initialized_.load() || audioPort_ <= 0) return;
+    std::lock_guard<std::mutex> lock(audioOutMutex_);
+    extPcmAccum_.clear();
 }
 
 PlaybackSnapshot AudioEngine::getSnapshot() const {
@@ -710,6 +812,7 @@ void AudioEngine::runTrackJob(const JobRequest& job) {
         }
         vuLeft_.store(std::min(1.0f, static_cast<float>(std::sqrt(sumL / frames) * 2.6)));
         vuRight_.store(std::min(1.0f, static_cast<float>(std::sqrt(sumR / frames) * 2.6)));
+        std::lock_guard<std::mutex> lock(audioOutMutex_);
         sceAudioOutOutput(audioPort_, stereoS16);
     };
 
@@ -785,92 +888,149 @@ void AudioEngine::runTrackJob(const JobRequest& job) {
 }
 
 void AudioEngine::runLiveRadioJob(const JobRequest& job) {
-    phnet::HttpStream stream;
-    std::string err;
-    bool opened = stream.open(job.primaryUrl, err, nullptr);
-    if (!opened && !job.fallbackUrl.empty() && !quit_.load() && generation_.load() == job.generation) {
-        std::string err2;
-        opened = stream.open(job.fallbackUrl, err2, nullptr);
-        if (!opened && err.empty()) err = err2;
+    std::vector<std::string> candidates;
+    if (!job.primaryUrl.empty()) candidates.push_back(job.primaryUrl);
+    if (!job.fallbackUrl.empty() && job.fallbackUrl != job.primaryUrl) candidates.push_back(job.fallbackUrl);
+    if (!job.fallbackUrl2.empty() && job.fallbackUrl2 != job.primaryUrl && job.fallbackUrl2 != job.fallbackUrl) {
+        candidates.push_back(job.fallbackUrl2);
     }
 
-    if (!opened) {
-        if (generation_.load() == job.generation) {
-            isBuffering_.store(false);
-            isPlaying_.store(false);
-            std::lock_guard<std::mutex> lock(stateMutex_);
-            errorMessage_ = err.empty() ? "Radio offline ou incompativel" : err;
-        }
-        return;
-    }
+    std::string lastErr = "Radio offline ou incompativel";
 
-    LiveStreamCtx ctx{&stream, &generation_, job.generation, &quit_, 0};
-    drmp3 mp3{};
-    if (!drmp3_init(&mp3, mp3LiveRead, mp3LiveSeek, nullptr, nullptr, &ctx, nullptr)) {
-        stream.close();
-        if (generation_.load() == job.generation) {
-            isBuffering_.store(false);
-            isPlaying_.store(false);
-            std::lock_guard<std::mutex> lock(stateMutex_);
-            errorMessage_ = "Stream da radio nao e MP3 compativel";
-        }
-        return;
-    }
-
-    uint32_t inRate = mp3.sampleRate > 0 ? mp3.sampleRate : 44100;
-    uint32_t inChannels = mp3.channels > 0 ? mp3.channels : 2;
-    sampleRate_.store(inRate);
-
-    LinearResampler resampler;
-    resampler.reset(inRate, inChannels);
-
-    std::vector<int16_t> decodeBuf(2048 * std::max<uint32_t>(inChannels, 2));
-    uint64_t playedInFrames = 0;
-
-    isBuffering_.store(false);
-    isPlaying_.store(true);
-
-    auto emitToPs4 = [&](const int16_t* stereoS16, uint32_t frames) {
+    for (const std::string& candUrl : candidates) {
         if (quit_.load() || generation_.load() != job.generation) return;
-        double sumL = 0.0;
-        double sumR = 0.0;
-        for (uint32_t i = 0; i < frames; ++i) {
-            float l = static_cast<float>(stereoS16[i * 2]) / 32768.0f;
-            float r = static_cast<float>(stereoS16[i * 2 + 1]) / 32768.0f;
-            sumL += l * l;
-            sumR += r * r;
-        }
-        vuLeft_.store(std::min(1.0f, static_cast<float>(std::sqrt(sumL / frames) * 2.6)));
-        vuRight_.store(std::min(1.0f, static_cast<float>(std::sqrt(sumR / frames) * 2.6)));
-        sceAudioOutOutput(audioPort_, stereoS16);
-    };
 
-    while (!quit_.load() && generation_.load() == job.generation) {
-        if (isPaused_.load()) {
-            isPlaying_.store(false);
-            vuLeft_.store(0.0f);
-            vuRight_.store(0.0f);
+        auto ring = std::make_shared<LiveRingBuffer>();
+        auto stream = std::make_shared<phnet::HttpStream>();
+
+        std::thread reader([this, job, candUrl, ring, stream]() {
+            std::string openErr;
+            if (!stream->open(candUrl, openErr, nullptr)) {
+                ring->markFailed(openErr.empty() ? "Falha ao conectar na radio" : openErr);
+                return;
+            }
+            uint8_t chunk[8192];
+            while (!quit_.load() && generation_.load() == job.generation) {
+                int n = stream->read(chunk, sizeof(chunk));
+                if (n <= 0) {
+                    break;
+                }
+                if (!ring->push(chunk, static_cast<size_t>(n))) {
+                    break;
+                }
+            }
+            stream->close();
+            ring->markFinished();
+        });
+
+        auto stopReader = [&]() {
+            ring->markAborted();
+            stream->abort();
+            if (reader.joinable()) reader.join();
+        };
+
+        // Aguarda pré-buffer inicial (~16 KB) com monitoramento de cancelamento
+        bool hasInitialData = false;
+        while (!quit_.load() && generation_.load() == job.generation) {
+            bool done = false;
+            {
+                std::lock_guard<std::mutex> lock(ring->mu);
+                if (ring->count >= 16384 || ring->finished || ring->aborted) {
+                    hasInitialData = (ring->count > 0 && !ring->aborted);
+                    if (!ring->error.empty()) lastErr = ring->error;
+                    done = true;
+                }
+            }
+            if (done) break;
             sceKernelUsleep(20000);
-            continue;
         }
+
+        if (quit_.load() || generation_.load() != job.generation) {
+            stopReader();
+            return;
+        }
+        if (!hasInitialData) {
+            stopReader();
+            continue; // Tenta próxima URL candidata
+        }
+
+        LiveStreamCtx ctx{ring, &generation_, job.generation, &quit_};
+        drmp3 mp3{};
+        if (!drmp3_init(&mp3, mp3LiveRead, mp3LiveSeek, nullptr, nullptr, &ctx, nullptr)) {
+            stopReader();
+            lastErr = "Stream da radio nao e MP3 compativel (instale FFmpeg no servidor para AAC/HLS)";
+            continue; // Tenta próxima URL candidata
+        }
+
+        uint32_t inRate = mp3.sampleRate > 0 ? mp3.sampleRate : 44100;
+        uint32_t inChannels = mp3.channels > 0 ? mp3.channels : 2;
+        sampleRate_.store(inRate);
+        {
+            std::lock_guard<std::mutex> lock(stateMutex_);
+            errorMessage_.clear();
+            codecName_ = "RADIO MP3";
+        }
+
+        LinearResampler resampler;
+        resampler.reset(inRate, inChannels);
+
+        std::vector<int16_t> decodeBuf(2048 * std::max<uint32_t>(inChannels, 2));
+        uint64_t playedInFrames = 0;
+
+        isBuffering_.store(false);
         isPlaying_.store(true);
 
-        uint64_t framesRead = drmp3_read_pcm_frames_s16(&mp3, 1152, decodeBuf.data());
-        if (framesRead == 0) {
-            break;
+        auto emitToPs4 = [&](const int16_t* stereoS16, uint32_t frames) {
+            if (quit_.load() || generation_.load() != job.generation) return;
+            double sumL = 0.0;
+            double sumR = 0.0;
+            for (uint32_t i = 0; i < frames; ++i) {
+                float l = static_cast<float>(stereoS16[i * 2]) / 32768.0f;
+                float r = static_cast<float>(stereoS16[i * 2 + 1]) / 32768.0f;
+                sumL += l * l;
+                sumR += r * r;
+            }
+            vuLeft_.store(std::min(1.0f, static_cast<float>(std::sqrt(sumL / frames) * 2.6)));
+            vuRight_.store(std::min(1.0f, static_cast<float>(std::sqrt(sumR / frames) * 2.6)));
+            std::lock_guard<std::mutex> lock(audioOutMutex_);
+            sceAudioOutOutput(audioPort_, stereoS16);
+        };
+
+        while (!quit_.load() && generation_.load() == job.generation) {
+            if (isPaused_.load()) {
+                isPlaying_.store(false);
+                vuLeft_.store(0.0f);
+                vuRight_.store(0.0f);
+                sceKernelUsleep(20000);
+                continue;
+            }
+            isPlaying_.store(true);
+
+            uint64_t framesRead = drmp3_read_pcm_frames_s16(&mp3, 1152, decodeBuf.data());
+            if (framesRead == 0) {
+                break;
+            }
+            playedInFrames += framesRead;
+            positionSec_.store(static_cast<double>(playedInFrames) / static_cast<double>(inRate));
+            resampler.pushFrames(decodeBuf.data(), static_cast<size_t>(framesRead), volume_.load(), emitToPs4);
         }
-        playedInFrames += framesRead;
-        positionSec_.store(static_cast<double>(playedInFrames) / static_cast<double>(inRate));
-        resampler.pushFrames(decodeBuf.data(), static_cast<size_t>(framesRead), volume_.load(), emitToPs4);
+
+        drmp3_uninit(&mp3);
+        stopReader();
+
+        if (generation_.load() == job.generation) {
+            isPlaying_.store(false);
+            isBuffering_.store(false);
+        }
+        return; // Sucesso (ou interrompido pelo usuário)
     }
 
-    drmp3_uninit(&mp3);
-    stream.abort();
-    stream.close();
-
+    // Todas as URLs candidatas falharam
     if (generation_.load() == job.generation) {
-        isPlaying_.store(false);
         isBuffering_.store(false);
+        isPlaying_.store(false);
+        std::lock_guard<std::mutex> lock(stateMutex_);
+        errorMessage_ = lastErr;
     }
 }
 

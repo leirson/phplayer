@@ -28,7 +28,7 @@
     }
 
     global.PHPlayerConfig = {
-        APP_VERSION: '2.2.10',
+        APP_VERSION: '2.2.11',
         APP_ID: 'PHPL00001',
         CONTENT_ID: 'IV0000-PHPL00001_00-PHPLAYERPS400001',
         PLATFORM: 'ps4',
