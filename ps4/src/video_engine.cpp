@@ -20,7 +20,7 @@ namespace phvideo {
 namespace {
 
 constexpr size_t kVideoNetBufCap = 4 * 1024 * 1024;
-constexpr size_t kVideoPrebuffer = 128 * 1024;
+constexpr size_t kVideoPrebuffer = 64 * 1024;
 constexpr size_t kAudioPcmCapFrames = 48000 * 2; // 2 segundos de buffer PCM estéreo 48kHz
 
 inline int16_t floatToS16(float s) {
@@ -80,6 +80,19 @@ struct ByteRing {
         head = (head + chunk) % kVideoNetBufCap;
         count -= chunk;
         cvWrite.notify_all();
+        return chunk;
+    }
+
+    size_t peek(uint8_t* dst, size_t maxLen) {
+        std::lock_guard<std::mutex> lock(mu);
+        size_t chunk = std::min(maxLen, count);
+        size_t first = std::min(chunk, kVideoNetBufCap - head);
+        if (first > 0) {
+            std::memcpy(dst, data.data() + head, first);
+        }
+        if (chunk > first) {
+            std::memcpy(dst + first, data.data(), chunk - first);
+        }
         return chunk;
     }
 
@@ -576,7 +589,7 @@ void VideoEngine::runVideoJob(const PlayJob& job) {
             plm_buffer_write(buf, tmp, n);
             totalPushed += n;
             want -= n;
-            if (totalPushed >= 32768) break;
+            if (totalPushed >= 65536) break;
         }
     };
 
@@ -623,11 +636,29 @@ void VideoEngine::runVideoJob(const PlayJob& job) {
         }
     };
 
-    plm_buffer_t* plmBuf = plm_buffer_create_with_capacity(256 * 1024);
+    // Captura os primeiros bytes recebidos para diagnóstico preciso caso o cabeçalho MPEG-1 falhe
+    uint8_t firstBytes[64] = {};
+    size_t firstBytesLen = netRing->peek(firstBytes, sizeof(firstBytes));
+
+    plm_buffer_t* plmBuf = plm_buffer_create_with_capacity(512 * 1024);
     plm_buffer_set_load_callback(plmBuf, loadCallback, &ctx);
     plm_t* plm = plm_create_with_buffer(plmBuf, 1);
 
-    if (!plm || !plm_has_headers(plm)) {
+    bool hasHeaders = false;
+    if (plm) {
+        for (int attempt = 0; attempt < 20 && !quit_.load() && generation_.load() == job.generation; ++attempt) {
+            if (plm_has_headers(plm)) {
+                hasHeaders = true;
+                break;
+            }
+            if (plm_has_ended(plm)) {
+                break;
+            }
+            sceKernelUsleep(25000);
+        }
+    }
+
+    if (!plm || !hasHeaders) {
         if (plm) plm_destroy(plm);
         audioRing->stop(true);
         if (audioOutThread.joinable()) audioOutThread.join();
@@ -636,8 +667,33 @@ void VideoEngine::runVideoJob(const PlayJob& job) {
         if (generation_.load() == job.generation) {
             isBuffering_.store(false);
             isPlaying_.store(false);
+            std::string diagMsg = "Cabecalho MPEG-1 invalido (verifique FFmpeg e atualize api.php no servidor)";
+            if (firstBytesLen >= 8 && std::memcmp(firstBytes + 4, "ftyp", 4) == 0) {
+                diagMsg = "Servidor enviou MP4 sem transcodificacao PS4 (atualize api.php no servidor)";
+            } else if (firstBytesLen >= 4 &&
+                       ((firstBytes[0] == 0x1A && firstBytes[1] == 0x45 && firstBytes[2] == 0xDF && firstBytes[3] == 0xA3) ||
+                        std::memcmp(firstBytes, "RIFF", 4) == 0)) {
+                diagMsg = "Servidor enviou video sem transcodificacao PS4 (atualize api.php no servidor)";
+            } else if (firstBytesLen >= 4) {
+                bool printable = true;
+                std::string textHint;
+                for (size_t i = 0; i < firstBytesLen && i < 60; ++i) {
+                    uint8_t b = firstBytes[i];
+                    if (b == '\r' || b == '\n' || b == '\t') {
+                        if (!textHint.empty() && textHint.back() != ' ') textHint.push_back(' ');
+                    } else if (b >= 32 && b < 127) {
+                        textHint.push_back(static_cast<char>(b));
+                    } else {
+                        printable = false;
+                        break;
+                    }
+                }
+                if (printable && textHint.size() >= 6) {
+                    diagMsg = "Resposta invalida do servidor: " + textHint;
+                }
+            }
             std::lock_guard<std::mutex> lock(stateMutex_);
-            errorMessage_ = "Cabecalho de video MPEG invalido (verifique FFmpeg no servidor)";
+            errorMessage_ = diagMsg;
         }
         return;
     }

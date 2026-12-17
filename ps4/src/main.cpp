@@ -39,7 +39,7 @@
 #include <orbis/UserService.h>
 #include <orbis/libkernel.h>
 
-#define PHPLAYER_PS4_VERSION "2.2.12"
+#define PHPLAYER_PS4_VERSION "2.2.13"
 #define PHPLAYER_DEFAULT_URL "http://192.168.8.100:8085"
 #define PHPLAYER_DATA_DIR    "/data/phplayer"
 #define PHPLAYER_CONFIG_PATH "/data/phplayer/server.url"

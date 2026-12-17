@@ -4,7 +4,7 @@ Aplicativo homebrew instalável no **PlayStation 4** (FW 5.05 / 6.72 / 7.55 / 9.
 
 - **Title ID**: `PHPL00001`
 - **Content ID**: `IV0000-PHPL00001_00-PHPLAYERPS400001`
-- **Versão**: `v2.2.12`
+- **Versão**: `v2.2.13`
 
 ---
 

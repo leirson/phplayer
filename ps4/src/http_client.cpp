@@ -12,7 +12,7 @@ namespace phnet {
 
 namespace {
 
-constexpr const char* kUserAgent = "PHPlayer-PS4/2.2.12 (PlayStation 4)";
+constexpr const char* kUserAgent = "PHPlayer-PS4/2.2.13 (PlayStation 4)";
 constexpr size_t kNetPoolSize = 256 * 1024;
 constexpr size_t kSslPoolSize = 512 * 1024;
 constexpr size_t kHttpPoolSize = 512 * 1024;
@@ -244,7 +244,7 @@ bool HttpStream::open(const std::string& url, std::string& errOut, uint64_t* out
         errOut = "Erro HTTP (template)";
         return false;
     }
-    configureTemplate(tpl, 25000000);
+    configureTemplate(tpl, 35000000);
 
     int32_t conn = sceHttpCreateConnectionWithURL(tpl, url.c_str(), true);
     if (conn < 0) {
@@ -257,7 +257,7 @@ bool HttpStream::open(const std::string& url, std::string& errOut, uint64_t* out
     if (req < 0) {
         sceHttpDeleteConnection(conn);
         sceHttpDeleteTemplate(tpl);
-        errOut = "Falha ao abrir requisicao de audio";
+        errOut = "Falha ao abrir requisicao do stream";
         return false;
     }
 
@@ -278,7 +278,7 @@ bool HttpStream::open(const std::string& url, std::string& errOut, uint64_t* out
     int32_t rc = sceHttpSendRequest(req, nullptr, 0);
     if (rc < 0) {
         char buf[96];
-        std::snprintf(buf, sizeof(buf), "Erro ao iniciar audio (0x%08X)", static_cast<unsigned int>(rc));
+        std::snprintf(buf, sizeof(buf), "Erro ao iniciar stream (0x%08X)", static_cast<unsigned int>(rc));
         errOut = buf;
         close();
         return false;
@@ -287,9 +287,35 @@ bool HttpStream::open(const std::string& url, std::string& errOut, uint64_t* out
     int32_t status = 0;
     if (sceHttpGetStatusCode(req, &status) >= 0) {
         if (status < 200 || status >= 300) {
+            std::string bodySnippet;
+            char errChunk[256];
+            int32_t nRead = sceHttpReadData(req, errChunk, sizeof(errChunk) - 1);
+            if (nRead > 0) {
+                errChunk[nRead] = '\0';
+                bool lastSpace = false;
+                for (int32_t i = 0; i < nRead && bodySnippet.size() < 180; ++i) {
+                    unsigned char ch = static_cast<unsigned char>(errChunk[i]);
+                    if (ch == '\r' || ch == '\n' || ch == '\t' || ch == ' ') {
+                        if (!bodySnippet.empty() && !lastSpace) {
+                            bodySnippet.push_back(' ');
+                            lastSpace = true;
+                        }
+                    } else if (ch >= 32 && ch < 127) {
+                        bodySnippet.push_back(static_cast<char>(ch));
+                        lastSpace = false;
+                    }
+                }
+                while (!bodySnippet.empty() && bodySnippet.back() == ' ') {
+                    bodySnippet.pop_back();
+                }
+            }
             char buf[64];
-            std::snprintf(buf, sizeof(buf), "Stream retornou HTTP %d", status);
-            errOut = buf;
+            std::snprintf(buf, sizeof(buf), "HTTP %d", status);
+            if (!bodySnippet.empty()) {
+                errOut = std::string(buf) + ": " + bodySnippet;
+            } else {
+                errOut = std::string("Stream retornou ") + buf;
+            }
             close();
             return false;
         }
