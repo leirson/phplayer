@@ -71,6 +71,25 @@ private:
     struct FontBank;
     struct Glyph;
 
+    inline uint32_t packRgba(uint8_t r, uint8_t g, uint8_t b) const {
+        return aOpaque_ |
+               (static_cast<uint32_t>(r) << rShift_) |
+               (static_cast<uint32_t>(g) << gShift_) |
+               (static_cast<uint32_t>(b) << bShift_);
+    }
+    inline uint32_t blendPixel(uint32_t dst, uint8_t sr, uint8_t sg, uint8_t sb, uint8_t sa) const {
+        if (sa == 0) return dst;
+        if (sa == 255) return packRgba(sr, sg, sb);
+        uint32_t inv = 255u - sa;
+        uint32_t dr = (dst >> rShift_) & 0xFFu;
+        uint32_t dg = (dst >> gShift_) & 0xFFu;
+        uint32_t db = (dst >> bShift_) & 0xFFu;
+        uint8_t r = static_cast<uint8_t>((sr * sa + dr * inv) / 255u);
+        uint8_t g = static_cast<uint8_t>((sg * sa + dg * inv) / 255u);
+        uint8_t b = static_cast<uint8_t>((sb * sa + db * inv) / 255u);
+        return packRgba(r, g, b);
+    }
+
     const Glyph* getGlyph(bool bold, int sizePx, uint32_t cp);
     void coverWorkerLoop();
     void requestCover(const std::string& url);
@@ -79,6 +98,10 @@ private:
     SDL_Surface* surface_ = nullptr;
     uint32_t* pixels_ = nullptr;
     int pitchPixels_ = kScreenW;
+    uint8_t rShift_ = 0;
+    uint8_t gShift_ = 8;
+    uint8_t bShift_ = 16;
+    uint32_t aOpaque_ = 0xFF000000u;
     std::vector<uint32_t> bgCache_;
 
     std::unique_ptr<FontBank> regularFont_;

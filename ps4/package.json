@@ -1,6 +1,6 @@
 {
   "name": "phplayer-ps4",
-  "version": "2.2.11",
+  "version": "2.2.12",
   "private": true,
   "description": "PHPlayer para PlayStation 4 (OpenOrbis fPKG + Interface 1080p DualShock 4)",
   "scripts": {

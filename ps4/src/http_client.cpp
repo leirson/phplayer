@@ -12,7 +12,7 @@ namespace phnet {
 
 namespace {
 
-constexpr const char* kUserAgent = "PHPlayer-PS4/2.2.11 (PlayStation 4)";
+constexpr const char* kUserAgent = "PHPlayer-PS4/2.2.12 (PlayStation 4)";
 constexpr size_t kNetPoolSize = 256 * 1024;
 constexpr size_t kSslPoolSize = 512 * 1024;
 constexpr size_t kHttpPoolSize = 512 * 1024;

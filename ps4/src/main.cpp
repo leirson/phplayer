@@ -39,7 +39,7 @@
 #include <orbis/UserService.h>
 #include <orbis/libkernel.h>
 
-#define PHPLAYER_PS4_VERSION "2.2.11"
+#define PHPLAYER_PS4_VERSION "2.2.12"
 #define PHPLAYER_DEFAULT_URL "http://192.168.8.100:8085"
 #define PHPLAYER_DATA_DIR    "/data/phplayer"
 #define PHPLAYER_CONFIG_PATH "/data/phplayer/server.url"
@@ -712,6 +712,25 @@ private:
                 }
             }
 
+            // 4b) Fotos reais dos artistas salvas no servidor (artist_metadata)
+            std::unordered_map<std::string, std::string> artistPhotoMap;
+            {
+                auto rPhotos = phnet::HttpClient::get(srv + "/api.php?route=artist_photos", 4 * 1024 * 1024);
+                phjson::Value photosRoot;
+                if (rPhotos.ok() && phjson::parse(rPhotos.body, photosRoot) && photosRoot.isObject()) {
+                    const phjson::Value* pObj = photosRoot.get("photos");
+                    if (pObj && pObj->isObject()) {
+                        for (const auto& kv : pObj->oval) {
+                            std::string k = toLowerAscii(trimStr(kv.first));
+                            std::string v = trimStr(kv.second.asString());
+                            if (!k.empty() && !v.empty() && v != "no_photo" && v != "no_cover") {
+                                artistPhotoMap[k] = buildMediaUrl(srv, v);
+                            }
+                        }
+                    }
+                }
+            }
+
             // Agrupa Artistas e Álbuns
             std::map<std::string, ArtistGroup> artistMap;
             std::map<std::string, AlbumGroup> albumMap;
@@ -720,9 +739,15 @@ private:
                 const Track& t = newTracks[i];
                 if (t.isPodcast) continue;
 
-                std::string aKey = toLowerAscii(t.artist);
+                std::string aKey = toLowerAscii(trimStr(t.artist));
                 auto& ag = artistMap[aKey];
-                if (ag.name.empty()) ag.name = t.artist;
+                if (ag.name.empty()) {
+                    ag.name = t.artist;
+                    auto pit = artistPhotoMap.find(aKey);
+                    if (pit != artistPhotoMap.end() && !pit->second.empty()) {
+                        ag.coverUrl = pit->second;
+                    }
+                }
                 if (ag.coverUrl.empty() && !t.coverUrl.empty()) ag.coverUrl = t.coverUrl;
                 ag.trackIndices.push_back(i);
 
@@ -879,12 +904,14 @@ private:
         std::string target = !st.resolvedUrl.empty() ? st.resolvedUrl : st.url;
         std::string encUrl = phjson::urlEncode(target);
         std::string encName = phjson::urlEncode(st.name);
-        // Prioridade 1: proxy_radio com format=mp3 (transcodifica AAC/HLS/OGG para MP3 48kHz via FFmpeg)
-        // Prioridade 2: proxy_radio direto (resolve .m3u/.pls/HTTPS/ICY no servidor)
-        // Prioridade 3: URL direta da rádio
+        // Prioridade 1: proxy_radio com format=pcm (FFmpeg -> WAV/PCM 48kHz nativo, funciona em 100% dos FFmpeg e qualquer codec AAC/HLS/OGG/MP3)
+        // Prioridade 2: proxy_radio com format=mp3 (FFmpeg -> MP3 192k 48kHz)
+        // Prioridade 3: proxy_radio direto (resolve .m3u/.pls/HTTPS/ICY no servidor)
+        // Prioridade 4: URL direta da rádio
+        std::string proxyPcm = apiUrl("proxy_radio", "format=pcm&url=" + encUrl + "&name=" + encName);
         std::string proxyMp3 = apiUrl("proxy_radio", "format=mp3&url=" + encUrl + "&name=" + encName);
         std::string proxyRaw = apiUrl("proxy_radio", "url=" + encUrl + "&name=" + encName);
-        audio_.playRadio(proxyMp3, proxyRaw, target);
+        audio_.playRadioCandidates({proxyPcm, proxyMp3, proxyRaw, target});
         setToast("Conectando radio: " + st.name, kColPsCyan, 200);
     }
 
@@ -1590,6 +1617,43 @@ private:
             return;
         }
 
+        // Grade 4 colunas para Artistas (capa grande do artista, 4 por linha)
+        if (activeTab_ == Tab::Artists && !inArtistDetail_ && !inDrillDown_) {
+            int count = 0;
+            {
+                std::lock_guard<std::mutex> lock(dataMutex_);
+                count = static_cast<int>(artists_.size());
+            }
+            constexpr int kCols = 4;
+            if (pressed & ORBIS_PAD_BUTTON_LEFT) {
+                if (contentIndex_ % kCols == 0) {
+                    focusArea_ = FocusArea::Sidebar;
+                    sidebarIndex_ = static_cast<int>(activeTab_);
+                } else {
+                    contentIndex_--;
+                }
+            } else if (pressed & ORBIS_PAD_BUTTON_RIGHT) {
+                if (contentIndex_ + 1 < count) contentIndex_++;
+            } else if (pressed & ORBIS_PAD_BUTTON_UP) {
+                if (contentIndex_ >= kCols) contentIndex_ -= kCols;
+            } else if (pressed & ORBIS_PAD_BUTTON_DOWN) {
+                if (contentIndex_ + kCols < count) contentIndex_ += kCols;
+                else if (count > 0) contentIndex_ = count - 1;
+            } else if (pressed & ORBIS_PAD_BUTTON_CROSS) {
+                std::lock_guard<std::mutex> lock(dataMutex_);
+                if (contentIndex_ >= 0 && contentIndex_ < static_cast<int>(artists_.size())) {
+                    savedParentIndex_ = contentIndex_;
+                    savedParentScroll_ = scrollOffset_;
+                    selectedArtistIndex_ = contentIndex_;
+                    inArtistDetail_ = true;
+                    inDrillDown_ = false;
+                    contentIndex_ = 0;
+                    scrollOffset_ = 0;
+                }
+            }
+            return;
+        }
+
         // Grade 4 colunas para Álbuns
         if (activeTab_ == Tab::Albums && !inDrillDown_) {
             int count = 0;
@@ -2227,26 +2291,45 @@ private:
             return;
         }
         if (contentIndex_ >= total) contentIndex_ = total - 1;
+        if (contentIndex_ < 0) contentIndex_ = 0;
 
-        constexpr int kVisible = 9;
-        constexpr int kRowH = 76;
-        if (contentIndex_ < scrollOffset_) scrollOffset_ = contentIndex_;
-        if (contentIndex_ >= scrollOffset_ + kVisible) scrollOffset_ = contentIndex_ - kVisible + 1;
+        constexpr int kCols = 4;
+        constexpr int kRowsVisible = 2;
+        int curRow = contentIndex_ / kCols;
+        int scrollRow = scrollOffset_;
+        if (curRow < scrollRow) scrollRow = curRow;
+        if (curRow >= scrollRow + kRowsVisible) scrollRow = curRow - kRowsVisible + 1;
+        scrollOffset_ = scrollRow;
 
-        for (int r = 0; r < kVisible && (scrollOffset_ + r) < total; ++r) {
-            int idx = scrollOffset_ + r;
-            const auto& ag = list[idx];
-            int ry = 104 + r * (kRowH + 8);
-            bool focused = (focusArea_ == FocusArea::Content && contentIndex_ == idx);
+        int gap = 24;
+        int cardW = (pw - gap * (kCols - 1)) / kCols;
+        int cardH = 392;
+        int covSize = std::min(cardW - 28, 294);
 
-            ui_.fillRoundRect(px, ry, pw, kRowH, 12, focused ? kColCardFocus : kColCard);
-            if (focused) ui_.drawRoundRectBorder(px, ry, pw, kRowH, 12, 3, kColPsCyan);
+        for (int r = 0; r < kRowsVisible; ++r) {
+            for (int c = 0; c < kCols; ++c) {
+                int idx = (scrollRow + r) * kCols + c;
+                if (idx >= total) break;
+                const auto& ag = list[idx];
+                int cx = px + c * (cardW + gap);
+                int cy = 104 + r * (cardH + gap);
+                bool focused = (focusArea_ == FocusArea::Content && contentIndex_ == idx);
 
-            ui_.drawCover(ag.coverUrl, px + 12, ry + 9, 58, 58, 29, ag.name);
-            ui_.drawText(px + 88, ry + 14, ag.name, 24, focused, kColText, pw - 260);
-            std::string sub = std::to_string(ag.trackIndices.size()) + " musicas  •  " + std::to_string(ag.albumCount) + " albuns";
-            ui_.drawText(px + 88, ry + 44, sub, 18, false, kColMuted);
-            ui_.drawText(px + pw - 96, ry + 26, "Abrir >", 19, true, focused ? kColPsCyan : kColDim);
+                ui_.fillRoundRect(cx, cy, cardW, cardH, 16, focused ? kColCardFocus : kColCard);
+                if (focused) ui_.drawRoundRectBorder(cx, cy, cardW, cardH, 16, 4, kColPsCyan);
+
+                // Capa grande do artista mantendo as cores originais do servidor
+                int covX = cx + (cardW - covSize) / 2;
+                int covY = cy + 14;
+                ui_.drawCover(ag.coverUrl, covX, covY, covSize, covSize, 14, ag.name);
+                if (focused) {
+                    ui_.drawRoundRectBorder(covX, covY, covSize, covSize, 14, 2, Color{56, 189, 248, 175});
+                }
+
+                ui_.drawText(cx + 16, cy + covSize + 24, ag.name, 23, true, kColText, cardW - 32);
+                std::string sub = std::to_string(ag.albumCount) + " albuns  •  " + std::to_string(ag.trackIndices.size()) + " musicas";
+                ui_.drawText(cx + 16, cy + covSize + 56, sub, 17, false, focused ? kColPsCyan : kColMuted, cardW - 32);
+            }
         }
     }
 

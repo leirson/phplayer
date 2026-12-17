@@ -40,8 +40,9 @@ public:
     // Inicia reprodução de faixa (MP3 / FLAC / WAV) via streaming progressivo
     void playTrack(const std::string& url, const std::string& fallbackUrl, const std::string& fileHint, double durationHintSec);
 
-    // Inicia reprodução de rádio ao vivo (streaming MP3 contínuo com múltiplos fallbacks)
+    // Inicia reprodução de rádio ao vivo (streaming WAV/PCM 48kHz ou MP3 contínuo com múltiplos fallbacks)
     void playRadio(const std::string& primaryUrl, const std::string& fallbackUrl1, const std::string& fallbackUrl2 = "");
+    void playRadioCandidates(const std::vector<std::string>& candidateUrls);
 
     void stop();
     void togglePause();
@@ -62,6 +63,7 @@ private:
         std::string primaryUrl;
         std::string fallbackUrl;
         std::string fallbackUrl2;
+        std::vector<std::string> extraUrls;
         std::string fileHint;
         double durationHintSec = 0.0;
         bool isLive = false;

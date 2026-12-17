@@ -258,6 +258,15 @@ struct LiveRingBuffer {
         return chunk;
     }
 
+    size_t peek(uint8_t* dst, size_t maxBytes) {
+        std::lock_guard<std::mutex> lock(mu);
+        size_t chunk = std::min(maxBytes, count);
+        size_t first = std::min(chunk, kCap - head);
+        if (first > 0) std::memcpy(dst, buf.data() + head, first);
+        if (chunk > first) std::memcpy(dst + first, buf.data(), chunk - first);
+        return chunk;
+    }
+
     bool waitForPrebuffer(size_t minBytes) {
         std::unique_lock<std::mutex> lock(mu);
         cvRead.wait(lock, [&]() { return aborted || finished || count >= minBytes; });
@@ -500,12 +509,20 @@ void AudioEngine::playTrack(const std::string& url, const std::string& fallbackU
     }
     {
         std::lock_guard<std::mutex> lock(jobMutex_);
-        pendingJob_ = JobRequest{nextGen, url, fallbackUrl, "", fileHint, durationHintSec, false};
+        pendingJob_ = JobRequest{nextGen, url, fallbackUrl, "", {}, fileHint, durationHintSec, false};
         hasPendingJob_ = true;
     }
 }
 
 void AudioEngine::playRadio(const std::string& primaryUrl, const std::string& fallbackUrl1, const std::string& fallbackUrl2) {
+    std::vector<std::string> urls;
+    if (!primaryUrl.empty()) urls.push_back(primaryUrl);
+    if (!fallbackUrl1.empty()) urls.push_back(fallbackUrl1);
+    if (!fallbackUrl2.empty()) urls.push_back(fallbackUrl2);
+    playRadioCandidates(urls);
+}
+
+void AudioEngine::playRadioCandidates(const std::vector<std::string>& candidateUrls) {
     uint64_t nextGen = generation_.fetch_add(1) + 1;
     isPaused_.store(false);
     trackEnded_.store(false);
@@ -519,11 +536,22 @@ void AudioEngine::playRadio(const std::string& primaryUrl, const std::string& fa
     {
         std::lock_guard<std::mutex> lock(stateMutex_);
         errorMessage_.clear();
-        codecName_ = "RADIO MP3";
+        codecName_ = "RADIO";
+    }
+    JobRequest req{};
+    req.generation = nextGen;
+    req.fileHint = ".mp3";
+    req.durationHintSec = 0.0;
+    req.isLive = true;
+    if (!candidateUrls.empty()) req.primaryUrl = candidateUrls[0];
+    if (candidateUrls.size() > 1) req.fallbackUrl = candidateUrls[1];
+    if (candidateUrls.size() > 2) req.fallbackUrl2 = candidateUrls[2];
+    for (size_t i = 3; i < candidateUrls.size(); ++i) {
+        req.extraUrls.push_back(candidateUrls[i]);
     }
     {
         std::lock_guard<std::mutex> lock(jobMutex_);
-        pendingJob_ = JobRequest{nextGen, primaryUrl, fallbackUrl1, fallbackUrl2, ".mp3", 0.0, true};
+        pendingJob_ = std::move(req);
         hasPendingJob_ = true;
     }
 }
@@ -889,13 +917,35 @@ void AudioEngine::runTrackJob(const JobRequest& job) {
 
 void AudioEngine::runLiveRadioJob(const JobRequest& job) {
     std::vector<std::string> candidates;
-    if (!job.primaryUrl.empty()) candidates.push_back(job.primaryUrl);
-    if (!job.fallbackUrl.empty() && job.fallbackUrl != job.primaryUrl) candidates.push_back(job.fallbackUrl);
-    if (!job.fallbackUrl2.empty() && job.fallbackUrl2 != job.primaryUrl && job.fallbackUrl2 != job.fallbackUrl) {
-        candidates.push_back(job.fallbackUrl2);
-    }
+    auto pushUnique = [&](const std::string& u) {
+        if (u.empty()) return;
+        for (const auto& existing : candidates) {
+            if (existing == u) return;
+        }
+        candidates.push_back(u);
+    };
+    pushUnique(job.primaryUrl);
+    pushUnique(job.fallbackUrl);
+    pushUnique(job.fallbackUrl2);
+    for (const auto& u : job.extraUrls) pushUnique(u);
 
     std::string lastErr = "Radio offline ou incompativel";
+
+    auto emitToPs4 = [&](const int16_t* stereoS16, uint32_t frames) {
+        if (quit_.load() || generation_.load() != job.generation) return;
+        double sumL = 0.0;
+        double sumR = 0.0;
+        for (uint32_t i = 0; i < frames; ++i) {
+            float l = static_cast<float>(stereoS16[i * 2]) / 32768.0f;
+            float r = static_cast<float>(stereoS16[i * 2 + 1]) / 32768.0f;
+            sumL += l * l;
+            sumR += r * r;
+        }
+        vuLeft_.store(std::min(1.0f, static_cast<float>(std::sqrt(sumL / frames) * 2.6)));
+        vuRight_.store(std::min(1.0f, static_cast<float>(std::sqrt(sumR / frames) * 2.6)));
+        std::lock_guard<std::mutex> lock(audioOutMutex_);
+        sceAudioOutOutput(audioPort_, stereoS16);
+    };
 
     for (const std::string& candUrl : candidates) {
         if (quit_.load() || generation_.load() != job.generation) return;
@@ -929,13 +979,13 @@ void AudioEngine::runLiveRadioJob(const JobRequest& job) {
             if (reader.joinable()) reader.join();
         };
 
-        // Aguarda pré-buffer inicial (~16 KB) com monitoramento de cancelamento
+        // Aguarda pré-buffer inicial (~8 KB) com monitoramento de cancelamento
         bool hasInitialData = false;
         while (!quit_.load() && generation_.load() == job.generation) {
             bool done = false;
             {
                 std::lock_guard<std::mutex> lock(ring->mu);
-                if (ring->count >= 16384 || ring->finished || ring->aborted) {
+                if (ring->count >= 8192 || ring->finished || ring->aborted) {
                     hasInitialData = (ring->count > 0 && !ring->aborted);
                     if (!ring->error.empty()) lastErr = ring->error;
                     done = true;
@@ -954,11 +1004,110 @@ void AudioEngine::runLiveRadioJob(const JobRequest& job) {
             continue; // Tenta próxima URL candidata
         }
 
+        // 1) Verifica se o stream é WAV/PCM 16-bit LE (cabecalho "RIFF" + "WAVE" vindo do FFmpeg do servidor)
+        uint8_t hdr[256];
+        size_t hdrLen = ring->peek(hdr, sizeof(hdr));
+        bool isWavPcm = (hdrLen >= 44 &&
+                         hdr[0] == 'R' && hdr[1] == 'I' && hdr[2] == 'F' && hdr[3] == 'F' &&
+                         hdr[8] == 'W' && hdr[9] == 'A' && hdr[10] == 'V' && hdr[11] == 'E');
+
+        if (isWavPcm) {
+            uint32_t wavRate = 48000;
+            uint32_t wavChannels = 2;
+            uint16_t wavBits = 16;
+            size_t dataStart = 0;
+
+            size_t pos = 12;
+            while (pos + 8 <= hdrLen) {
+                uint32_t ckSize = static_cast<uint32_t>(hdr[pos + 4]) |
+                                  (static_cast<uint32_t>(hdr[pos + 5]) << 8) |
+                                  (static_cast<uint32_t>(hdr[pos + 6]) << 16) |
+                                  (static_cast<uint32_t>(hdr[pos + 7]) << 24);
+                if (hdr[pos] == 'f' && hdr[pos + 1] == 'm' && hdr[pos + 2] == 't' && hdr[pos + 3] == ' ' && pos + 24 <= hdrLen) {
+                    wavChannels = static_cast<uint32_t>(hdr[pos + 10]) | (static_cast<uint32_t>(hdr[pos + 11]) << 8);
+                    wavRate = static_cast<uint32_t>(hdr[pos + 12]) |
+                              (static_cast<uint32_t>(hdr[pos + 13]) << 8) |
+                              (static_cast<uint32_t>(hdr[pos + 14]) << 16) |
+                              (static_cast<uint32_t>(hdr[pos + 15]) << 24);
+                    wavBits = static_cast<uint16_t>(hdr[pos + 22]) | (static_cast<uint16_t>(hdr[pos + 23]) << 8);
+                } else if (hdr[pos] == 'd' && hdr[pos + 1] == 'a' && hdr[pos + 2] == 't' && hdr[pos + 3] == 'a') {
+                    dataStart = pos + 8;
+                    break;
+                }
+                if (ckSize > 1024) break;
+                pos += 8 + ckSize + (ckSize & 1u);
+            }
+
+            if (dataStart > 0 && wavBits == 16 && wavChannels >= 1 && wavChannels <= 2 && wavRate >= 8000 && wavRate <= 96000) {
+                // Descarta exatamente o cabeçalho WAV
+                size_t skipped = 0;
+                uint8_t sink[256];
+                while (skipped < dataStart) {
+                    size_t n = ring->pop(sink, std::min(sizeof(sink), dataStart - skipped));
+                    if (n == 0) break;
+                    skipped += n;
+                }
+
+                sampleRate_.store(wavRate);
+                {
+                    std::lock_guard<std::mutex> lock(stateMutex_);
+                    errorMessage_.clear();
+                    codecName_ = "RADIO HD";
+                }
+
+                LinearResampler resampler;
+                resampler.reset(wavRate, wavChannels);
+
+                const size_t bytesPerFrame = wavChannels * sizeof(int16_t);
+                std::vector<uint8_t> pcmBytes(4096);
+                size_t carry = 0;
+                uint64_t playedInFrames = 0;
+
+                isBuffering_.store(false);
+                isPlaying_.store(true);
+
+                while (!quit_.load() && generation_.load() == job.generation) {
+                    if (isPaused_.load()) {
+                        isPlaying_.store(false);
+                        vuLeft_.store(0.0f);
+                        vuRight_.store(0.0f);
+                        sceKernelUsleep(20000);
+                        continue;
+                    }
+                    isPlaying_.store(true);
+
+                    size_t n = ring->pop(pcmBytes.data() + carry, pcmBytes.size() - carry);
+                    if (n == 0) break;
+                    size_t totalBytes = carry + n;
+                    size_t frames = totalBytes / bytesPerFrame;
+                    size_t usedBytes = frames * bytesPerFrame;
+                    if (frames > 0) {
+                        const int16_t* samples = reinterpret_cast<const int16_t*>(pcmBytes.data());
+                        playedInFrames += frames;
+                        positionSec_.store(static_cast<double>(playedInFrames) / static_cast<double>(wavRate));
+                        resampler.pushFrames(samples, frames, volume_.load(), emitToPs4);
+                    }
+                    carry = totalBytes - usedBytes;
+                    if (carry > 0) {
+                        std::memmove(pcmBytes.data(), pcmBytes.data() + usedBytes, carry);
+                    }
+                }
+
+                stopReader();
+                if (generation_.load() == job.generation) {
+                    isPlaying_.store(false);
+                    isBuffering_.store(false);
+                }
+                return;
+            }
+        }
+
+        // 2) Tenta decodificar como MP3 ao vivo via dr_mp3
         LiveStreamCtx ctx{ring, &generation_, job.generation, &quit_};
         drmp3 mp3{};
         if (!drmp3_init(&mp3, mp3LiveRead, mp3LiveSeek, nullptr, nullptr, &ctx, nullptr)) {
             stopReader();
-            lastErr = "Stream da radio nao e MP3 compativel (instale FFmpeg no servidor para AAC/HLS)";
+            lastErr = "Nao foi possivel decodificar o stream da radio (atualize o api.php e verifique FFmpeg no servidor)";
             continue; // Tenta próxima URL candidata
         }
 
@@ -979,22 +1128,6 @@ void AudioEngine::runLiveRadioJob(const JobRequest& job) {
 
         isBuffering_.store(false);
         isPlaying_.store(true);
-
-        auto emitToPs4 = [&](const int16_t* stereoS16, uint32_t frames) {
-            if (quit_.load() || generation_.load() != job.generation) return;
-            double sumL = 0.0;
-            double sumR = 0.0;
-            for (uint32_t i = 0; i < frames; ++i) {
-                float l = static_cast<float>(stereoS16[i * 2]) / 32768.0f;
-                float r = static_cast<float>(stereoS16[i * 2 + 1]) / 32768.0f;
-                sumL += l * l;
-                sumR += r * r;
-            }
-            vuLeft_.store(std::min(1.0f, static_cast<float>(std::sqrt(sumL / frames) * 2.6)));
-            vuRight_.store(std::min(1.0f, static_cast<float>(std::sqrt(sumR / frames) * 2.6)));
-            std::lock_guard<std::mutex> lock(audioOutMutex_);
-            sceAudioOutOutput(audioPort_, stereoS16);
-        };
 
         while (!quit_.load() && generation_.load() == job.generation) {
             if (isPaused_.load()) {
