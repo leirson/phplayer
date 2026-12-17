@@ -2,8 +2,8 @@
 # Requer OO_PS4_TOOLCHAIN apontando para o OpenOrbis PS4 Toolchain (v0.5.3+)
 
 TOOLCHAIN   ?= $(OO_PS4_TOOLCHAIN)
-APP_VERSION ?= 2.2.9
-PS4_SFO_VER ?= 02.29
+APP_VERSION ?= 2.2.10
+PS4_SFO_VER ?= 02.30
 TITLE       := PHPlayer
 TITLE_ID    := PHPL00001
 CONTENT_ID  := IV0000-$(TITLE_ID)_00-PHPLAYERPS400001
@@ -19,7 +19,8 @@ PKG_DIR     := $(BUILD_DIR)/pkg
 OUT_PKG     := ../phplayerps4.pkg
 
 CXXFLAGS := --target=x86_64-pc-freebsd12-elf \
-            -std=c++17 \
+            -std=gnu++17 \
+            -D_GNU_SOURCE \
             -fPIC \
             -funwind-tables \
             -O2 \

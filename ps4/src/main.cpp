@@ -22,7 +22,6 @@
 #include <ctime>
 #include <map>
 #include <mutex>
-#include <random>
 #include <set>
 #include <string>
 #include <sys/stat.h>
@@ -39,7 +38,7 @@
 #include <orbis/UserService.h>
 #include <orbis/libkernel.h>
 
-#define PHPLAYER_PS4_VERSION "2.2.9"
+#define PHPLAYER_PS4_VERSION "2.2.10"
 #define PHPLAYER_DEFAULT_URL "http://192.168.8.100:8085"
 #define PHPLAYER_DATA_DIR    "/data/phplayer"
 #define PHPLAYER_CONFIG_PATH "/data/phplayer/server.url"
@@ -722,8 +721,10 @@ private:
         if (list.empty()) return;
         queue_ = list;
         if (shuffleStart) {
-            std::mt19937 rng(static_cast<unsigned int>(std::time(nullptr)));
-            std::shuffle(queue_.begin(), queue_.end(), rng);
+            for (size_t i = queue_.size(); i > 1; --i) {
+                size_t j = static_cast<size_t>(std::rand()) % i;
+                std::swap(queue_[i - 1], queue_[j]);
+            }
             if (queue_.size() > 20) queue_.resize(20);
             queueIndex_ = 0;
         } else {

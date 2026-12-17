@@ -210,7 +210,7 @@ bool UiRenderer::init(const std::string& regularFontPath, const std::string& bol
             float xn = static_cast<float>(x) / static_cast<float>(kScreenW);
             float dx = (xn - 0.72f) * 1.4f;
             float dy = (yn - 0.18f) * 1.1f;
-            float glow = std::max(0.0f, 1.0f - std::sqrt(dx * dx + dy * dy));
+            float glow = std::max(0.0f, 1.0f - sqrtf(dx * dx + dy * dy));
             int r = static_cast<int>(5 + xn * 5 + glow * 10);
             int g = static_cast<int>(10 + yn * 12 + glow * 34);
             int b = static_cast<int>(24 + (1.0f - yn) * 26 + glow * 82);
